@@ -62,6 +62,9 @@ bước trên cho mọi pull request.
    [docs/_TEMPLATE.md](docs/_TEMPLATE.md) (tối đa ~120 dòng; lớn hơn thì tách mục con). Xong việc thì
    ghi nhật ký vào file đó và đánh `[x]`.
 10. Tài liệu, mã và danh sách gói chỉ viết về chính dự án.
+11. **Tài liệu ba bản:** `README`, `CONTRIBUTING`, `SECURITY` có bản tiếng Việt (`X.md`, bản gốc),
+    tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
+    `tests/translations.test.js` báo khi các bản lệch nhau.
 
 ## Commit
 

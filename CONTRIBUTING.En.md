@@ -63,6 +63,9 @@ CI runs all of the above on every pull request.
    [docs/_TEMPLATE.md](docs/_TEMPLATE.md) (about 120 lines at most; split into sub-items when larger).
    When done, log the notes in that file and tick `[x]`.
 10. Docs, code and package lists talk only about this project.
+11. **Three-language docs:** `README`, `CONTRIBUTING` and `SECURITY` come in Vietnamese (`X.md`, the
+    source), English (`X.En.md`) and Chinese (`X.Zh.md`). A change to one goes to all three in the same
+    commit; `tests/translations.test.js` fails when they drift apart.
 
 ## Commits
 

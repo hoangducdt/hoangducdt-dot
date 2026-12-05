@@ -55,6 +55,9 @@ npx markdownlint-cli2 "**/*.md"                                           # 配�
 9. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.md)
    创建 `docs/X.Y-名称.md`（最多约 120 行；更大时拆分为子条目）。完成后在该文件中记录说明并勾选 `[x]`。
 10. 文档、代码和软件包列表只描述本项目。
+11. **三语文档：** `README`、`CONTRIBUTING`、`SECURITY` 有越南语（`X.md`，原文）、英语（`X.En.md`）和中文
+    （`X.Zh.md`）三个版本。修改其中一个，就在同一个提交中修改全部三个；三者不一致时
+    `tests/translations.test.js` 会报错。
 
 ## 提交
 

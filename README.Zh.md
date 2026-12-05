@@ -7,7 +7,7 @@
 # Hoàng Đức Dot
 
 [![CI](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > 一条命令在 CachyOS "No Desktop" 上安装**整个系统**：niri + [Hoàng Đức Sell](https://github.com/hoangducdt/hoangducdt-sell)
 外壳、kitty、fish、字体、越南语输入法、应用程序，以及风格统一的登录界面和锁屏。安装程序提供分步的图形界面
@@ -276,4 +276,4 @@ tests/              node --test tests/（引擎，每个模块用假命令以 dr
 
 ## 许可证
 
-AGPL-3.0——见 [LICENSE](LICENSE)。
+MIT——见 [LICENSE](LICENSE)。

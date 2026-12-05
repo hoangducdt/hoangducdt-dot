@@ -7,7 +7,7 @@
 # Hoàng Đức Dot
 
 [![CI](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > Installs **a whole system** on CachyOS "No Desktop" with one command: niri + the
 [Hoàng Đức Sell](https://github.com/hoangducdt/hoangducdt-sell) shell, kitty, fish, fonts, a
@@ -305,4 +305,4 @@ reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
 
 ## License
 
-AGPL-3.0 — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

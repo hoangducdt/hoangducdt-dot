@@ -97,4 +97,4 @@ Questions, ideas and bug reports: open a
 with private details removed). Security problems must **not** go into a public issue — see
 [SECURITY.En.md](SECURITY.En.md).
 
-By contributing you agree that your change is released under the project's AGPL-3.0 license.
+By contributing you agree that your change is released under the project's MIT license.

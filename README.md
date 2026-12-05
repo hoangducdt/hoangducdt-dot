@@ -7,7 +7,7 @@
 # Hoàng Đức Dot
 
 [![CI](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml)
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > Cài **cả hệ thống** trên CachyOS "No Desktop" bằng một lệnh: niri + shell
 [Hoàng Đức Sell](https://github.com/hoangducdt/hoangducdt-sell), kitty, fish, phông chữ, bộ gõ
@@ -291,4 +291,4 @@ giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING
 
 ## Giấy phép
 
-AGPL-3.0 — xem [LICENSE](LICENSE).
+MIT — xem [LICENSE](LICENSE).

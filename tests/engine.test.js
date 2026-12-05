@@ -285,7 +285,10 @@ test("install.sh --update: the shell is updated too, without its optional groups
         assert.match(out, /Shell Hoàng Đức Sell/);
         assert.match(out, /✓/);
         assert.doesNotMatch(out, /sudo reboot/);
-        assert.match(out, /git -C \S+sell pull --ff-only/);
+        // the repo at a release tag → the shell to the same tag; else its latest commit (modules/20-sell.sh)
+        const tag = spawnSync("git", ["-C", root, "describe", "--exact-match", "--tags", "HEAD"], { encoding: "utf8" }).stdout.trim();
+        if (tag) assert.match(out, new RegExp("git -C \\S+sell checkout -q --detach " + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+        else assert.match(out, /git -C \S+sell pull --ff-only/);
         assert.match(out, /SELL-INSTALL --yes --groups none --no-services/);
         assert.doesNotMatch(out, /--groups all/);
         assert.match(out, /Cấu hình người dùng/);

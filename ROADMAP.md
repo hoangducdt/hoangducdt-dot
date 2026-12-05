@@ -27,5 +27,4 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.16` `MEDIUM` Sửa lỗi từ đợt khảo sát 2026-12-05 (script root trong thư mục user, Node 22, test khi chạy root) → `docs/4.16-survey-fixes.md`
 - *(audit `4.3` / lần 5 + reset lịch sử `4.3.1` + việc chung hai repo: `../hoangducdt-sell/ROADMAP.md`)*

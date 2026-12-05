@@ -506,6 +506,17 @@ test("login: the greeter runs on Wayland (weston kiosk) and the warning says the
     assert.ok(list.includes("login"));
 });
 
+// 4.16 B2: the shell checkout is the user's (any program of theirs can change it). Root never runs a
+// script from it: the helper is copied once into a root-owned place (/usr/lib/hoangducdt, the same one
+// the shell's own installer and pkexec use) and that copy is what runs as root.
+test("login: root runs the root-owned sddm helper, never a script in the user's shell folder", () => {
+    const out = runMod("login", {}, {}, {});
+    assert.doesNotMatch(out, /sudo bash \S*sddm-install\.sh/, out);
+    assert.match(out, /sudo install -D -m 755 -- \S*scripts\/sddm-install\.sh \/usr\/lib\/hoangducdt\/sddm-install/);
+    assert.match(out, /sudo \/usr\/lib\/hoangducdt\/sddm-install install /);
+    assert.match(out, /sao lưu \/usr\/lib\/hoangducdt\/sddm-install/, "noted for --restore");
+});
+
 test("sell: pinned to SELL_REF; a half-done clone is moved aside and cloned again (audit R2#8, R1#10)", () => {
     let out = runMod("sell", {}, {}, { SELL_REF: "v1.0.0" });
     assert.match(out, /git clone -q .*hoangducdt-sell/);

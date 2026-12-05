@@ -52,3 +52,4 @@
 - [x] `4.14` Sửa lỗi audit lần 4 — dot: CRITICAL service root build quickshell + MEDIUM (2026-12-05) → `docs/4.14-audit4-fixes.md`
 - [x] `4.14.1` Audit lần 4 — dot LOW (2026-12-05) → `docs/4.14.1-audit4-low.md`
 - [x] `4.15` `HIGH` Gói AUR build tách TTY (không dùng được vé sudo), bộ cài `pacman -U` gói đã build — kiểm thật 11/11 gói (2026-12-06) → `docs/4.15-aur-no-sudo-ticket.md`
+- [x] `4.16` `MEDIUM` Sửa lỗi từ đợt khảo sát 2026-12-05: helper SDDM chạy từ bản của root, lệnh test Node 22, test khi chạy root (2026-12-06) → `docs/4.16-survey-fixes.md`

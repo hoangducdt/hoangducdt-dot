@@ -31,7 +31,13 @@ main() {
     # the theme and its conf saved (or noted as new) first: --restore puts back what was there
     backup_root /etc/sddm.conf.d/hoangducdt.conf
     root_dir_note /usr/share/sddm/themes/hoangducdt
-    as_root bash "$sell/scripts/sddm-install.sh" install "$stage" 0 || return 1
+    # root never runs a script from the user's shell folder (any program of theirs can change it): the
+    # helper is copied into the root-owned place the shell's installer and pkexec use, then that copy
+    # runs (4.16 B2; the shell's own scripts/install.sh refreshes it on every update)
+    local helper=/usr/lib/hoangducdt/sddm-install
+    backup_root "$helper"   # (new → --restore takes it away; there before → put back)
+    as_root install -D -m 755 -- "$sell/scripts/sddm-install.sh" "$helper" || return 1
+    as_root "$helper" install "$stage" 0 || return 1
     # the greeter on Wayland (weston kiosk) — the theme (video background, several screens, HiDPI)
     # is made for it; SDDM's own default is X11
     # (zz-: read last in its folder — a file of another package there can't turn it back to X11;

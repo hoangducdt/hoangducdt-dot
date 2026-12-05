@@ -8,6 +8,8 @@ DOT="${DOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 export DOT
 # shellcheck source=i18n.sh
 . "$DOT/lib/i18n.sh"
+# shellcheck source=dur.sh
+. "$DOT/lib/dur.sh"
 SEL="" DRY="" ONLY="" PRESET=()
 while [ $# -gt 0 ]; do
     # (--set KEY=VALUE: an answer given beforehand — install.sh --config)
@@ -156,12 +158,14 @@ while IFS= read -r line; do
         "@log "*) printf '%s%s%s\n' "$D" "$(t "Log: %1" "${line#@log }")" "$N" ;;
         "@module "*)
             read -r _ id what a b rest <<< "$line"
+            # (a result line ends with the seconds the part took: shown beside it — 5.7 C7)
+            tm=""; [[ "$what" != start && "$b" =~ ^[0-9]+$ ]] && tm="$D · $(dur "$b")"
             if [ "$what" = start ]; then
                 cur=$a total=$b title="$rest"
                 printf '\n%s %s%s[%d/%d] %s%s\n' "$(bar $((cur - 1)) "$total")" "$B" "$P" "$cur" "$total" "$title" "$N"
-            elif [ "$what" = ok ]; then printf '%s✓ %s%s\n' "$G" "$title" "$N"
-            elif [ "$what" = warn ]; then printf '%s! %s%s\n' "$P" "$(t "%1 (thiếu một phần — xem cảnh báo ở trên)" "$title")" "$N"
-            else printf '%s✗ %s%s\n' "$R" "$(t "%1 (mã %2)" "$title" "$a")" "$N"; fi ;;
+            elif [ "$what" = ok ]; then printf '%s✓ %s%s%s\n' "$G" "$title" "$tm" "$N"
+            elif [ "$what" = warn ]; then printf '%s! %s%s%s\n' "$P" "$(t "%1 (thiếu một phần — xem cảnh báo ở trên)" "$title")" "$tm" "$N"
+            else printf '%s✗ %s%s%s\n' "$R" "$(t "%1 (mã %2)" "$title" "$a")" "$tm" "$N"; fi ;;
         "@progress "*) read -r _ a b rest <<< "$line"; printf '  %s %s%s%s\n' "$(bar "$a" "$b" 12)" "$D" "$rest" "$N" ;;
         # (an update: nothing new to boot into)
         "@done ok"*) status=0; if [ "${DOT_UPDATE:-}" = 1 ]; then printf '\n%s %s%s%s%s\n' "$(bar 1 1)" "$B" "$G" "$(t "Xong.")" "$N"; continue; fi; printf '\n%s %s%s%s%s %s %ssudo reboot%s\n' "$(bar 1 1)" "$B" "$G" "$(t "Xong.")" "$N" "$(t "Khởi động lại để vào hệ thống mới:")" "$P" "$N" ;;

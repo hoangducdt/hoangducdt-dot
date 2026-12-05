@@ -25,7 +25,7 @@ mindmap
     lib/
       common.sh run · backup · link_home · manifest
       preflight.sh – mạng, máy · untrusted · soft_fail
-      redact.sh · uiscale.sh
+      redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · máy
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv

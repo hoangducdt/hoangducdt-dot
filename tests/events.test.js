@@ -67,3 +67,13 @@ test("install.sh --restore --lang en: restore.sh's messages are in English", () 
         assert.doesNotMatch(r2.stdout, /Khôi phục|Xong/);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+// 5.7 C7: the time a part took ("@module <id> ok <code> <seconds>"), as the engine's summary writes it
+test("events: a part's duration (5.7 C7)", () => {
+    assert.deepEqual(E.parse("@module base ok 0 192"), { kind: "module", id: "base", what: "ok", args: ["0", "192"] });
+    assert.deepEqual([0, 45, 60, 192, 3600, 3725].map(E.duration), ["0s", "45s", "1m00s", "3m12s", "1h00m", "1h02m"]);
+    assert.equal(E.duration(undefined), "");
+    assert.equal(E.duration("x"), "");
+    assert.equal(E.seconds(E.parse("@module base ok 0 192")), 192);
+    assert.equal(E.seconds(E.parse("@module base ok 0")), -1, "an engine without times: nothing shown");
+});

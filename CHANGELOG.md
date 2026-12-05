@@ -20,7 +20,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
   chưa có swap — chỉ khi máy còn thiếu.
 - Microcode theo CPU, firmware âm thanh Intel, công cụ khách khi chạy trong máy ảo.
 - NVIDIA: dịch vụ giữ hình ảnh qua suspend / hibernate.
-- Thời gian từng phần ở cuối lần cài; ảnh màn hình bộ cài lúc xong cạnh log.
+- Thời gian từng phần: cạnh mỗi phần (giao diện và bản chữ) và tóm tắt cuối lần cài; ảnh màn hình bộ cài lúc xong cạnh log.
 - `install.sh --repair <id>`, `install.sh --uninstall` (hoàn tác mọi lần cài, liệt kê gói đã thêm).
 - Module mới: Sao lưu định kỳ (restic), Secure Boot khoá riêng (sbctl, chỉ ở Setup Mode); tuỳ chọn kernel
   LTS dự phòng.

@@ -1,0 +1,61 @@
+<div align="right">
+  <a href="DONE.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="DONE.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="DONE.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# PROJECT ROADMAP — hoangducdt-dot（dotfiles + 安装器）— 已完成
+
+> 已完成并通过测试的工作，从 `ROADMAP.md` 移到这里（结构相同）。开始新工作时无需阅读；
+> 每项工作的日志在它自己的 `docs/X.Y-*.md` 文件中。未完成的工作：`../ROADMAP.md`。
+
+---
+
+## 1. 核心架构与系统安装（Shell / 安装器）
+
+- [x] `1.1` 结构、引擎与通用工具函数 → `docs/1.1-core-utils.md`
+- [x] `1.2` 安装器：界面、TUI、安装前检查 → `docs/1.2-deps-check.md`
+- [x] `1.3` Dotfiles 符号链接与安全的备份/回滚 → `docs/1.3-symlink-rollback.md`
+- [x] `1.4` 引擎：错误不被吞掉、干净停止、不挂起 → `docs/1.4-engine-errors.md`
+- [x] `1.5` 从 Internet 下载的代码不在 sudo 票据下运行 → `docs/1.5-supply-chain.md`
+- [x] `1.6` 高风险模块：ollama、磁盘、有线网络 → `docs/1.6-risky-modules.md`
+
+## 2. Niri 配置与 Wayland 会话（Dotfiles）
+
+- [x] `2.1` Niri 的输入、快捷键与基础布局配置 → `docs/2.1-niri-base.md`
+- [x] `2.2` 自启动、polkit、portal 与越南语输入法 → `docs/2.2-session-services.md`
+- [x] `2.3` GPU 兼容（AMD/NVIDIA/Intel、混合）与显示器 → `docs/2.3-display-gpu.md`
+
+## 3. Quickshell 界面（Shell UI 与模块）
+
+- [x] `3.1` Quickshell shell（hoangducdt-sell 仓库）→ `docs/3.1-qs-bar-core.md`
+
+## 4. 优化与发布前检验
+
+- [x] `4.1` 分离核心配置与个人定制（Local Overrides）→ `docs/4.1-local-overrides.md`
+- [x] `4.2` 安装文档、快捷键与故障排查 → `docs/4.2-docs-onboarding.md`
+- [x] `4.3` 发布前审计 — 5 位独立评审 → `docs/4.3-pre-release-audit.md`
+- [x] `4.4` CI：按 SHA 固定 action → `docs/4.4-ci-pinning.md`
+- [x] `4.5` 在新机器上真实安装（2026-12-03：18/18 个模块，另一台机器上的 mDNS，失败部分的重试按钮）→ `docs/4.5-real-install.md`
+- [x] `4.5.1` 第一次真实安装的错误：磁盘、Steam、Ollama、进程、日志 → `docs/4.5.1-real-install-fixes.md`
+- [x] `4.5.2` 第二次真实安装的错误：密钥库（XDG_CURRENT_DESKTOP niri:GNOME）→ `docs/4.5.2-real-install-2-fixes.md`
+- [x] `4.8` 提交署用户的名，云端机器上也一样（git-guard）→ `docs/4.8-git-guard.md`
+- [x] `4.9` OneDrive：安装完成后 OneDriveGUI 中就有配置文件 → `docs/4.9-onedrive-profile.md`
+- [x] `4.10` 保留安装时所选的选项，供之后运行的脚本使用 → `docs/4.10-keep-picks.md`
+- [x] `4.11` 重装时 Ollama 复用旧的模型库 → `docs/4.11-ollama-models-store.md`
+- [x] `4.2.1` 4.2 遗留的小型代码工作 → `docs/4.2.1-small-code-leftovers.md`
+- [x] `5.3` 安装界面中软件名称前的应用图标（2026-12-03）→ `docs/5.3-app-icons.md`
+- [x] `5.4` 用 Nautilus 打开文件夹 + 将 XDG 文件夹固定在侧边栏顶部（2026-12-04）→ `docs/5.4-nautilus-folders.md`
+- [x] `5.2` `--doctor` 命令：检查清单 + 汇总日志警告（2026-12-03）→ `docs/5.2-doctor.md`
+- [x] `5.1` 新版 shell 无法启动时更新自动回滚 + `--rollback`（2026-12-03）→ `docs/5.1-update-rollback.md`
+- [x] `4.12` 第 3 轮审计的修复（安装器）— HIGH、MEDIUM、LOW 于 2026-12-05 完成 → `docs/4.12-audit3-fixes.md`
+- [x] `4.7` 其余的稳健性、安全与性能改进（2026-12-05 完成）→ `docs/4.7-hardening.md`
+- [x] `5.0` 安装器功能提议 — A/B/C 全部选定（2026-12-05）→ `5.5`、`5.6`、`5.7`
+- [x] `5.5` 安装器：可靠与恢复 — 快照、--resume、flock、preflight、日志、镜像…（2026-12-05）→ `docs/5.5-reliability.md`
+- [x] `5.6` 安装器：应该有 — --update 预览、--config、--report、.pacnew、NVIDIA 挂起、打印机、语言/时间、笔记本合盖…（2026-12-05）→ `docs/5.6-installer-extras.md`
+- [x] `5.7` 安装器：可以加 — --uninstall、--repair、--version/CHANGELOG、restic 备份、Secure Boot、LTS 内核、虚拟机、时间、完成时的截图…（2026-12-05）→ `docs/5.7-installer-optional.md`
+- [x] `4.13` 全新安装后的错误：绝不让用户自己构建 quickshell（安装时及 Qt 更新后自动构建；不再 `sudo -k`）；OneDrive 的 `drive_id` 为空（2026-12-05）→ `docs/4.13-clean-install-fixes.md`
+- [x] `4.14` 第 4 轮审计的修复 — dot：CRITICAL 构建 quickshell 的 root 服务 + MEDIUM（2026-12-05）→ `docs/4.14-audit4-fixes.md`
+- [x] `4.14.1` 第 4 轮审计 — dot LOW（2026-12-05）→ `docs/4.14.1-audit4-low.md`
+- [x] `4.15` `HIGH` AUR 包在单独的 TTY 中构建（用不到 sudo 票据），安装器对构建好的包执行 `pacman -U` — 11/11 个包已真实验证（2026-12-06）→ `docs/4.15-aur-no-sudo-ticket.md`
+- [x] `4.16` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.22-three-languages.md`

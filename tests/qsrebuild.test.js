@@ -6,6 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 const SRC = "\tpkgver = 0.3.2\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tdepends = qt6-base>=6.12\n\tdepends = libEGL.so\n";
 const GOOD = "drwxr-xr-x usr\n-rwxr-xr-x usr/bin/quickshell\n-rw-r--r-- .PKGINFO\n-rw-r--r-- .MTREE\n";
@@ -116,7 +117,7 @@ test("20-sell: no second rebuild while the background one runs; the comment no l
     assert.doesNotMatch(mod, /builds as this user/);
 });
 
-test("rebuild --auto: nothing when quickshell already matches Qt; --auto only as root", () => {
+test("rebuild --auto: nothing when quickshell already matches Qt; --auto only as root", asUser, () => {
     const { r, calls } = harness({ built: "6.12.1" });
     assert.equal(r.status, 0, r.stderr);
     assert.doesNotMatch(calls, /git|makepkg|pacman -[SU]/, "same Qt: nothing built");

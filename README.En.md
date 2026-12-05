@@ -287,7 +287,7 @@ packages/*.txt      package lists by group
 home/               config files, linked 1-1 into $HOME (home.copy: copied instead of linked; home.local: the original machine's own)
 scripts/restore.sh  undoes an install run (install.sh --restore)
 config.env          default values of the options
-tests/              node --test tests/  (engine, every module run dry with fake commands)
+tests/              node --test 'tests/*.test.js'  (engine, every module run dry with fake commands)
 ```
 
 Adding a part: create `modules/NN-<id>.sh` with a header (`# option: KEY | kind | default | label` for

@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 
 test("every module has a title, a description and a known default; ids unique", () => {
@@ -1071,7 +1072,7 @@ test("rebuild-quickshell: the rebuilt package's release is above the installed o
     }
 });
 
-test("rebuild-quickshell: build deps installed with the install's sudo ticket — never makepkg --syncdeps, whose `sudo -k` asks the password again and times out inside the installer", () => {
+test("rebuild-quickshell: build deps installed with the install's sudo ticket — never makepkg --syncdeps, whose `sudo -k` asks the password again and times out inside the installer", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-qsrb-"));
     try {
         const log = path.join(d, "calls"), bin = path.join(d, "bin");

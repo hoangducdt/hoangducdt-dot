@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 
 const root = path.join(__dirname, "..");
 const script = path.join(root, "scripts/onedrive-profile.sh");
@@ -80,7 +81,7 @@ function mountOnly(picks) {
     return { r, unit };
 }
 
-test("onedrive.sh: '%' in a path is escaped for systemd (%%) in the unit (R2#14)", () => {
+test("onedrive.sh: '%' in a path is escaped for systemd (%%) in the unit (R2#14)", asUser, () => {
     const { r, unit } = mountOnly('ONEDRIVE_MOUNT="/tmp/x/One%hDrive"\nONEDRIVE_CACHE="/tmp/x/c"\nONEDRIVE_CACHE_MAX="20G"\n');
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(unit, /rclone mount onedrive: "\/tmp\/x\/One%%hDrive"/);
@@ -88,7 +89,7 @@ test("onedrive.sh: '%' in a path is escaped for systemd (%%) in the unit (R2#14)
     assert.doesNotMatch(unit, /One%hDrive/);
 });
 
-test("onedrive.sh: a newline / double quote in a path or a bad ONEDRIVE_CACHE_MAX writes no unit (R2#14)", () => {
+test("onedrive.sh: a newline / double quote in a path or a bad ONEDRIVE_CACHE_MAX writes no unit (R2#14)", asUser, () => {
     for (const picks of ['ONEDRIVE_MOUNT="/tmp/x/a\nExecStartPre=/bin/evil"\n', 'ONEDRIVE_CACHE="/tmp/x/a\\" --evil \\"b"\n',
                          'ONEDRIVE_CACHE_MAX="20G --rc"\n', 'ONEDRIVE_CACHE_MAX="lots"\n']) {
         const { r, unit } = mountOnly(picks);
@@ -98,7 +99,7 @@ test("onedrive.sh: a newline / double quote in a path or a bad ONEDRIVE_CACHE_MA
     assert.equal(mountOnly('ONEDRIVE_CACHE_MAX="512M"\nONEDRIVE_MOUNT="/tmp/x/m"\nONEDRIVE_CACHE="/tmp/x/c"\n').r.status, 0);
 });
 
-test("onedrive.sh: rclone.conf (holds the token) is backed up before it is rewritten, and replaced whole (never half-written), still 0600 (audit 3 R1#17)", () => {
+test("onedrive.sh: rclone.conf (holds the token) is backed up before it is rewritten, and replaced whole (never half-written), still 0600 (audit 3 R1#17)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rc-"));
     try {
         const bin = path.join(d, "bin"), conf = path.join(d, "rclone.conf"); fs.mkdirSync(bin);
@@ -136,7 +137,7 @@ function findDrive(conf, { graph = '{"id":"ABC123","driveType":"business"}', env
 }
 const fresh = () => new Date(Date.now() + 3600e3).toISOString().replace("Z", "456789+00:00");
 
-test("onedrive.sh: ONEDRIVE_DRIVE_ID empty → the account's own drive (id and type from Graph), never an empty drive_id", () => {
+test("onedrive.sh: ONEDRIVE_DRIVE_ID empty → the account's own drive (id and type from Graph), never an empty drive_id", asUser, () => {
     const { r, conf, calls } = findDrive(`[onedrive]\ntype = onedrive\ntoken = {"access_token":"T","expiry":"${fresh()}"}\n`);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(conf, /^drive_id = ABC123$/m);
@@ -145,7 +146,7 @@ test("onedrive.sh: ONEDRIVE_DRIVE_ID empty → the account's own drive (id and t
     assert.doesNotMatch(calls, /authorize/, "a valid token: no new sign-in");
 });
 
-test("onedrive.sh: the token out of date → signed in again, the new token kept, then the drive found", () => {
+test("onedrive.sh: the token out of date → signed in again, the new token kept, then the drive found", asUser, () => {
     const { r, conf, calls } = findDrive('[onedrive]\ntype = onedrive\ntoken = {"access_token":"OLD","expiry":"2020-01-01T00:00:00.1+00:00"}\ndrive_id = \ndrive_type = personal\n');
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(calls, /rclone authorize onedrive/);
@@ -154,7 +155,7 @@ test("onedrive.sh: the token out of date → signed in again, the new token kept
     assert.equal((conf.match(/^drive_id/gm) || []).length, 1, conf);
 });
 
-test("onedrive.sh: ONEDRIVE_DRIVE_ID empty keeps a drive_id already set; Graph unreachable → stops, drive_id never emptied", () => {
+test("onedrive.sh: ONEDRIVE_DRIVE_ID empty keeps a drive_id already set; Graph unreachable → stops, drive_id never emptied", asUser, () => {
     const keep = findDrive('[onedrive]\ntype = onedrive\ntoken = {"access_token":"T","expiry":"2020-01-01T00:00:00+00:00"}\ndrive_id = KEEP\ndrive_type = personal\n');
     assert.equal(keep.r.status, 0, keep.r.stdout + keep.r.stderr);
     assert.match(keep.conf, /^drive_id = KEEP$/m);

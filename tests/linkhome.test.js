@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 
 function sandbox(files) {
@@ -21,7 +22,7 @@ function sandbox(files) {
     return { d, dot, home, env, link };
 }
 
-test("link_home: a file it cannot link is a warning of the run (R1#3)", () => {
+test("link_home: a file it cannot link is a warning of the run (R1#3)", asUser, () => {
     const s = sandbox({ ".config/app/x.conf": "a=1\n", ".config/ok.conf": "b=2\n" });
     try {
         const locked = path.join(s.home, ".config/app");

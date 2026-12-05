@@ -69,6 +69,6 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 ## Kiến trúc nhanh
 
 - `install.sh` (TTY): `sudo -v` + giữ phiên → cài phần tối thiểu cho giao diện (cage, quickshell, phông) → mở `installer/` trong cage → nhận lựa chọn qua FIFO `select`, chạy `engine/run.sh`, đẩy dòng ra FIFO `events`. Giao diện không lên trong 15 s → `lib/tui.sh`.
-- `engine/run.sh --list | --run ids [--dry-run]`; dòng `@log`, `@module <id> start|ok|fail`, `@progress a b text`, `@done ok|fail`.
+- `engine/run.sh --list | --run ids [--dry-run]`; dòng `@log`, `@module <id> start …` / `@module <id> ok|warn|fail <mã> <giây>`, `@progress a b text`, `@done ok|fail`.
 - Thử giao diện trên phiên đang chạy: `DOT=$PWD DOT_INSTALLER_AUTOSTART=1 qs -p installer` (demo = dry-run).
 - Bấm/gõ thử giao diện không cần người: chuột + phím ảo Wayland `"$(dev/vinput-build.sh)" W H m X Y c t "chữ" k Return` (lệnh đầy đủ ở đầu `dev/vinput.c`; W H = cả bố cục màn hình) + `grim` để xem. Thử cả `install.sh` không đụng máy: bản sao repo + `DOT_MODULES=<thư mục module giả>` + `install.sh --dry-run` (cách làm ở `docs/4.5-real-install.md` mục 6).

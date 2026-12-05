@@ -284,6 +284,8 @@ test("install.sh --update: the shell is updated too, without its optional groups
         assert.doesNotMatch(out, /^@(module|progress|log|done)/m, out);
         assert.match(out, /Shell Hoàng Đức Sell/);
         assert.match(out, /✓/);
+        // each part's time beside its ✓ (5.7 C7)
+        assert.match(out, /✓ .* · \d+s/);
         assert.doesNotMatch(out, /sudo reboot/);
         // the repo at a release tag → the shell to the same tag; else its latest commit (modules/20-sell.sh)
         const tag = spawnSync("git", ["-C", root, "describe", "--exact-match", "--tags", "HEAD"], { encoding: "utf8" }).stdout.trim();
@@ -481,15 +483,30 @@ test("install.sh --config FILE: an install without a question — the modules an
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("engine --run: how long each part took, on screen and in the log (5.7 C7)", () => {
+test("engine --run: how long each part took — seconds on each part's result line, a summary on screen and in the log (5.7 C7)", () => {
     const s = fakeMods();
     try {
         fs.writeFileSync(path.join(s.m, "50-tm.sh"), "# title: T\n# desc: d\n# default: off\n# group: Apps\nmain() { sleep 1; }\n");
         const r = eng({ ...s.env, DOT_LANG: "vi" }, "--run", "tm");
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        assert.match(r.stdout, /Thời gian từng phần: .*tm [1-9]\d*s/);
+        // "@module <id> ok|warn|fail <code> <seconds>" (the front-ends show it beside the part)
+        assert.match(r.stdout, /^@module base ok 0 \d+$/m);
+        assert.match(r.stdout, /^@module tm ok 0 [1-9]\d*$/m);
+        assert.match(r.stdout, /Thời gian từng phần: base \d+s, tm [1-9]\d*s/);
         assert.match(fs.readFileSync(r.stdout.match(/^@log (.*)$/m)[1], "utf8"), /Thời gian từng phần/);
+        // a failed part has its time too; a failed required part (the run stops there) still says the times
+        fs.writeFileSync(path.join(s.m, "10-base.sh"), "# title: Base\n# desc: d\n# default: on\n# group: Hệ thống\n# required: yes\nmain() { return 4; }\n");
+        const f = eng({ ...s.env, DOT_LANG: "vi" }, "--run", "tm");
+        assert.equal(f.status, 1);
+        assert.match(f.stdout, /^@module base fail 4 \d+$/m);
+        assert.match(f.stdout, /Thời gian từng phần: base \d+s\n@done fail base$/m);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+test("lib/dur.sh: a duration as people read it (5.7 C7)", () => {
+    const d = n => spawnSync("bash", ["-c", '. "$1"; dur "$2"', "_", path.join(root, "lib/dur.sh"), String(n)], { encoding: "utf8" }).stdout;
+    assert.deepEqual([0, 45, 59, 60, 192, 3599, 3600, 3725, 90061].map(d), ["0s", "45s", "59s", "1m00s", "3m12s", "59m59s", "1h00m", "1h02m", "25h01m"]);
+    assert.equal(d("x"), "0s");
 });
 
 test("install.sh --version: the installer's version (tag or commit, date) and the installed shell's; a CHANGELOG with the unreleased changes (5.7 C8)", () => {

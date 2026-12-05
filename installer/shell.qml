@@ -93,6 +93,7 @@ ShellRoot {
     function groupIcon(g: string): string { return ({ base: "computer", apps: "apps", network: "tune", ollama: "smart_toy" })[modules.find(m => m.group === g)?.id] ?? "checklist"; }
     property var groups: []
     property var status: ({})                 // id → pending | running | ok | fail
+    property var times: ({})                  // id → seconds the part took (5.7 C7: "@module … ok 0 <s>")
     property int current: 0
     property int total: 0
     property string currentTitle: ""
@@ -137,8 +138,9 @@ ShellRoot {
     function start(only: var): void {
         const ids = only ?? selected().map(m => m.id);
         const st = only ? Object.assign({}, status) : {};   // (a retry keeps the parts already done)
-        for (const id of ids) st[id] = "pending";
-        status = st;
+        const tm = only ? Object.assign({}, times) : {};
+        for (const id of ids) { st[id] = "pending"; delete tm[id]; }
+        status = st; times = tm;
         total = ids.length;
         page = "install";
         // picked option values (one KEY=VALUE per line; newlines dropped)
@@ -170,6 +172,8 @@ ShellRoot {
                 const st = Object.assign({}, status);
                 st[e.id] = e.what === "ok" ? "ok" : e.what === "warn" ? "warn" : "fail";   // warn: a part left out
                 status = st;
+                const sec = Ev.seconds(e);
+                if (sec >= 0) { const tm = Object.assign({}, times); tm[e.id] = sec; times = tm; }
             }
             return;
         }
@@ -670,6 +674,12 @@ ShellRoot {
                                     text: modelData.title; elide: Text.ElideRight
                                     font.family: Ui.font; font.pixelSize: 13; font.weight: st === "running" ? Font.Bold : Font.Normal
                                     color: st === "pending" ? Ui.fgDim : Ui.fg
+                                }
+                                // how long it took, once done (5.7 C7)
+                                Text { textFormat: Text.PlainText
+                                    readonly property string d: Ev.duration(app.times[modelData.id])
+                                    visible: d !== ""; text: d
+                                    font.family: Ui.font; font.pixelSize: 12; color: Ui.fgDim
                                 }
                             }
                         }

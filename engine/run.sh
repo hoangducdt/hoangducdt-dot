@@ -12,7 +12,8 @@
 #   run.sh --detect               the machine: drive/iface/gpu lines (lib/detect.sh)
 #   run.sh --run id,id,… [--set KEY=VALUE]… [--dry-run]
 #       runs the chosen modules in file order; required modules always run. Output:
-#         @module <id> start <i> <n> <title>  ·  @module <id> ok|fail <code>  ·  @progress a b text (from modules)
+#         @module <id> start <i> <n> <title>  ·  @module <id> ok|warn|fail <code> <seconds>
+#         @progress a b text (from modules)
 #         @status text (a progress line a program redraws in place with "\r": git, curl…)
 #         @log <path> (first line)  ·  @done ok|fail <failed ids>
 #       anything else is log text. A failed required module stops the run.
@@ -30,6 +31,8 @@ export DOT
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false
 # shellcheck source=../lib/i18n.sh
 . "$DOT/lib/i18n.sh"
+# shellcheck source=../lib/dur.sh
+. "$DOT/lib/dur.sh"
 LNG=$(dot_lang)
 
 # a header, in LNG when the module has it
@@ -172,7 +175,9 @@ runmods() {
         rec=1; mkdir -p "$(dirname "$lr")"
         { printf 'todo'; for f in "${todo[@]}"; do printf ' %s' "$(mid "$f")"; done; echo; } > "$lr"
     fi
-    local times=() t0
+    # how long each part took (5.7 C7): on its result line, and a summary line on screen and in the log
+    local times=() t0 sec
+    say_times() { [ ${#times[@]} -gt 0 ] && { t "Thời gian từng phần: %1" "$(IFS=,; echo "${times[*]}" | sed 's/,/, /g')"; echo; } | tee -a "$log"; }
     for f in "${todo[@]}"; do
         i=$((i + 1)); id=$(mid "$f"); t0=$SECONDS
         echo "@module $id start $i $n $(hdr "$f" title)"
@@ -181,21 +186,20 @@ runmods() {
         # shellcheck source=/dev/null  # (a module file)
         ( set -o pipefail; . "$DOT/lib/common.sh"; . "$f"; main ) 2>&1 | tee -a "$log" | lines
         local rc=${PIPESTATUS[0]}
-        times+=("$id $((SECONDS - t0))s")
+        sec=$((SECONDS - t0)); times+=("$id $(dur "$sec")")
         # (secrets a program printed — a Wi-Fi key, a token — masked in the log once the part ends)
         redact_file "$log"
         [ $rec = 1 ] && printf '%s %s\n' "$id" "$([ "$rc" = 0 ] && echo "done" || echo fail)" >> "$lr"
-        if [ "$rc" = 0 ] && [ -s "$DOT_WARNFILE" ]; then echo "@module $id warn 0"
-        elif [ "$rc" = 0 ]; then echo "@module $id ok 0"
+        if [ "$rc" = 0 ] && [ -s "$DOT_WARNFILE" ]; then echo "@module $id warn 0 $sec"
+        elif [ "$rc" = 0 ]; then echo "@module $id ok 0 $sec"
         else
-            echo "@module $id fail $rc"; failed+=("$id")
-            [ "$(hdr "$f" required)" = yes ] && { pkglist after; echo "@done fail ${failed[*]}"; return 1; }
+            echo "@module $id fail $rc $sec"; failed+=("$id")
+            [ "$(hdr "$f" required)" = yes ] && { pkglist after; say_times; echo "@done fail ${failed[*]}"; return 1; }
         fi
     done
     rm -f "$logdir"/.warn-* 2>/dev/null
     pkglist after; prune_logs "$logdir"
-    # how long each part took (5.7 C7): a line on screen and in the log
-    [ ${#times[@]} -gt 0 ] && { t "Thời gian từng phần: %1" "$(IFS=,; echo "${times[*]}" | sed 's/,/, /g')"; echo; } | tee -a "$log"
+    say_times
     if [ ${#failed[@]} -eq 0 ]; then echo "@done ok"; else echo "@done fail ${failed[*]}"; return 1; fi
 }
 
@@ -269,5 +273,6 @@ case "${1:-}" in
         setopts
         runmods "$sel"; rc=$?
         rm -f "$OPTKEYS"; exit $rc ;;
-    *) sed -n '2,23p' "$0"; exit 2 ;;
+    # (the comment block at the top, up to its first non-comment line: never drifts when it grows)
+    *) awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0"; exit 2 ;;
 esac

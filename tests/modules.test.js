@@ -512,7 +512,8 @@ test("login: the greeter runs on Wayland (weston kiosk) and the warning says the
 test("login: root runs the root-owned sddm helper, never a script in the user's shell folder", () => {
     const out = runMod("login", {}, {}, {});
     assert.doesNotMatch(out, /sudo bash \S*sddm-install\.sh/, out);
-    assert.match(out, /sudo install -D -m 755 -- \S*scripts\/sddm-install\.sh \/usr\/lib\/hoangducdt\/sddm-install/);
+    assert.match(out, /ghi \/usr\/lib\/hoangducdt\/sddm-install/);
+    assert.match(out, /sudo chmod 755 \/usr\/lib\/hoangducdt\/sddm-install/);
     assert.match(out, /sudo \/usr\/lib\/hoangducdt\/sddm-install install /);
     assert.match(out, /sao lưu \/usr\/lib\/hoangducdt\/sddm-install/, "noted for --restore");
 });
@@ -1224,6 +1225,22 @@ test("printing: CUPS on demand (socket), the add-printer window, common drivers,
     assert.match(out, /enable cups\.socket/);
     assert.match(out, /enable --now avahi-daemon\.service/);
     assert.match(spawnSync("bash", [path.join(root, "engine/run.sh"), "--list"], { encoding: "utf8" }).stdout, /printing/);
+});
+
+// 4.17 (survey I2): KDE Connect — off by default, its ports opened to private networks only, the
+// daemon started with the session (niri runs no XDG autostart), a warning about what a phone can do
+test("kdeconnect: off by default; ports 1714-1764 tcp+udp only from private networks; daemon at login; warned", () => {
+    const out = runMod("kdeconnect", {}, { ufw: "exit 0" });
+    assert.match(out, /pkg_install|pacman|paru/i);
+    assert.match(out, /kdeconnect/);
+    for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"])
+        for (const proto of ["tcp", "udp"])
+            assert.match(out, new RegExp("ufw allow from " + net.replace(/\./g, "\\.") + " to any port 1714:1764 proto " + proto));
+    assert.doesNotMatch(out, /ufw allow (?!from )[^\n]*1714/, "never open to everyone");
+    assert.match(out, /autostart\.local\.kdl \+= kdeconnect: .*kdeconnectd/);
+    const src = fs.readFileSync(path.join(root, "modules/71-kdeconnect.sh"), "utf8");
+    assert.match(src, /^# default: off$/m);
+    assert.match(src, /^# warn: /m);
 });
 
 test("downloads outside pacman are checked: a file fetched with curl in a module is followed by sha256sum -c, or named in the list of reasoned exceptions (5.6 B10)", () => {

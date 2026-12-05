@@ -35,8 +35,10 @@ main() {
     # helper is copied into the root-owned place the shell's installer and pkexec use, then that copy
     # runs (4.16 B2; the shell's own scripts/install.sh refreshes it on every update)
     local helper=/usr/lib/hoangducdt/sddm-install
-    backup_root "$helper"   # (new → --restore takes it away; there before → put back)
-    as_root install -D -m 755 -- "$sell/scripts/sddm-install.sh" "$helper" || return 1
+    # (root_write: saved first — new → --restore takes it away; there before → put back)
+    # (dry-run: the shell isn't fetched, so there's nothing to read — root_write only says it)
+    local src="$sell/scripts/sddm-install.sh"; dry && src=/dev/null
+    root_write "$helper" < "$src" && as_root chmod 755 "$helper" || return 1
     as_root "$helper" install "$stage" 0 || return 1
     # the greeter on Wayland (weston kiosk) — the theme (video background, several screens, HiDPI)
     # is made for it; SDDM's own default is X11

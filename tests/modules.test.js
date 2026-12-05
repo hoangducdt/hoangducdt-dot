@@ -1392,3 +1392,27 @@ test("sell: the install-time rebuild is the root service, never makepkg under th
     assert.match(mod, /qs_rebuild_now\(\) \{ run as_root systemctl start hoangducdt-quickshell-rebuild\.service; \}/);
     assert.doesNotMatch(mod, /run bash "\$\{DOT_QS_REBUILD/);
 });
+
+// fastfetch's logo picker lives in functions/fastfetch.fish (a link that follows the repo); an older
+// copied config.fish defines the function itself and would win: that block is removed, the rest kept
+test("home: the old fastfetch function is taken out of a copied config.fish (kept in the backup)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-fish-"));
+    try {
+        const f = path.join(d, ".config/fish/config.fish");
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        const before = "source /x.fish\n\nfunction fastfetch --wraps=fastfetch\n    if true\n        echo a\n    end\nend\n\nset -gx MINE 1\n";
+        fs.writeFileSync(f, before);
+        const go = () => spawnSync("bash", ["-c", '. "$DOT/lib/common.sh"; . "$DOT/modules/30-home.sh"; BACKUP="$HOME/.bk"; fish_fastfetch_migrate'],
+            { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d, DOT_DRY: "0" } });
+        let r = go();
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(f, "utf8"), "source /x.fish\n\n\nset -gx MINE 1\n");
+        assert.equal(fs.readFileSync(path.join(d, ".bk/.config/fish/config.fish.merged-from"), "utf8"), before);
+        r = go();
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(f, "utf8"), "source /x.fish\n\n\nset -gx MINE 1\n", "nothing more the second time");
+        // the repo: the function in functions/, not in config.fish
+        assert.doesNotMatch(fs.readFileSync(path.join(root, "home/.config/fish/config.fish"), "utf8"), /function fastfetch/);
+        assert.match(fs.readFileSync(path.join(root, "home/.config/fish/functions/fastfetch.fish"), "utf8"), /kitty-icat/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

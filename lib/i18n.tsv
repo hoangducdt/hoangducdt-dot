@@ -218,3 +218,4 @@ Lệnh gỡ: sudo pacman -Rns <gói…>	To remove: sudo pacman -Rns <package…>
 Xong. Khởi động lại để áp dụng (màn đăng nhập, dịch vụ, fstab).	Done. Restart to apply it (the login screen, services, fstab).	完成。重启以生效（登录界面、服务、fstab）。
 gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)	take away what the installer and the shell added, undo every run (packages only listed)	移除安装程序和外壳添加的内容，撤销每次安装（软件包仅列出）
 Bản cài của hook tự build lại quickshell đã cũ (%1) — chạy: %2	The installed copy of the quickshell rebuild hook is out of date (%1) — run: %2	自动重建 quickshell 的钩子安装副本已过时（%1）——请运行：%2
+Hàm fastfetch chuyển sang %1	The fastfetch function moved to %1	fastfetch 函数已移至 %1

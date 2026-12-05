@@ -32,8 +32,28 @@ main() {
         else mkdir -p "$HOME/.config/niri/cfg"; printf '// Màn hình: niri tự nhận; chỉnh ở Settings → Màn hình (sell-outputs.kdl)\n' > "$HOME/.config/niri/cfg/display.kdl"; fi
     fi
     claude_settings
+    fish_fastfetch_migrate
     firefox_im_units
     return 0
+}
+
+# fastfetch's logo picker lives in functions/fastfetch.fish (a link: it follows the repo). A config.fish
+# copied by an older version defines the function itself, which fish would use instead: that block is
+# taken out, the rest of the file left as it is (the file as it was kept, "merged": --restore puts it back).
+fish_fastfetch_migrate() {
+    local f="$HOME/.config/fish/config.fish" real tmp
+    [ -f "$f" ] && grep -qx 'function fastfetch --wraps=fastfetch' "$f" || return 0
+    if dry; then echo "[dry-run] gỡ hàm fastfetch cũ khỏi ~/.config/fish/config.fish"; return 0; fi
+    real="$(readlink -f -- "$f")"
+    tmp="$(mktemp "$(dirname "$real")/.config.fish.XXXXXX")" || return 0
+    # the block: from its first line to the first "end" back at the start of a line
+    awk '/^function fastfetch --wraps=fastfetch$/ { skip = 1; next } skip && /^end$/ { skip = 0; next } !skip' "$real" > "$tmp" || { rm -f -- "$tmp"; return 0; }
+    if ! grep -qsF "merged"$'\t'"$f" "$BACKUP/manifest.tsv"; then
+        mkdir -p "$BACKUP/$(dirname "${f#"$HOME"/}")" && cp -- "$real" "$BACKUP/${f#"$HOME"/}.merged-from" && manifest merged "$f"
+    fi
+    chmod --reference="$real" -- "$tmp" 2>/dev/null
+    mv -f -- "$tmp" "$real"
+    info "$(t "Hàm fastfetch chuyển sang %1" "~/.config/fish/functions/fastfetch.fish")"
 }
 
 # Claude Code settings: merged (Claude Code writes this file itself), existing values kept. The file as

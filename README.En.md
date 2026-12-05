@@ -1,0 +1,308 @@
+<div align="right">
+  <a href="README.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="README.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="README.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# Hoàng Đức Dot
+
+[![CI](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangducdt/hoangducdt-dot/actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
+
+> Installs **a whole system** on CachyOS "No Desktop" with one command: niri + the
+[Hoàng Đức Sell](https://github.com/hoangducdt/hoangducdt-sell) shell, kitty, fish, fonts, a
+Vietnamese input method, apps, and a login screen and lock screen in the same style. The installer
+has a step-by-step graphical interface (with a text fallback) and detects drives, network cards and
+GPUs by itself. Once it is done, reboot into a complete system.
+
+| Pick what to install | This machine | Summary |
+| --- | --- | --- |
+| ![Step 1](docs/screenshots/installer-step0.jpg) | ![Step 3](docs/screenshots/installer-step2.jpg) | ![Summary](docs/screenshots/installer-step4.jpg) |
+
+## Requirements
+
+- **CachyOS "No Desktop"** (kernel `linux-cachyos`, limine bootloader, btrfs + snapper — see
+  `packages/base-reference.txt`). On a machine that already has another desktop the installer asks
+  again before going on.
+- A normal account with `sudo` rights (do not run it as root — the installer calls sudo itself) and a
+  network connection.
+- The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (not
+  `quickshell-git`), **paru** for AUR packages (from the CachyOS repo; yay is removed).
+
+## Before installing: take a snapshot
+
+The installer changes many system files (see [What changes on the system](#what-changes-on-the-system)).
+`--restore` undoes most of it, but the surest way back is a btrfs snapshot. On CachyOS installed with
+btrfs + snapper:
+
+```sh
+sudo snapper -c root create -d "before hoangducdt-dot"
+```
+
+## Installing on a new machine
+
+1. Install CachyOS and pick **No Desktop**.
+2. Log in on the TTY, get a network connection (`nmtui` for Wi-Fi), then:
+
+   ```sh
+   sudo pacman -S --needed git
+   git clone https://github.com/hoangducdt/hoangducdt-dot ~/dotfiles
+   ~/dotfiles/install.sh --dry-run    # preview, changes nothing
+   ~/dotfiles/install.sh
+   ```
+
+3. Type the sudo password once. The graphical installer opens:
+   - each step is a group (**System → Applications → This machine → AI**): turn each part on or off; the
+     options of a part that is on show right under it (drives to mount, network, packages, GPU,
+     folders…);
+   - folder fields have a **Choose** button to browse drives (even unmounted ones — opened read-only
+     to look);
+   - the **Summary** step lists everything that will be installed; **Install** runs it all in one go,
+     with a progress bar, the state of each part and a log; when done press **Restart**.
+4. Several screens: drag the title bar (or press the arrows) to move the installer to the screen you
+   want.
+
+If the graphical interface cannot open, the installer switches to the **text interface** by itself
+(type numbers to toggle parts, then answer each option; Enter = keep the default).
+
+| Command | |
+| --- | --- |
+| `install.sh` | graphical interface (cage + Quickshell), text fallback |
+| `install.sh --gui` | same as `install.sh` (the graphical interface, asked for explicitly) |
+| `install.sh --tui` | text interface |
+| `install.sh --all` | no questions: installs every part that is on by default, with the values in `config.env` |
+| `install.sh --dry-run` | only prints what it would do (combines with the commands above) |
+| `install.sh --lang en` | installer language: `vi`, `en`, `zh` (default from `$LANG`; both interfaces let you choose at the first step) |
+| `install.sh --list` | lists the parts |
+| `install.sh --update` | updates the repo and the shell, re-links the config (see [Updating](#updating)) |
+| `install.sh --rollback` | goes back to before the last `--update` (repo, shell, links) |
+| `install.sh --resume` | continues the parts of the last install that did not finish (failed or cut off), with the saved picks |
+| `install.sh --repair <id>` | runs one or a few parts again (e.g. `login,home`, ids from `install.sh --list`) with the saved picks |
+| `install.sh --config <file>` | installs without a question: the file has a `MODULES=base,…` line (ids from `install.sh --list`) and `NAME=value` lines for the options, `#` starts a comment |
+| `install.sh --report` | writes a report file to attach to a bug report (host, user, IPs, passwords masked) |
+| `install.sh --version` | the installer's version and the installed shell's (changes: `CHANGELOG.md`) |
+| `install.sh --doctor` | quick check of niri, the shell and Qt, plus the warnings in the shell's log |
+| `install.sh --restore [<run>]` | undoes one install run (see [Uninstall / restore](#uninstall--restore)) |
+| `install.sh --uninstall` | takes away what the installer and the shell added, undoing every run newest first; the packages the runs added are only listed, with the command to remove them |
+
+Logs: `~/.local/state/hoangducdt-dot/logs/install-latest.log` (progress: `~/.local/state/hoangducdt-dot/logs/install-events-latest.log`, graphical interface:
+`~/.local/state/hoangducdt-dot/logs/installer-gui-latest.log`), readable by your account only.
+
+## Parts
+
+| Part | Default | What it does |
+| --- | --- | --- |
+| Core system | always | enables multilib, `pacman -Syu`, core packages (`packages/core.txt`), paru; removes yay, zsh, other terminals (`packages/remove.txt`) |
+| GPU driver | on | detects NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
+| Language, time & keyboard | off | system language, time zone (network time), keyboard layout for niri / SDDM / the console; empty = keep |
+| Hoàng Đức Sell shell | always | clones the shell and runs its `scripts/install.sh` (every package group) |
+| User config | always | puts `home/` into `$HOME` (old files → `~/.dotfiles-backup/`), the shell's niri fragments |
+| Look & fish | on | dark GTK, cursor, mono font; kitty as the only terminal; fish as the default shell (+ fisher) |
+| Login screen | on | SDDM with the shell's theme |
+| Lotus input method | on | fcitx5 + Lotus |
+| Apps / Games / Development | on / off / off | the whole group or pick each program |
+| Wallpapers | off | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) into `~/Pictures` |
+| Wired network | off | pick the card, DHCP or static IP, DNS, DNS-over-TLS |
+| Data drives | off | pick the detected drives and where to mount them → `/etc/fstab` by UUID (`nofail`) |
+| Steam libraries | off | game library folders (typed or picked) |
+| OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
+| Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
+| Ollama / Claude Code | off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI |
+| Printers | off | CUPS (runs when something prints), the add-printer window, Gutenprint + HP drivers, network printers found |
+| Laptop: lid | on when there is a battery | closing the lid: suspend / hibernate (when the machine can) / lock / nothing, on battery and plugged in; docked: ignored |
+| Secure Boot (own keys) | off | sbctl: only with the firmware in Setup Mode — keys made and enrolled (Microsoft's too), bootloader / kernels signed, re-signed by pacman |
+| System services | always | NetworkManager, bluetooth, power-profiles, ufw (optional), psd (optional), pkgfile; SSD TRIM, SMART, firmware checks, out-of-memory guard, zram when there is no swap |
+
+The defaults of the "This machine" parts are in `config.env` (empty = typed in the installer). A part
+with a warning (the `# warn:` line of `modules/NN-*.sh`) shows that warning in the installer before
+anything is installed.
+
+## What changes on the system
+
+| Part | Change | `--restore` |
+| --- | --- | --- |
+| Core system | adds `[multilib]` to `/etc/pacman.conf` (when missing) | puts the old file back |
+| Core system | removes yay, zsh, alacritty, konsole, foot, wezterm, gnome-terminal, xterm…; login shell switched to fish | packages not reinstalled; login shell back only if the old shell still exists |
+| User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
+| Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, services) |
+| Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
+| Development | enables Docker, adds you to the `docker` group (the same as root) | docker service and group back as before |
+| Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
+| Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
+| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled) | services and firewall back as before (added rules removed) |
+
+### AUR packages: built without the sudo ticket, PKGBUILDs not shown
+
+To run unattended, the installer **does not show you the PKGBUILDs of AUR packages before they are
+built**. AUR packages are contributed by users and not vetted by Arch/CachyOS; a maliciously changed
+PKGBUILD can run any code with your rights while it builds. The installer keeps that build away from
+its sudo ticket: `paru -G` only fetches the PKGBUILD, dependencies come from the repos (read from
+`.SRCINFO`, the PKGBUILD is not run), `makepkg` runs detached from the TTY (it cannot use the ticket;
+no `--syncdeps`), then the installer itself runs `pacman -U` on the package built. The package you
+install is still code you trust (its scriptlet runs as root when installed). With the current CachyOS
+repos, the packages that come from the AUR are:
+
+| Part | AUR packages |
+| --- | --- |
+| Core system | `nautilus-open-any-terminal`, `fcitx5-lotus-bin` |
+| Lotus input method | `fcitx5-lotus-bin` |
+| Apps | `microsoft-edge-stable-bin`, `ghost-downloader-git` |
+| Games | `proton-ge-custom-bin` |
+| Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
+| OneDrive | `onedrive-abraunegg`, `onedrivegui` |
+
+To read the PKGBUILDs yourself: untick those packages in the installer, then install them later with
+`paru -S <package>` (paru shows the PKGBUILD before building). A package that fails to build is only
+reported; it does not fail the whole part.
+
+### Pinning the shell version (`SELL_REF`)
+
+The "Hoàng Đức Sell shell" part clones `SELL_REPO` into `SELL_DIR` (`~/.local/share/hoangducdt-sell`).
+An installer checked out at a release tag takes the shell's tag of the same name; otherwise the latest
+version of the main branch. To install exactly another version (a tag or a commit), set `SELL_REF` in `config.env` or when running:
+
+```sh
+SELL_REF=<tag-or-commit> ~/dotfiles/install.sh
+```
+
+When pinned, the shell clone is a detached checkout, so a plain `git pull` in it fails; update with
+`git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>`.
+
+## Keybindings
+
+The repo's niri config (`home/.config/niri/cfg/keybinds.kdl`) goes together with the shell's keys (the
+shell generates `~/.config/niri/sell-binds.kdl` and never takes a key bound here). The full list:
+Settings → Shortcuts, or `Mod+Shift+Esc`.
+
+| Key | Action |
+| --- | --- |
+| Mod+Return | kitty |
+| Mod+B / Mod+E | Firefox / Nautilus |
+| Mod+Space (or Mod+Ctrl+Return) | Launcher |
+| Mod+Shift+S | Shell Settings (`Mod+,` here moves a window into the column) |
+| Mod+Alt+L | Lock the screen |
+| Mod+Shift+Q | Power menu |
+| Mod+S / Mod+D / Mod+A / Mod+I | System panel / dashboard / quick actions / AI chat |
+| Mod+V | Clipboard history |
+| Mod+Shift+Return | Wallpaper picker |
+| Mod+Shift+Esc | niri's shortcut overlay |
+| Mod+Shift+N | Toggle Do Not Disturb (shell) |
+| Mod+Shift+P | Turn off the screens (OLED / privacy) |
+| Mod+Q | Close the window |
+| Mod+O | Overview |
+| Mod+1…9 / Mod+Ctrl+1…9 | Go to workspace / move the column to workspace |
+| Mod+H/J/K/L or arrows | Move focus |
+| Mod+T / Mod+F / Mod+Shift+F | Floating window / maximise column / fullscreen |
+| Print / Ctrl+Print / Alt+Print | Screenshot of a region / the screen / a window (shell) |
+| Ctrl+Shift+1 / 2 / 3 | Screenshot of a region / the screen / a window (niri) |
+| Mod+Alt+R | Record a region of the screen |
+| Alt+Tab | Window switcher |
+| Mod+Esc | Take the keyboard back when a fullscreen app grabs it |
+| Ctrl+Alt+Delete | Quit niri |
+
+`Mod+Shift+R` and `Mod+Ctrl+R` are niri's column/window size keys here, so screen recording and
+reloading the shell have no key (use the record button on the bar, or bind a key yourself).
+
+## Updating
+
+```sh
+~/dotfiles/install.sh --update   # the repo (git pull --rebase; local edits that clash are kept in git stash), the shell, re-link home/, niri validate
+paru -Syu                        # packages
+```
+
+The files listed in `home.copy` (the niri, kitty, fish, GTK, starship, fcitx5 configs,
+`mimeapps.list`) are **copied**, not linked, because the shell and the apps edit them: after the first
+placement the copy in `$HOME` is yours and `--update` does not overwrite it. When the repo has a new
+version of such a file, `--update` says so once, with a `diff -u` command to see what changed; to take
+it, copy it by hand from `home/`. The other files are symlinks into the repo: editing them on the
+machine edits the repo.
+
+`--update` also updates the shell (`git pull`, or moves to `SELL_REF` when pinned) with its required
+packages and links; the shell's optional package groups stay as you left them (removed ones are not
+installed again).
+
+## Uninstall / restore
+
+Every install run records its changes in `~/.dotfiles-backup/<time>/manifest.tsv`. Each run (including the
+installer's "Retry" button and `install.sh --update`) is its own install run with its own backup folder;
+`--restore <run>` undoes only that run — to go back further, restore runs from newest to oldest.
+
+```sh
+~/dotfiles/install.sh --restore --dry-run         # what undoing the latest run would do
+~/dotfiles/install.sh --restore                   # undo the latest run
+~/dotfiles/install.sh --restore 20260101-120000   # undo a given run
+```
+
+`--restore` goes back from the newest change: it puts old files in `$HOME` back, removes the links
+into the repo, deletes unchanged copies (a copy you edited is kept as `<file>.da-sua`), and puts back
+or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the installer created). It also
+undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
+ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
+pkgfile-update.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
+run added you), the firewall rules the run added (ssh, Steam LAN) are deleted (ufw is switched off if it
+was off before), a `Wired` profile the run created is deleted and one it modified gets its old file back
+(then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to
+the old one if it still exists (it usually doesn't: zsh was removed, so the current shell is kept). Then
+run `sudo systemctl daemon-reload` and reboot. It does **not** undo (do it by hand if needed):
+
+```sh
+chsh -s <old-shell>                                                        # login shell, when the old shell was removed: reinstall it first (pacman -S)
+bash ~/.local/share/hoangducdt-sell/scripts/install.sh --uninstall         # the shell's part: symlink, niri includes, lines added to kitty/GTK/fish
+sudo plymouth-set-default-theme -R bgrt                                    # the shell's boot (Plymouth) theme
+sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.policy   # the shell's root helpers + their polkit rule
+```
+
+Installed packages stay installed; removed packages are not reinstalled. To go back completely, use
+the snapshot taken before installing.
+Each run keeps the package lists from before and after it in its backup folder; the packages that run
+added: `comm -13 packages-before.txt packages-after.txt`.
+
+## Troubleshooting
+
+- **The graphical interface does not open**: the installer switches to the text interface by
+  itself; the reason is in `~/.local/state/hoangducdt-dot/logs/installer-gui-latest.log`. You can also run `install.sh --tui`
+  directly.
+- **A part failed**: see `~/.local/state/hoangducdt-dot/logs/install-latest.log`; in the graphical installer press "Retry failed
+  parts". An AUR package that does not build is only reported — install it later with
+  `paru -S <package>`.
+- **No bar after rebooting**: `qs log -c hoangducdt` shows the errors; if the log reports a Qt version
+  mismatch, update the system and reinstall quickshell (`sudo pacman -Syu && sudo pacman -S quickshell`).
+  Running `qs -n -c hoangducdt` by hand in kitty shows the errors right away.
+- **niri does not start / reports a config error**: `niri validate -c ~/.config/niri/config.kdl`; each
+  time the shell edits `config.kdl` a backup goes to `~/.local/state/hoangducdt/niri-backups/`.
+- **No graphical session at all**: log in on a TTY (Ctrl+Alt+F2) and read
+  `~/.local/state/hoangducdt-dot/logs/install-latest.log`.
+
+## Layout
+
+```text
+install.sh          entry point: sudo once, mounts drives temporarily for browsing, opens the interface, runs the engine
+engine/run.sh       --list / --options / --detect / --run ids --set KEY=VALUE [--dry-run]
+lib/common.sh       helpers for modules (pacman + AUR builds off the TTY, backup + manifest, links, --dry-run), lib/detect.sh (drives, cards, GPU)
+lib/i18n.tsv        Vietnamese/English/Chinese translations (interface + lib/i18n.sh); modules translate with "# title[en]:", "# desc[zh]:", "# label[en]: KEY | …"
+lib/tui.sh          text interface
+installer/          graphical interface (Quickshell)
+modules/NN-<id>.sh  one part each: header (# title/desc/warn/default/group/required/option) + main()
+packages/*.txt      package lists by group
+home/               config files, linked 1-1 into $HOME (home.copy: copied instead of linked; home.local: the original machine's own)
+scripts/restore.sh  undoes an install run (install.sh --restore)
+config.env          default values of the options
+tests/              node --test tests/  (engine, every module run dry with fake commands)
+```
+
+Adding a part: create `modules/NN-<id>.sh` with a header (`# option: KEY | kind | default | label` for
+options) and `main()`, and use `as_root`/`run`/`pkg_install` from `lib/common.sh` for every change.
+Both interfaces show the new part by themselves. Details: [CONTRIBUTING.En.md](CONTRIBUTING.En.md);
+reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
+
+## After installing
+
+- Shell Settings: `Mod+Shift+S`. Shortcuts: Settings → Shortcuts; login/lock screen: Settings →
+  Login.
+- Displays: niri detects them; adjust in Settings → Displays.
+- Symlinked config: editing it on the machine edits the repo (`git -C ~/dotfiles commit -am "…"`);
+  the files in `home.copy` are the machine's own copies, not in the repo.
+
+## License
+
+AGPL-3.0 — see [LICENSE](LICENSE).

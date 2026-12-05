@@ -1,0 +1,6 @@
+# Tự cài khi phát hiện GPU Intel (Mesa, Vulkan ANV, VA-API)
+mesa
+lib32-mesa
+vulkan-intel
+lib32-vulkan-intel
+intel-media-driver

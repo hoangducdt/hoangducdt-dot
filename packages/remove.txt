@@ -1,0 +1,12 @@
+# Gỡ nếu đang có (module "base"): một terminal (kitty), một shell (fish), một AUR helper (paru).
+yay
+yay-bin
+zsh
+cachyos-zsh-config
+oh-my-zsh-git
+alacritty
+konsole
+foot
+wezterm
+gnome-terminal
+xterm

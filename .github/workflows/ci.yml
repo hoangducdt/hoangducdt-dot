@@ -1,0 +1,49 @@
+# Tests (engine + every module dry-run with fake system commands), shellcheck and QML lint of the
+# graphical installer, on Arch Linux.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Tools
+        # (jq: the Claude Code settings merge — without it the merge is skipped and its test fails)
+        run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which pciutils iproute2 util-linux diffutils jq
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: The shell repo beside this one
+        # (the cross-repo tests — the installer's palette is the shell's — are skipped without it:
+        # audit 3 R3#13)
+        run: git clone -q --depth 1 https://github.com/hoangducdt/hoangducdt-sell "$GITHUB_WORKSPACE/../hoangducdt-sell"
+      - name: Tests
+        # as a normal user: install.sh refuses root (it asks for sudo itself), as on a real machine
+        run: |
+          useradd -m tester
+          chown -R tester: "$GITHUB_WORKSPACE"
+          su tester -c "cd '$GITHUB_WORKSPACE' && node --test tests/"
+      - name: Shellcheck (errors)
+        run: shellcheck -S error install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+      - name: QML syntax
+        run: |
+          out=$(/usr/lib/qt6/bin/qmllint installer/*.qml 2>&1 | grep -E '^(Error|Warning)' | grep -iE 'syntax' || true)
+          [ -z "$out" ] || { echo "$out"; exit 1; }
+  markdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /*.md
+            /docs/
+            /.markdownlint-cli2.yaml
+          sparse-checkout-cone-mode: false
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25
+        with:
+          globs: "**/*.md"

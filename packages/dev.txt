@@ -1,0 +1,25 @@
+# Lập trình
+visual-studio-code-bin
+rider
+github-cli
+dotnet-sdk
+dotnet-runtime
+aspnet-runtime
+nodejs
+npm
+docker
+docker-compose
+mingw-w64-gcc
+libcurl-gnutls
+xorg-server-xvfb
+playwright-cli
+# Rust → WebAssembly (CMT-TRB-Pri): toolchain stable + target wasm32 do modules/60-dev.sh cài qua rustup
+rustup
+trunk
+# Cắt font icon (web/assets/fonts/subset.py)
+python-fonttools
+python-brotli
+# release.ps1 / Release.cmd
+powershell-bin
+shellcheck      # kiểm script shell (CI của hoangducdt-sell/dot)
+espeak-ng       # đọc chữ thành tiếng (thử nhập giọng nói của shell)

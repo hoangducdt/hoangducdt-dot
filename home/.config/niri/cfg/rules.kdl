@@ -1,0 +1,96 @@
+// Quy tắc cửa sổ của niri — chỉnh ở Settings → Quy tắc cửa sổ (Hoàng Đức Sell).
+
+window-rule {
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+// Mọi cửa sổ bo góc như panel của shell (Settings → Cửa sổ → Bo góc ghi luật riêng vào sell-layout.kdl,
+// đọc sau file này). Game / app tự vẽ khung đặt lại góc vuông ở các luật bên dưới.
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+// if you use steam you will probably like these
+window-rule {
+    match app-id="steam"
+    exclude title="^[Ss]team$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#
+    open-focused false
+    default-floating-position x=10 y=10 relative-to="bottom-right"
+}
+
+// Mọi game Steam (Proton) tự vào fullscreen
+window-rule {
+    match app-id=r#"^steam_app_\d+$"#
+    geometry-corner-radius 0
+    clip-to-geometry false
+}
+
+// ─── Dark Glass: mọi cửa sổ ứng dụng trong suốt + blur, trừ game ───
+// Terminal kitty tự đặt độ trong suốt trong kitty.conf nên loại ra để không bị chồng hai lần.
+window-rule {
+    exclude app-id="^kitty$"
+    exclude app-id=r#"^steam_app_\d+$"#
+    exclude app-id="^gamescope$"
+    exclude app-id=r#"(?i)\.exe$"#
+    exclude app-id=r#"^org\.gnome\."#
+    exclude app-id=r#"^com\.obsproject\.Studio$"#
+    exclude app-id=r#"^(mpv|vlc|org\.videolan\.VLC|io\.github\.celluloid_player\.Celluloid|org\.kde\.haruna|smplayer)$"#
+    opacity 0.88
+}
+
+// Trình phát video: đục, không blur — mỗi khung không phải trộn + làm mờ, toàn màn hình được xuất
+// thẳng ra màn (niri chưa có điều kiện "đang toàn màn hình" để áp cho video trong trình duyệt)
+window-rule {
+    match app-id=r#"^(mpv|vlc|org\.videolan\.VLC|io\.github\.celluloid_player\.Celluloid|org\.kde\.haruna|smplayer)$"#
+    background-effect {
+        blur false
+    }
+}
+
+// Cửa sổ đang được chia sẻ/ghi màn hình: hiển thị đục để người xem thấy đúng nội dung
+window-rule {
+    match is-window-cast-target=true
+    opacity 1.0
+}
+
+// ─── Viền cửa sổ: bật/tắt và độ dày ở Settings → Cửa sổ (sell-layout.kdl), màu theo theme
+// (sell-colors.kdl). Ở đây chỉ: viền không tô nền cửa sổ; game / app Windows không có viền. ───
+window-rule {
+    draw-border-with-background false
+}
+window-rule {
+    match app-id=r#"^steam_app_\d+$"#
+    match app-id="^gamescope$"
+    match app-id=r#"(?i)\.exe$"#
+    border { off; }
+    focus-ring { off; }
+    // no blur behind a game: it costs a pass per frame and keeps direct scanout off
+    background-effect {
+        blur false
+    }
+}
+
+// Trainer / tool Windows mở bằng protontricks-launch (app-id "steam_proton"): cửa sổ tự vẽ khung
+// không viền, bo góc → không thêm viền, bo góc, cắt góc, blur của niri; nổi, đục.
+window-rule {
+    match app-id="^steam_proton$"
+    open-floating true
+    opacity 1.0
+    geometry-corner-radius 0
+    clip-to-geometry false
+    border { off; }
+    focus-ring { off; }
+    shadow { off; }
+    background-effect {
+        blur false
+    }
+}

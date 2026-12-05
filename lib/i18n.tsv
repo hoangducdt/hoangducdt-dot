@@ -1,0 +1,220 @@
+# The installer's translations (installer/I18n.qml, lib/i18n.sh): Vietnamese<TAB>English<TAB>中文, one string per line.
+Hệ thống	System	系统
+Ứng dụng	Applications	应用程序
+Riêng của máy	This machine	本机设置
+AI	AI	AI
+Thư mục nhà	Home folder	主文件夹
+Gốc /	Root /	根目录 /
+Ổ %1	Drive %1	磁盘 %1
+Chọn thư mục	Choose a folder	选择文件夹
+Ổ chưa gắn được mở chỉ đọc để xem; thư mục chọn trên đó dùng nơi ổ sẽ được gắn.	Drives not mounted yet are opened read-only to browse; a folder picked on one uses the place the drive will be mounted at.	尚未挂载的磁盘以只读方式打开供浏览；在其上选择的文件夹将使用该磁盘的挂载位置。
+Thư mục mới (tuỳ chọn)…	New folder (optional)…	新文件夹（可选）…
+Huỷ	Cancel	取消
+Chọn	Choose	选择
+Gõ đường dẫn hoặc bấm Chọn để duyệt các ổ. Chưa có thì bộ cài tự tạo.	Type a path or press Choose to browse the drives. The installer creates it if it doesn't exist.	输入路径或点击“选择”浏览磁盘。不存在时安装程序会自动创建。
+Tự động	Automatic	自动
+Không tìm thấy ổ dữ liệu nào.	No data drives found.	未找到数据盘。
+(không nhãn)	(no label)	（无标签）
+đang gắn ở %1	mounted at %1	已挂载于 %1
+Cài tất cả	Install all	全部安装
+mọi ổ dữ liệu → /mnt/<nhãn>	every data drive → /mnt/<label>	所有数据盘 → /mnt/<标签>
+không gắn ổ nào	no drive mounted	不挂载任何磁盘
+tất cả	all	全部
+không cài gì	nothing installed	不安装任何软件
+%1 phần mềm	%1 programs	%1 个软件
+cài đặt dừng giữa chừng (xem log)	the install stopped midway (see the log)	安装中途停止（请查看日志）
+Hoàng Đức — cài hệ thống	Hoàng Đức — system installer	Hoàng Đức — 系统安装
+Hoàng Đức	Hoàng Đức	Hoàng Đức
+Cài hệ thống — niri + shell Hoàng Đức Sell	System install — niri + the Hoàng Đức Sell shell	系统安装 — niri + Hoàng Đức Sell 桌面外壳
+chạy thử, không thay đổi gì	dry run, nothing changes	试运行，不做任何更改
+Màn %1/%2	Screen %1/%2	屏幕 %1/%2
+Tóm tắt	Summary	摘要
+Cài	Install	安装
+Xong	Done	完成
+GPU nhận được: 	GPU found: 	检测到的显卡：
+không rõ	unknown	未知
+Tóm tắt — %1 phần sẽ được cài	Summary — %1 parts will be installed	摘要 — 将安装 %1 个部分
+Đã cài xong	Installed	安装完成
+Có phần bị lỗi: 	Some parts failed: 	部分安装失败：
+Đang cài: 	Installing: 	正在安装：
+Nhật ký	Log	日志
+Bước %1/%2  ·  phần có ổ khoá luôn được cài  ·  giá trị điền sẵn theo máy này	Step %1/%2  ·  parts with a lock are always installed  ·  values are prefilled for this machine	第 %1/%2 步  ·  带锁的部分始终安装  ·  已按本机预填数值
+Khởi động lại để vào hệ thống mới.	Restart to enter the new system.	重启以进入新系统。
+Quay lại	Back	返回
+Tiếp	Next	下一步
+Cài đặt	Install	安装
+Đóng	Close	关闭
+Khởi động lại	Restart	重启
+Tuỳ chọn lạ: %1	Unknown option: %1	未知选项：%1
+Đừng chạy bằng root; bộ cài tự gọi sudo khi cần.	Don't run it as root; the installer calls sudo when it needs to.	请勿以 root 运行；安装程序会在需要时调用 sudo。
+Bộ cài cần quyền quản trị (sudo) — nhập mật khẩu một lần:	The installer needs administrator rights (sudo) — enter your password once:	安装程序需要管理员权限（sudo）— 请输入一次密码：
+Cài phần cho giao diện cài đặt: %1	Installing what the installer's window needs: %1	正在安装安装界面所需的组件：%1
+Giao diện đồ hoạ không mở được (xem %1) — dùng giao diện chữ.	The graphical installer couldn't open (see %1) — using the text installer.	图形安装界面无法打开（见 %1）— 改用文本安装界面。
+Giao diện đã đóng trước khi chọn — không cài gì (log giao diện: %1).	The installer window closed before a choice was made — nothing installed (window log: %1).	安装界面在做出选择前已关闭 — 未安装任何内容（界面日志：%1）。
+Đã huỷ.	Cancelled.	已取消。
+Cài xong.	Installed.	安装完成。
+Có phần bị lỗi: %1	Some parts failed: %1	部分安装失败：%1
+Log: %1 (tiến trình: %2)	Log: %1 (progress: %2)	日志：%1（进度：%2）
+Chọn phần cần cài: gõ số để bật/tắt (vd: 5 7), Enter để bắt đầu, q để thoát.	Choose what to install: type numbers to turn parts on/off (e.g. 5 7), Enter to start, q to quit.	选择要安装的部分：输入编号切换开/关（如 5 7），回车开始，q 退出。
+Tuỳ chỉnh	Settings	自定义
+(Enter = giữ giá trị trong ngoặc, "-" = để trống)	(Enter = keep the value in brackets, "-" = leave empty)	（回车 = 保留括号中的值，"-" = 留空）
+ổ tìm thấy:	drives found:	找到的磁盘：
+đang gắn: 	mounted: 	已挂载：
+Nhập "uuid=/nơi/gắn;…", "auto" = mọi ổ vào /mnt/<nhãn> (trừ phân vùng Windows), "-" = không gắn ổ nào	Type "uuid=/mount/point;…", "auto" = every drive at /mnt/<label> (except Windows partitions), "-" = mount none	输入 "uuid=/挂载/位置;…"，"auto" = 所有磁盘挂载到 /mnt/<标签>（Windows 分区除外），"-" = 不挂载
+card: 	cards: 	网卡：
+"all" hoặc tên gói cách nhau bằng dấu cách: 	"all" or package names separated by spaces: 	"all" 或以空格分隔的软件包名：
+chọn: 	choose: 	选择：
+chọn một trong: 	choose one of: 	请从中选择：
+Log: %1	Log: %1	日志：%1
+%1 (mã %2)	%1 (code %2)	%1（代码 %2）
+Xong.	Done.	完成。
+Khởi động lại để vào hệ thống mới:	Restart to enter the new system:	重启以进入新系统：
+Có phần lỗi:	Some parts failed:	部分失败：
+%1 — xem log, chạy lại install.sh để thử tiếp.	%1 — see the log, run install.sh again to retry.	%1 — 请查看日志，重新运行 install.sh 重试。
+Không có module: %1	No such module: %1	没有此模块：%1
+--run cần danh sách module (vd: --run base,sell)	--run needs a module list (e.g. --run base,sell)	--run 需要模块列表（如 --run base,sell）
+--set cần KEY=VALUE (có: '%1')	--set needs KEY=VALUE (got: '%1')	--set 需要 KEY=VALUE（收到：'%1'）
+Tự động / mặc định	Automatic / default	自动 / 默认
+Không cài	Don't install	不安装
+Bật	On	开启
+Tắt	Off	关闭
+Khi máy chủ DNS hỗ trợ	When the DNS server supports it	DNS 服务器支持时
+Chi tiết kỹ thuật	Technical details	技术细节
+Bấm Cài đặt để cài tất cả một lượt — mật khẩu đã được nhập lúc đầu	Press Install to install everything in one go — the password was entered at the start	点击“安装”一次性安装全部 — 密码已在开始时输入
+Bấm Cài đặt để chạy thử tất cả một lượt — không thay đổi gì trên máy	Press Install to dry-run everything in one go — nothing on this machine changes	点击“安装”一次性试运行全部 — 本机不会有任何更改
+Đừng tắt máy trong lúc cài. Nhật ký được giữ lại kể cả khi có lỗi.	Don't turn the computer off while installing. The log is kept even if something fails.	安装期间请勿关机。即使出错也会保留日志。
+Xem nhật ký để biết lỗi, rồi bấm Thử lại phần lỗi.	See the log for what went wrong, then press Retry failed parts.	查看日志了解错误，然后点击“重试失败的部分”。
+Thử lại phần lỗi	Retry failed parts	重试失败的部分
+AdGuard (chặn quảng cáo)	AdGuard (blocks ads)	AdGuard（拦截广告）
+Tự nhập	Type my own	自行输入
+Tự động (DNS của mạng)	Automatic (the network's DNS)	自动（网络提供的 DNS）
+DNS chính: %1	Main DNS: %1	主 DNS：%1
+dự phòng: %1	backup: %1	备用：%1
+chọn một hay nhiều, cách nhau bằng dấu phẩy: 	pick one or more, comma-separated: 	选择一个或多个，以逗号分隔：
+chọn trong: 	choose from: 	请从中选择：
+không	none	无
+Phân vùng Windows — chỉ gắn khi đã tắt Fast Startup của Windows	Windows partition — mount it only once Windows Fast Startup is off	Windows 分区——请先关闭 Windows 快速启动再挂载
+%1 (thiếu một phần — xem cảnh báo ở trên)	%1 (a part left out — see the warning above)	%1（部分未完成——见上方警告）
+Đang dừng cài đặt…	Stopping the install…	正在停止安装…
+Chưa có mạng (không tới được máy chủ gói). Wi-Fi: chạy nmtui (hoặc iwctl), rồi chạy lại install.sh.	No network (the package servers can't be reached). Wi-Fi: run nmtui (or iwctl), then run install.sh again.	没有网络（无法连接软件包服务器）。Wi-Fi：运行 nmtui（或 iwctl），然后重新运行 install.sh。
+Máy này đã có giao diện khác: %1	This machine already has another desktop: %1	本机已有其他桌面环境：%1
+Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM và gỡ các terminal khác (konsole, gnome-terminal…). Bộ cài dành cho CachyOS bản No Desktop.	Going on replaces the login screen with SDDM and removes other terminals (konsole, gnome-terminal…). This installer is for CachyOS No Desktop.	继续将用 SDDM 替换登录界面并移除其他终端（konsole、gnome-terminal 等）。本安装程序适用于 CachyOS No Desktop 版。
+Vẫn cài? [y/N] 	Install anyway? [y/N] 	仍要安装？[y/N] 
+Không cài được gói cho giao diện (xem lỗi pacman ở trên) — dùng giao diện chữ.	Couldn't install the packages for the window (see pacman's error above) — using the text installer.	无法安装界面所需的软件包（见上方 pacman 错误）——改用文本安装程序。
+Lưu ý trước khi cài:	Before installing:	安装前请注意：
+Cài? [y/N] 	Install? [y/N] 	安装？[y/N] 
+không mở được để xem — gõ đường dẫn tay	can't be opened to browse — type the path	无法打开浏览——请手动输入路径
+chưa chọn gắn ở bước Ổ dữ liệu	not ticked in the Data drives step	未在“数据盘”步骤中勾选挂载
+Chưa có thư mục nào.	No folder yet.	尚无文件夹。
+Gõ đường dẫn rồi Enter, hoặc bấm Chọn để duyệt các ổ	Type a path and press Enter, or Browse the drives	输入路径后按回车，或点击“选择”浏览磁盘
+Thêm	Add	添加
+%1 là chỗ xem tạm của bộ cài — chọn lại thư mục trên ổ	%1 is the installer's temporary browse place — pick the folder on the drive again	%1 是安装程序的临时浏览位置——请在磁盘上重新选择文件夹
+%1 nằm trên ổ chưa được chọn gắn (bước Ổ dữ liệu) — tick ổ đó hoặc chọn thư mục khác	%1 is on a drive that won't be mounted (Data drives step) — tick that drive or pick another folder	%1 位于未选择挂载的磁盘上（“数据盘”步骤）——请勾选该磁盘或选择其他文件夹
+%1 không phải đường dẫn tuyệt đối (bắt đầu bằng /)	%1 is not an absolute path (starting with /)	%1 不是绝对路径（应以 / 开头）
+Sửa các thư mục dưới đây trước khi cài (bấm Quay lại):	Fix the folders below before installing (press Back):	安装前请修正以下文件夹（点击“返回”）：
+đã chạy %1	running for %1	已运行 %1
+Mới nhất	Latest	最新
+một hay nhiều thư mục, cách nhau bằng dấu ;	one or more folders, separated by ;	一个或多个文件夹，以 ; 分隔
+Không liên kết được	Could not link	无法链接
+Không chép được	Could not copy	无法复制
+Không tạo được	Could not create	无法创建
+Đã cài xong, có phần bỏ qua: 	Installed, some parts skipped: 	安装完成，部分已跳过：
+Cài xong, có phần bỏ qua (xem log): %1	Installed, some parts skipped (see the log): %1	安装完成，部分已跳过（见日志）：%1
+cài hệ thống hoàn chỉnh (niri + shell Hoàng Đức Sell) trên CachyOS No Desktop	installs a complete system (niri + the Hoàng Đức Sell shell) on CachyOS No Desktop	在 CachyOS No Desktop 上安装完整系统（niri + Hoàng Đức Sell 桌面外壳）
+giao diện đồ hoạ (cage + Quickshell); không mở được thì giao diện chữ	graphical interface (cage + Quickshell); the text interface when it cannot open	图形界面（cage + Quickshell）；无法打开时使用文字界面
+giao diện chữ	text interface	文字界面
+không hỏi: cài mọi module bật sẵn (mặc định), hiện tiến trình dạng chữ	no questions: installs every module on by default, shows progress as text	不询问：安装所有默认开启的模块，以文字显示进度
+chỉ in ra những gì sẽ làm (dùng được cùng các tuỳ chọn trên)	only prints what it would do (works with the options above)	只打印将要执行的操作（可与上述选项同用）
+liệt kê module	lists the modules	列出模块
+kéo bản mới của repo và shell, liên kết lại home/, kiểm tra config niri	pulls the repo and the shell, links home/ again, checks the niri config	拉取仓库和外壳的新版本，重新链接 home/，检查 niri 配置
+hoàn tác một lần cài (mặc định: lần gần nhất) — xem scripts/restore.sh	undoes one run (default: the latest) — see scripts/restore.sh	撤销一次安装（默认：最近一次）——见 scripts/restore.sh
+ngôn ngữ: vi | en | zh (mặc định theo $LANG)	language: vi | en | zh (default from $LANG)	语言：vi | en | zh（默认依据 $LANG）
+Log: %1 (đọc được cả từ USB live nếu máy không vào được)	Log: %1 (readable from a live USB too if the machine does not boot)	日志：%1（无法进入系统时也可从 Live USB 读取）
+Máy đang có %1; shell cần Quickshell bản phát hành (gói quickshell). Gỡ trước: sudo pacman -Rdd %1 — rồi chạy lại install.sh.	This machine has %1; the shell needs the release build of Quickshell (the quickshell package). Remove it first: sudo pacman -Rdd %1 — then run install.sh again.	本机已安装 %1；桌面外壳需要 Quickshell 正式版（quickshell 软件包）。请先移除：sudo pacman -Rdd %1，然后重新运行 install.sh。
+Giao diện đồ hoạ cần các gói trên (chạy thử không cài gì) — dùng giao diện chữ.	The graphical installer needs the packages above (a trial run installs nothing) — using the text one.	图形安装界面需要上述软件包（试运行不安装任何东西）——改用文本界面。
+Không có bản sao lưu nào có danh sách thay đổi (%1)	No backup with a list of changes (%1)	没有带更改清单的备份（%1）
+Khôi phục lần cài %1	Restoring install run %1	正在还原安装批次 %1
+Lần cài %1 đã được khôi phục (%2) — không làm lại.	Install run %1 was already restored (%2) — not doing it again.	安装批次 %1 已经还原过（%2）— 不再重复。
+Đã sửa sau khi cài, giữ lại: %1	Changed after the install, kept as: %1	安装后已修改，保留为：%1
+Bỏ qua (đã có file khác): %1	Skipped (another file is there now): %1	已跳过（该处已有其他文件）：%1
+Xong. Chạy: sudo systemctl daemon-reload; khởi động lại để áp dụng fstab/SDDM/mạng. Gói đã cài vẫn giữ nguyên.	Done. Run: sudo systemctl daemon-reload; restart to apply fstab/SDDM/network. Installed packages stay installed.	完成。请运行：sudo systemctl daemon-reload；重启以应用 fstab/SDDM/网络。已安装的软件包保持不变。
+%1: repo có bản mới (bản của bạn giữ nguyên). Xem thay đổi: %2	%1: the repo has a new version (yours is kept as it is). What changed: %2	%1：仓库有新版本（你的文件保持不变）。查看更改：%2
+%1: khác bản trong repo (bản của bạn giữ nguyên). So sánh: %2	%1: differs from the repo's version (yours is kept as it is). Compare: %2	%1：与仓库版本不同（你的文件保持不变）。比较：%2
+Đã cập nhật. Để shell dùng bản mới: Cài đặt → Giới thiệu → Khởi động lại (hoặc: qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh).	Updated. For the shell to use the new version: Settings → About → Restart (or: qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh).	已更新。要让外壳使用新版本：设置 → 关于 → 重启（或：qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh）。
+Shell cũ không còn (%1) — giữ shell hiện tại	The old shell is gone (%1) — keeping the current one	原 shell 已不存在（%1）——保留当前 shell
+Bỏ qua dòng lạ trong danh sách thay đổi: %1 %2	Skipped an unexpected line in the list of changes: %1 %2	已跳过更改清单中的异常行：%1 %2
+Cập nhật cần quyền quản trị (sudo) — nhập mật khẩu một lần:	The update needs administrator rights (sudo) — enter your password once:	更新需要管理员权限（sudo）——请输入一次密码：
+Khôi phục cần quyền quản trị (sudo) — nhập mật khẩu một lần:	Restoring needs administrator rights (sudo) — enter your password once:	恢复需要管理员权限（sudo）——请输入一次密码：
+quay lại bản trước lần --update gần nhất (repo, shell, liên kết home)	go back to before the last --update (repo, shell, home links)	回到最近一次 --update 之前（仓库、桌面外壳、主目录链接）
+Chưa có lần cập nhật nào để quay lại (%1)	No update to go back from yet (%1)	还没有可回退的更新（%1）
+Bản ghi trước khi cập nhật bị hỏng, không dùng: %1	The pre-update record is damaged, not used: %1	更新前的记录已损坏，未使用：%1
+Quay lại bản trước khi cập nhật…	Going back to before the update…	正在回到更新之前的版本…
+Không đưa được %1 về bản cũ (có thay đổi tay?)	Could not take %1 back to the old version (changes made by hand?)	无法将 %1 回退到旧版本（有手动修改？）
+Shell bản cũ cũng không lên — xem %1	The old shell doesn't start either — see %1	旧版桌面外壳也无法启动——请查看 %1
+Đã quay lại bản trước khi cập nhật.	Back to the version before the update.	已回到更新之前的版本。
+Quay lại chưa trọn — xem các dòng trên; thử lại: install.sh --rollback	Going back is incomplete — see the lines above; try again: install.sh --rollback	回退未完成——请查看上面的输出；重试：install.sh --rollback
+Nếu shell bản mới không lên: %1	If the new shell doesn't start: %1	如果新版桌面外壳无法启动：%1
+Khởi động lại shell để thử bản mới…	Restarting the shell to try the new version…	正在重启桌面外壳以试用新版本…
+Đã cập nhật — shell đang chạy bản mới.	Updated — the shell is running the new version.	已更新——桌面外壳正在运行新版本。
+Shell bản mới không lên (log: %1).	The new shell doesn't start (log: %1).	新版桌面外壳无法启动（日志：%1）。
+kiểm tra nhanh (niri, shell, Qt) và gom cảnh báo trong log shell	quick check (niri, shell, Qt) and the shell log's warnings, grouped	快速检查（niri、桌面外壳、Qt）并汇总桌面外壳日志中的警告
+không có niri	niri is not installed	未安装 niri
+không có %1	%1 is missing	缺少 %1
+không có qs	qs (Quickshell) is not installed	未安装 qs（Quickshell）
+Shell không chạy (qs -c %1)	The shell is not running (qs -c %1)	桌面外壳未运行（qs -c %1）
+Shell đang chạy (PID %1)	The shell is running (PID %1)	桌面外壳正在运行（PID %1）
+Shell chưa nạp xong cấu hình (không thấy Configuration Loaded)	The shell has not finished loading (no Configuration Loaded)	桌面外壳尚未加载完成（没有 Configuration Loaded）
+Quickshell được build trên bản Qt khác bản của máy (dễ crash) — build lại: %1	Quickshell was built on another Qt than the system's (may crash) — rebuild: %1	Quickshell 构建时的 Qt 版本与系统不同（可能崩溃）——重新构建：%1
+Quickshell cùng bản Qt với máy	Quickshell matches the system's Qt	Quickshell 与系统的 Qt 版本一致
+Cảnh báo / lỗi trong log shell (qs log -c %1):	Warnings / errors in the shell log (qs log -c %1):	桌面外壳日志中的警告/错误（qs log -c %1）：
+Sửa đổi của bạn trong %1 trùng chỗ với bản mới — đã giữ trong git stash; xem: git -C %1 stash show -p	Your edits in %1 clash with the new version — kept in git stash; see: git -C %1 stash show -p	你在 %1 中的修改与新版本冲突——已保存在 git stash 中；查看：git -C %1 stash show -p
+--set: không có tuỳ chọn '%1'	--set: there is no option '%1'	--set：没有选项 '%1'
+Bộ cài đang chạy ở nơi khác (chờ nó xong rồi chạy lại).	The installer is already running elsewhere (wait for it to finish, then run it again).	安装程序已在别处运行（等它完成后再运行）。
+Còn %1 GB trống trên / — cần ít nhất 15 GB (gói, hình nền).	%1 GB free on / — at least 15 GB is needed (packages, wallpapers).	/ 上剩余 %1 GB——至少需要 15 GB（软件包、壁纸）。
+Máy có %1 GB RAM — dưới 4 GB shell và trình duyệt sẽ chậm.	This computer has %1 GB of RAM — under 4 GB the shell and the browser will be slow.	本机内存 %1 GB——低于 4 GB 时外壳和浏览器会很慢。
+Đang chạy pin (%1%) — cắm sạc trước khi cài (mất điện giữa chừng làm hỏng hệ thống).	Running on battery (%1%) — plug in before installing (power lost half-way breaks the system).	正在使用电池（%1%）——安装前请接通电源（中途断电会损坏系统）。
+Máy khởi động kiểu BIOS (không UEFI): màn khởi động Plymouth và snapshot khi khởi động có thể không dùng được.	This computer boots in BIOS mode (not UEFI): the Plymouth splash and boot-time snapshots may not work.	本机以 BIOS 模式启动（非 UEFI）：Plymouth 启动画面和启动时快照可能无法使用。
+Snapshot hệ thống trước khi cài: số %1 (quay lại: chọn nó trong menu khởi động, hoặc sudo snapper -c root undochange %1..0)	System snapshot before installing: number %1 (to go back: pick it in the boot menu, or sudo snapper -c root undochange %1..0)	安装前的系统快照：编号 %1（回退：在启动菜单中选择它，或 sudo snapper -c root undochange %1..0）
+Không tạo được snapshot (snapper) — vẫn cài; hoàn tác bằng install.sh --restore	Could not take a snapshot (snapper) — installing anyway; undo with install.sh --restore	无法创建快照（snapper）——仍继续安装；可用 install.sh --restore 撤销
+Không có snapshot: / không phải btrfs có snapper — hoàn tác bằng install.sh --restore	No snapshot: / is not btrfs with snapper — undo with install.sh --restore	无快照：/ 不是带 snapper 的 btrfs——可用 install.sh --restore 撤销
+chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị ngắt)	continue the parts of the last install that did not finish (failed / cut off)	继续上次安装中未完成的部分（失败/被中断）
+Chưa có lần cài nào để tiếp tục.	There is no install to continue yet.	还没有可以继续的安装。
+Lần cài gần nhất đã xong hết — không còn phần nào để tiếp tục.	The last install finished — nothing left to continue.	上次安装已全部完成——没有需要继续的部分。
+Tiếp tục lần cài gần nhất: %1	Continuing the last install: %1	继续上次安装：%1
+SDDM bật	SDDM enabled	SDDM 已启用
+SDDM chưa bật (màn hình đăng nhập): sudo systemctl enable sddm	SDDM not enabled (the login screen): sudo systemctl enable sddm	SDDM 未启用（登录界面）：sudo systemctl enable sddm
+Mạng: %1 bật	Network: %1 enabled	网络：%1 已启用
+Không dịch vụ mạng nào bật: sudo systemctl enable --now NetworkManager	No network service enabled: sudo systemctl enable --now NetworkManager	没有启用任何网络服务：sudo systemctl enable --now NetworkManager
+Không unit hệ thống nào lỗi	No failed system unit	没有失败的系统单元
+Unit hệ thống lỗi: %1 (xem: systemctl status <tên>)	Failed system units: %1 (see: systemctl status <name>)	失败的系统单元：%1（查看：systemctl status <名称>）
+Không unit người dùng nào lỗi	No failed user unit	没有失败的用户单元
+Unit người dùng lỗi: %1 (xem: systemctl --user status <tên>)	Failed user units: %1 (see: systemctl --user status <name>)	失败的用户单元：%1（查看：systemctl --user status <名称>）
+fstab không lỗi cú pháp	fstab has no parse error	fstab 没有语法错误
+fstab có %1 lỗi cú pháp (findmnt --verify)	fstab has %1 parse errors (findmnt --verify)	fstab 有 %1 个语法错误（findmnt --verify）
+Không có tệp .pacnew chờ gộp	No .pacnew file waiting to be merged	没有待合并的 .pacnew 文件
+Tệp cấu hình mới của gói chờ gộp: %1 (gộp: sudo pacdiff)	New package configs waiting to be merged: %1 (merge: sudo pacdiff)	待合并的软件包新配置：%1（合并：sudo pacdiff）
+Báo cáo: %1 (đã che tên máy, người dùng, IP, mật khẩu — xem lại trước khi gửi)	Report: %1 (host, user, IPs, passwords masked — read it before sending)	报告：%1（已隐藏主机名、用户、IP、密码——发送前请检查）
+tạo tệp báo cáo để gửi khi báo lỗi (đã che thông tin riêng)	write a report file to attach to a bug report (private details masked)	生成用于报告错误的文件（已隐藏隐私信息）
+Không tải được thông tin bản mới (mạng?) — vẫn cập nhật shell và liên kết.	Could not fetch what is new (network?) — updating the shell and the links anyway.	无法获取新版本信息（网络？）——仍更新外壳和链接。
+Bộ cài đã là bản mới nhất.	The installer is up to date.	安装程序已是最新版本。
+Bản mới của bộ cài: %1 thay đổi	New in the installer: %1 changes	安装程序有新版本：%1 处更改
+Cập nhật? [Y/n] 	Update? [Y/n] 	更新？[Y/n] 
+Đã huỷ — không đổi gì.	Cancelled — nothing changed.	已取消——没有任何更改。
+Không đọc được tệp cấu hình: %1	Cannot read the config file: %1	无法读取配置文件：%1
+Dòng lạ trong %1: %2	Unknown line in %1: %2	%1 中有无法识别的行：%2
+Tệp cấu hình cần dòng MODULES=…	The config file needs a MODULES=… line	配置文件需要 MODULES=… 行
+cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị)	install without questions from file F (MODULES=… and NAME=value lines)	按文件 F 无提问安装（MODULES=… 和 名称=值 行）
+Thời gian từng phần: %1	Time per part: %1	各部分用时：%1
+phiên bản của bộ cài và của shell đã cài	the installer's version and the installed shell's	安装程序及已安装外壳的版本
+Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)	Name the part: install.sh --repair <id>[,<id>…] (list: install.sh --list)	需要部分名称：install.sh --repair <id>[,<id>…]（列表：install.sh --list）
+Không có phần: %1 (danh sách: install.sh --list)	No such part: %1 (list: install.sh --list)	没有此部分：%1（列表：install.sh --list）
+Chạy lại: %1	Running again: %1	重新运行：%1
+chạy lại một phần (vd login, home) với lựa chọn đã lưu	run a part again (e.g. login, home) with the saved picks	使用已保存的选项重新运行某个部分（例如 login、home）
+Gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói giữ nguyên)? [y/N] 	Take away what the installer and the shell added, undoing every install run (packages kept)? [y/N] 	移除安装程序和外壳添加的内容并撤销每次安装（保留软件包）？[y/N] 
+Gỡ shell (liên kết, include niri, trợ giúp hệ thống)	Removing the shell (links, niri includes, system helpers)	移除外壳（链接、niri include、系统辅助程序）
+Hoàn tác lần cài %1	Undoing install run %1	撤销安装 %1
+Gói các lần cài đã thêm (không tự gỡ — gỡ những gói bạn không cần): %1	Packages the runs added (not removed — remove the ones you do not need): %1	安装添加的软件包（不会自动卸载——请卸载不需要的）：%1
+Lệnh gỡ: sudo pacman -Rns <gói…>	To remove: sudo pacman -Rns <package…>	卸载命令：sudo pacman -Rns <软件包…>
+Xong. Khởi động lại để áp dụng (màn đăng nhập, dịch vụ, fstab).	Done. Restart to apply it (the login screen, services, fstab).	完成。重启以生效（登录界面、服务、fstab）。
+gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)	take away what the installer and the shell added, undo every run (packages only listed)	移除安装程序和外壳添加的内容，撤销每次安装（软件包仅列出）
+Bản cài của hook tự build lại quickshell đã cũ (%1) — chạy: %2	The installed copy of the quickshell rebuild hook is out of date (%1) — run: %2	自动重建 quickshell 的钩子安装副本已过时（%1）——请运行：%2

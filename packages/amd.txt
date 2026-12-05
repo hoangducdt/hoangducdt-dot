@@ -1,0 +1,5 @@
+# Tự cài khi phát hiện GPU AMD (Mesa: OpenGL, Vulkan RADV, VA-API — VA-API đã nằm trong mesa)
+mesa
+lib32-mesa
+vulkan-radeon
+lib32-vulkan-radeon

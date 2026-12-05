@@ -1,0 +1,77 @@
+# Kiến trúc — hoangducdt-dot
+
+Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
+Repo song song: `../hoangducdt-sell` (shell Quickshell, được cài bởi `modules/20-sell.sh`).
+
+## Sơ đồ 1 — Cấu trúc & module chính
+
+```mermaid
+mindmap
+  root((hoangducdt-dot))
+    install.sh
+      sudo -v · preflight mạng/desktop
+      cage + installer/ hoặc lib/tui.sh
+      --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
+      --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
+    installer/
+      shell.qml · Ui.qml · I18n
+      OptionField dir/dirs · FolderPicker
+      drives.js ổ tạm · thư mục hợp lệ · appicons.js icon chip phần mềm
+      events.js đọc dòng @… · trạng thái
+    engine/run.sh
+      --list · --run · --dry-run · --resume-list
+      snapshot snapper · gói trước/sau · last-run · thời gian từng phần
+      dòng @log @module @progress @status @done
+    lib/
+      common.sh run · backup · link_home · manifest
+      preflight.sh – mạng, máy · untrusted · soft_fail
+      redact.sh · uiscale.sh
+      detect.sh GPU · máy
+      config.sh · i18n.sh · tui.sh
+      dns.tsv · i18n.tsv
+    modules/NN-*.sh
+      10 lõi · 15 GPU · 20 sell
+      30 home · 35 style · 40 login · 45 bộ gõ
+      50 apps · 55 game · 60 dev
+      70 mạng · 72 ổ · 75 steam · 76 onedrive
+      80 ollama · 81 claude · 85 hình nền · 90 dịch vụ
+    packages/*.txt
+      core · apps · dev · gaming
+      amd · intel · nvidia · remove
+    home/.config
+      niri · kitty · fish · starship
+      fcitx5 · gtk · fastfetch · mimeapps
+    khác
+      home.copy chép · home.local riêng máy
+      scripts/restore.sh · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo
+```
+
+## Sơ đồ 2 — Luồng cài đặt
+
+```mermaid
+flowchart TD
+    A["Người dùng chạy install.sh trên TTY"] --> B["sudo -v, giữ phiên sudo"]
+    B --> PF["lib/preflight.sh: có mạng? máy đã có desktop?"]
+    PF --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông"]
+    C --> D{"Giao diện lên trong 15 s?"}
+    D -->|có| E["installer/ trong cage: chọn module + tuỳ chọn"]
+    BR["install.sh gắn tạm ổ chưa gắn (chỉ đọc, $RUN/drives)"] -->|"drives.list"| E
+    E -->|"drives.js: chỗ tạm ≠ đã gắn; thư mục trên ổ không gắn → chặn Cài"| E
+    D -->|không| F["lib/tui.sh: chọn bằng văn bản"]
+    E -->|FIFO select| G["engine/run.sh --run ids"]
+    F --> G
+    CFG["config.env + lib/config.sh"] --> G
+    DET["lib/detect.sh: GPU, laptop/desktop"] --> G
+    G --> H["modules/NN-*.sh theo thứ tự số"]
+    H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
+    PK["packages/*.txt"] --> COM
+    COM -->|"--dry-run: chỉ in"| LOG
+    COM --> SYS["Hệ thống: gói pacman/paru, dịch vụ systemd, SDDM, fstab, DNS"]
+    COM --> HOME["~ : symlink từ home/ (home.copy: chép), bản cũ sao lưu"]
+    COM --> MAN["$BACKUP/manifest.tsv"]
+    MAN -->|"install.sh --restore / --uninstall"| RST["scripts/restore.sh: hoàn tác"]
+    UPD["install.sh --update → lib/update.sh: snapshot → sell,home → chạy thử shell"] -->|"shell không lên / --rollback"| RST
+    COM --> SELL["../hoangducdt-sell: shell qs -c hoangducdt"]
+    H -->|"stdout → tee ~/.local/state/hoangducdt-dot/logs → lines: dòng vẽ lại → @status"| LOG["FIFO events → installer/ hiển thị · logs (~/.local/state/hoangducdt-dot)"]
+    G -->|"@done ok/fail"| LOG
+```

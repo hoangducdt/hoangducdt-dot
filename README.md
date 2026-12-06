@@ -97,6 +97,7 @@ Nhật ký: `~/.local/state/hoangducdt-dot/logs/install-latest.log` (tiến trì
 | Bộ gõ Lotus | bật | fcitx5 + Lotus |
 | Ứng dụng / Game / Lập trình | bật / tắt / tắt | cả nhóm hoặc chọn từng phần mềm |
 | Bộ hình nền | tắt | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) vào `~/Pictures` |
+| KDE Connect | tắt | nối điện thoại (thông báo, chép dán, gửi tệp, điều khiển nhạc); daemon chạy khi đăng nhập, mở cổng 1714–1764 TCP/UDP chỉ cho mạng riêng |
 | Mạng dây | tắt | chọn card, DHCP hoặc IP tĩnh, DNS, DNS-over-TLS |
 | Ổ dữ liệu | tắt | chọn ổ nhận được và nơi gắn → `/etc/fstab` theo UUID (`nofail`) |
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
@@ -118,7 +119,7 @@ có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện 
 | Hệ thống lõi | thêm `[multilib]` vào `/etc/pacman.conf` (khi chưa có) | trả lại file cũ |
 | Hệ thống lõi | gỡ yay, zsh, alacritty, konsole, foot, wezterm, gnome-terminal, xterm…; shell đăng nhập đổi sang fish | gói không cài lại; shell đăng nhập về shell cũ chỉ khi shell cũ còn |
 | Cấu hình người dùng | file trùng tên trong `$HOME` chuyển sang `~/.dotfiles-backup/<thời-gian>/` | trả lại |
-| Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, dịch vụ) |
+| Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, helper root `/usr/lib/hoangducdt/sddm-install`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, helper, dịch vụ) |
 | Bộ gõ Lotus | dịch vụ `fcitx5-lotus-server@<user>` đọc bàn phím và gửi phím qua `/dev/uinput` | tắt dịch vụ lại |
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root) | dịch vụ docker và nhóm về như trước |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired` | `10-lan.link`, resolved, profile `Wired` về như trước |
@@ -228,7 +229,7 @@ bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), t
 (`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
-khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN; ufw tắt lại nếu trước đó tắt),
+khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt),
 xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM
 của shell về như trước, và đưa shell đăng nhập về shell cũ nếu còn (thường không còn: zsh đã gỡ — khi đó
 giữ shell hiện tại). Sau đó chạy `sudo systemctl daemon-reload` và khởi động lại. **Không** hoàn tác (làm

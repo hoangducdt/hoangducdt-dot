@@ -1,3 +1,9 @@
+<div align="right">
+  <a href="DONE.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="DONE.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="DONE.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
 # PROJECT ROADMAP — hoangducdt-dot (dotfiles + bộ cài) — Đã xong
 
 > Việc đã hoàn thành và kiểm thử, chuyển từ `ROADMAP.md` sang (cùng cấu trúc). Không cần đọc khi làm việc mới;
@@ -54,3 +60,4 @@
 - [x] `4.15` `HIGH` Gói AUR build tách TTY (không dùng được vé sudo), bộ cài `pacman -U` gói đã build — kiểm thật 11/11 gói (2026-12-06) → `docs/4.15-aur-no-sudo-ticket.md`
 - [x] `4.16` `MEDIUM` Sửa lỗi từ đợt khảo sát 2026-12-05: helper SDDM chạy từ bản của root, lệnh test Node 22, test khi chạy root (2026-12-06) → `docs/4.16-survey-fixes.md`
 - [x] `5.8` Module KDE Connect tùy chọn: cổng 1714–1764 chỉ mạng riêng, daemon khi đăng nhập (2026-12-06) → `docs/5.8-kdeconnect.md`
+- [x] `4.17` Rule ngôn ngữ + tài liệu ba bản đồng bộ — việc chung, nhật ký ở repo shell (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`

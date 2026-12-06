@@ -1,0 +1,63 @@
+<div align="right">
+  <a href="DONE.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="DONE.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="DONE.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# PROJECT ROADMAP — hoangducdt-dot (dotfiles + installer) — Done
+
+> Work that is finished and tested, moved here from `ROADMAP.md` (same structure). No need to read it when starting new work;
+> the log of each item is in its own `docs/X.Y-*.md` file. Unfinished work: `../ROADMAP.md`.
+
+---
+
+## 1. Core architecture & system install (Shell / Installer)
+
+- [x] `1.1` Structure, engine & shared utility functions → `docs/1.1-core-utils.md`
+- [x] `1.2` Installer: UI, TUI, pre-install checks → `docs/1.2-deps-check.md`
+- [x] `1.3` Dotfile symlinks & safe backup/rollback → `docs/1.3-symlink-rollback.md`
+- [x] `1.4` Engine: errors not swallowed, clean stop, no hangs → `docs/1.4-engine-errors.md`
+- [x] `1.5` Code downloaded from the Internet does not run under the sudo ticket → `docs/1.5-supply-chain.md`
+- [x] `1.6` High-risk modules: ollama, disks, wired network → `docs/1.6-risky-modules.md`
+
+## 2. Niri configuration & Wayland session (Dotfiles)
+
+- [x] `2.1` Niri input, keybindings & basic layout configuration → `docs/2.1-niri-base.md`
+- [x] `2.2` Autostart, polkit, portal & Vietnamese input method → `docs/2.2-session-services.md`
+- [x] `2.3` GPU compatibility (AMD/NVIDIA/Intel, hybrid) & displays → `docs/2.3-display-gpu.md`
+
+## 3. Quickshell interface (Shell UI & Modules)
+
+- [x] `3.1` Quickshell shell (hoangducdt-sell repo) → `docs/3.1-qs-bar-core.md`
+
+## 4. Optimization & pre-release verification
+
+- [x] `4.1` Separate core configuration from personal customization (Local Overrides) → `docs/4.1-local-overrides.md`
+- [x] `4.2` Install docs, shortcuts & troubleshooting → `docs/4.2-docs-onboarding.md`
+- [x] `4.3` Pre-release Audit — 5 independent reviewers → `docs/4.3-pre-release-audit.md`
+- [x] `4.4` CI: pin actions by SHA → `docs/4.4-ci-pinning.md`
+- [x] `4.5` Real install on a fresh machine (2026-12-03: 18/18 modules, mDNS on another machine, Retry button for failed parts) → `docs/4.5-real-install.md`
+- [x] `4.5.1` Bugs from the first real install: disks, Steam, Ollama, processes, log → `docs/4.5.1-real-install-fixes.md`
+- [x] `4.5.2` Bugs from the second real install: key store (XDG_CURRENT_DESKTOP niri:GNOME) → `docs/4.5.2-real-install-2-fixes.md`
+- [x] `4.8` Commits under the user's name, also on cloud machines (git-guard) → `docs/4.8-git-guard.md`
+- [x] `4.9` OneDrive: after install there is a profile in OneDriveGUI → `docs/4.9-onedrive-profile.md`
+- [x] `4.10` Keep the options chosen at install time for scripts that run later → `docs/4.10-keep-picks.md`
+- [x] `4.11` Ollama reuses the old model store on reinstall → `docs/4.11-ollama-models-store.md`
+- [x] `4.2.1` Small code leftovers of 4.2 → `docs/4.2.1-small-code-leftovers.md`
+- [x] `5.3` App icons before the software name in the install UI (2026-12-03) → `docs/5.3-app-icons.md`
+- [x] `5.4` Folders open with Nautilus + pin XDG folders at the top of the sidebar (2026-12-04) → `docs/5.4-nautilus-folders.md`
+- [x] `5.2` `--doctor` command: checklist + gathering log warnings (2026-12-03) → `docs/5.2-doctor.md`
+- [x] `5.1` Update rolls back automatically when the new shell does not start + `--rollback` (2026-12-03) → `docs/5.1-update-rollback.md`
+- [x] `4.12` Fixes from audit round 3 (installer) — HIGH, MEDIUM, LOW done 2026-12-05 → `docs/4.12-audit3-fixes.md`
+- [x] `4.7` Remaining robustness, security & performance improvements (done 2026-12-05) → `docs/4.7-hardening.md`
+- [x] `5.0` Installer feature proposals — A/B/C all chosen (2026-12-05) → `5.5`, `5.6`, `5.7`
+- [x] `5.5` Installer: reliability & recovery — snapshot, --resume, flock, preflight, log, mirror… (2026-12-05) → `docs/5.5-reliability.md`
+- [x] `5.6` Installer: nice to have — --update preview, --config, --report, .pacnew, NVIDIA suspend, printer, language/time, laptop lid… (2026-12-05) → `docs/5.6-installer-extras.md`
+- [x] `5.7` Installer: could add — --uninstall, --repair, --version/CHANGELOG, restic backup, Secure Boot, LTS kernel, virtual machine, time, screenshot when done… (2026-12-05) → `docs/5.7-installer-optional.md`
+- [x] `4.13` Bugs after a clean install: never make the user build quickshell (build automatically at install + after Qt updates; no more `sudo -k`); OneDrive empty `drive_id` (2026-12-05) → `docs/4.13-clean-install-fixes.md`
+- [x] `4.14` Fixes from audit round 4 — dot: CRITICAL root service building quickshell + MEDIUM (2026-12-05) → `docs/4.14-audit4-fixes.md`
+- [x] `4.14.1` Audit round 4 — dot LOW (2026-12-05) → `docs/4.14.1-audit4-low.md`
+- [x] `4.15` `HIGH` AUR packages build on a separate TTY (cannot use the sudo ticket), the installer runs `pacman -U` on the built package — verified for real on 11/11 packages (2026-12-06) → `docs/4.15-aur-no-sudo-ticket.md`
+- [x] `4.16` `MEDIUM` Fixes from the 2026-12-05 survey: SDDM helper runs from the root-owned copy, Node 22 test command, tests when run as root (2026-12-06) → `docs/4.16-survey-fixes.md`
+- [x] `5.8` Optional KDE Connect module: ports 1714–1764 private network only, daemon at login (2026-12-06) → `docs/5.8-kdeconnect.md`
+- [x] `4.17` Language rule + three synchronized documentation versions — shared work, log in the shell repo (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`

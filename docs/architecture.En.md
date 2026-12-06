@@ -1,0 +1,83 @@
+<div align="right">
+  <a href="architecture.md"><img src="https://img.shields.io/badge/Ngôn%20Ngữ:-Tiếng%20Việt-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="Tiếng Việt" /></a>
+  <a href="architecture.En.md"><img src="https://img.shields.io/badge/Language:-English-blue?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="English" /></a>
+  <a href="architecture.Zh.md"><img src="https://img.shields.io/badge/语言：-中文-red?style=flat-square&logo=GoogleTranslate&logoColor=white" alt="中文" /></a>
+</div>
+
+# Architecture — hoangducdt-dot
+
+A map for finding files: check this diagram first, then open only the directory/file you need (do not scan the whole repo).
+Parallel repo: `../hoangducdt-sell` (the Quickshell shell, installed by `modules/20-sell.sh`).
+
+## Diagram 1 — Structure & main modules
+
+```mermaid
+mindmap
+  root((hoangducdt-dot))
+    install.sh
+      sudo -v · network/desktop preflight
+      cage + installer/ or lib/tui.sh
+      --update – lib/update.sh: preview, try the shell, roll back automatically · --rollback · --restore · --doctor – lib/doctor.sh, read-only
+      --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
+    installer/
+      shell.qml · Ui.qml · I18n
+      OptionField dir/dirs · FolderPicker
+      drives.js temporary drives · valid folders · appicons.js software chip icons
+      events.js reads @… lines · state
+    engine/run.sh
+      --list · --run · --dry-run · --resume-list
+      snapper snapshot · packages before/after · last-run · per-part timing
+      lines @log @module @progress @status @done
+    lib/
+      common.sh run · backup · link_home · manifest
+      preflight.sh – network, machine · untrusted · soft_fail
+      redact.sh · uiscale.sh · dur.sh
+      detect.sh GPU · machine
+      config.sh · i18n.sh · tui.sh
+      dns.tsv · i18n.tsv
+    modules/NN-*.sh
+      08 language · 10 core · 15 GPU · 20 sell
+      30 home · 35 style · 40 login – root helper /usr/lib/hoangducdt · 45 input method
+      50 apps · 55 games · 60 dev
+      70 network · 71 kdeconnect · 72 drives · 75 steam · 76 onedrive · 77 backup
+      80 ollama · 81 claude · 85 wallpaper · 90 services · 92 printer · 93 laptop · 96 secure boot
+    packages/*.txt
+      core · apps · dev · gaming
+      amd · intel · nvidia · remove
+    home/.config
+      niri · kitty · fish – functions/fastfetch.fish · starship
+      fcitx5 · gtk · fastfetch · mimeapps
+    other
+      home.copy copied · home.local per-machine
+      scripts/restore.sh · quickshell-qt-check – pacman hook → service rebuilds itself + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – virtual mouse + keyboard
+```
+
+## Diagram 2 — Install flow
+
+```mermaid
+flowchart TD
+    A["User runs install.sh on a TTY"] --> B["sudo -v, keep the sudo session"]
+    B --> PF["lib/preflight.sh: network? machine already has a desktop?"]
+    PF --> C["pacman -Syu + the minimum: cage, quickshell, fonts"]
+    C --> D{"UI up within 15 s?"}
+    D -->|yes| E["installer/ in cage: choose modules + options"]
+    BR["install.sh temporarily mounts unmounted drives (read-only, $RUN/drives)"] -->|"drives.list"| E
+    E -->|"drives.js: temp location ≠ mounted; folder on an unmounted drive → Install blocked"| E
+    D -->|no| F["lib/tui.sh: text-based choice"]
+    E -->|FIFO select| G["engine/run.sh --run ids"]
+    F --> G
+    CFG["config.env + lib/config.sh"] --> G
+    DET["lib/detect.sh: GPU, laptop/desktop"] --> G
+    G --> H["modules/NN-*.sh in numeric order"]
+    H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
+    PK["packages/*.txt"] --> COM
+    COM -->|"--dry-run: print only"| LOG
+    COM --> SYS["System: pacman/paru packages, systemd services, SDDM, fstab, DNS"]
+    COM --> HOME["~ : symlinks from home/ (home.copy: copied), old versions backed up"]
+    COM --> MAN["$BACKUP/manifest.tsv"]
+    MAN -->|"install.sh --restore / --uninstall"| RST["scripts/restore.sh: undo"]
+    UPD["install.sh --update → lib/update.sh: snapshot → sell,home → trial run of the shell"] -->|"shell does not start / --rollback"| RST
+    COM --> SELL["../hoangducdt-sell: shell qs -c hoangducdt"]
+    H -->|"stdout → tee ~/.local/state/hoangducdt-dot/logs → lines: redrawn lines → @status"| LOG["FIFO events → installer/ display · logs (~/.local/state/hoangducdt-dot)"]
+    G -->|"@done ok/fail"| LOG
+```

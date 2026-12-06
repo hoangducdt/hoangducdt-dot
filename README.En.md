@@ -112,10 +112,10 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Core system | always | enables multilib, `pacman -Syu`, core packages (`packages/core.txt`), paru; options (default: leave as is): remove other terminals, zsh, yay (`packages/remove.txt`), review the PKGBUILD before building AUR packages (`AUR_REVIEW`) |
 | GPU driver | on | detects NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
 | Language, time & keyboard | off | system language, time zone (network time), keyboard layout for niri / SDDM / the console; empty = keep |
-| Hoàng Đức Sell shell | always | clones the shell and runs its `scripts/install.sh` (every package group); option to pin Quickshell (`QS_PIN`) |
+| Hoàng Đức Sell shell | on | clones the shell and runs its `scripts/install.sh` (every package group); option to pin Quickshell (`QS_PIN`) |
 | User config | always | puts `home/` into `$HOME` (old files → `~/.dotfiles-backup/`), the shell's niri fragments |
 | Look & fish | on | dark GTK, cursor, mono font; fish plugins (fisher); option (default: leave as is): fish as the login shell (`LOGIN_SHELL`) |
-| Login screen | on | SDDM with the shell's theme |
+| Login screen | on | SDDM with the shell's theme (skipped when the shell is not installed) |
 | Lotus input method | on | fcitx5 + Lotus |
 | Apps / Games / Development | on / off / off | the whole group or pick each program |
 | Wallpapers | off | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) into `~/Pictures` |
@@ -134,6 +134,21 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 The defaults of the "This machine" parts are in `config.env` (empty = typed in the installer). A part
 with a warning (the `# warn:` line of `modules/NN-*.sh`) shows that warning in the installer before
 anything is installed.
+
+### Using another shell (Waybar, Noctalia…)
+
+> **Best with the Hoàng Đức Sell shell.** This installer is built and tuned for the project's own shell: theme,
+> keybinds, login screen, updates and `--doctor` all fit it. Another shell still works, but loses those
+> parts.
+
+The **Hoàng Đức Sell shell** part can be unchecked: the installer still installs niri, kitty, fish, fonts, the
+input method, apps and configuration, but does not clone the shell and does not install the shell's SDDM theme
+(the Login screen part skips itself and shows ⚠), `--update` only updates the configuration, and `--doctor`
+skips the shell check. The shell you choose takes care of the bar, notifications, screen lock and polkit agent
+itself: start it from `~/.config/niri/cfg/autostart.local.kdl` (a per-machine file, not in the repo). The
+`sell-*.kdl` files that `config.kdl` includes are then left empty; a few keybindings call
+`qs -c hoangducdt ipc …` (Mod+Shift+S, Mod+Ctrl+Return, Mod+Alt+L, the media keys) and do nothing — change them
+in `~/.config/niri/cfg/keybinds.kdl`.
 
 ## What changes on the system
 

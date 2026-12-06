@@ -107,10 +107,10 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Hệ thống lõi | luôn | bật multilib, `pacman -Syu`, gói lõi (`packages/core.txt`), paru; tuỳ chọn (mặc định giữ nguyên): gỡ terminal khác, zsh, yay (`packages/remove.txt`), duyệt PKGBUILD trước khi build gói AUR (`AUR_REVIEW`) |
 | Driver GPU | bật | tự nhận NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
 | Ngôn ngữ, giờ & bàn phím | tắt | ngôn ngữ hệ thống, múi giờ (giờ qua mạng), bố cục bàn phím cho niri / SDDM / console; trống = giữ |
-| Shell Hoàng Đức Sell | luôn | clone rồi chạy `scripts/install.sh` của shell (mọi nhóm gói); tuỳ chọn ghim Quickshell (`QS_PIN`) |
+| Shell Hoàng Đức Sell | bật | clone rồi chạy `scripts/install.sh` của shell (mọi nhóm gói); tuỳ chọn ghim Quickshell (`QS_PIN`) |
 | Cấu hình người dùng | luôn | đặt `home/` vào `$HOME` (bản cũ → `~/.dotfiles-backup/`), fragment niri của shell |
 | Giao diện & fish | bật | GTK tối, con trỏ, phông mono; plugin fish (fisher); tuỳ chọn (mặc định giữ nguyên): fish làm shell đăng nhập (`LOGIN_SHELL`) |
-| Màn hình đăng nhập | bật | SDDM với theme của shell |
+| Màn hình đăng nhập | bật | SDDM với theme của shell (bỏ qua khi không cài shell) |
 | Bộ gõ Lotus | bật | fcitx5 + Lotus |
 | Ứng dụng / Game / Lập trình | bật / tắt / tắt | cả nhóm hoặc chọn từng phần mềm |
 | Bộ hình nền | tắt | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) vào `~/Pictures` |
@@ -128,6 +128,20 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 
 Giá trị mặc định của các phần "Riêng của máy" ở `config.env` (để trống = nhập ở bộ cài). Phần nào
 có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện cảnh báo đó trước khi cài.
+
+### Dùng shell khác (Waybar, Noctalia…)
+
+> **Tốt nhất với shell Hoàng Đức Sell.** Bộ cài này được làm và tối ưu cho chính shell của dự án: theme,
+> phím tắt, màn hình đăng nhập, cập nhật và `--doctor` đều khớp với nó. Dùng shell khác vẫn được, nhưng mất
+> những phần trên.
+
+Phần **Shell Hoàng Đức Sell** bỏ chọn được: bộ cài vẫn cài niri, kitty, fish, phông, bộ gõ, ứng dụng và cấu
+hình, nhưng không clone shell, không cài theme SDDM của shell (phần Màn hình đăng nhập tự bỏ qua, báo ⚠),
+`--update` chỉ cập nhật cấu hình, `--doctor` bỏ qua phần kiểm shell. Shell bạn chọn tự lo bar, thông báo,
+khoá màn hình, tác tử polkit: cho nó chạy từ `~/.config/niri/cfg/autostart.local.kdl` (tệp riêng của máy,
+không nằm trong repo). Các tệp `sell-*.kdl` mà `config.kdl` include khi đó để trống; vài phím tắt gọi
+`qs -c hoangducdt ipc …` (Mod+Shift+S, Mod+Ctrl+Return, Mod+Alt+L, phím media) không làm gì — đổi chúng
+trong `~/.config/niri/cfg/keybinds.kdl`.
 
 ## Những gì thay đổi trên hệ thống
 

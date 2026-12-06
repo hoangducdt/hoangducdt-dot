@@ -102,10 +102,10 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 核心系统 | 始终 | 启用 multilib、`pacman -Syu`、核心软件包（`packages/core.txt`）、paru；选项（默认保持不变）：移除其他终端、zsh、yay（`packages/remove.txt`），构建 AUR 软件包前审阅 PKGBUILD（`AUR_REVIEW`） |
 | GPU 驱动 | 开 | 自动识别 NVIDIA / AMD / Intel（`packages/nvidia.txt`、`amd.txt`、`intel.txt`） |
 | 语言、时间和键盘 | 关 | 系统语言、时区（网络时间）、niri / SDDM / 控制台的键盘布局；留空 = 保持 |
-| Hoàng Đức Sell 外壳 | 始终 | 克隆外壳并运行其 `scripts/install.sh`（所有软件包组）；可选固定 Quickshell（`QS_PIN`） |
+| Hoàng Đức Sell 外壳 | 开 | 克隆外壳并运行其 `scripts/install.sh`（所有软件包组）；可选固定 Quickshell（`QS_PIN`） |
 | 用户配置 | 始终 | 把 `home/` 放入 `$HOME`（旧文件 → `~/.dotfiles-backup/`），外壳的 niri 片段 |
 | 外观与 fish | 开 | 深色 GTK、光标、等宽字体；fish 插件（fisher）；选项（默认保持不变）：fish 作为登录 shell（`LOGIN_SHELL`） |
-| 登录界面 | 开 | 使用外壳主题的 SDDM |
+| 登录界面 | 开 | 使用外壳主题的 SDDM（未安装外壳时跳过） |
 | Lotus 输入法 | 开 | fcitx5 + Lotus |
 | 应用程序 / 游戏 / 编程 | 开 / 关 / 关 | 整组安装或逐个选择软件 |
 | 壁纸 | 关 | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) 下载到 `~/Pictures` |
@@ -123,6 +123,18 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 
 "本机设置" 各部分的默认值在 `config.env` 中（留空 = 在安装程序中输入）。带有警告的部分（`modules/NN-*.sh`
 中的 `# warn:` 行）会在安装前于安装程序中显示该警告。
+
+### 使用其他外壳（Waybar、Noctalia…）
+
+> **与 Hoàng Đức Sell 外壳搭配最佳。** 本安装程序专为本项目自己的外壳打造和优化：主题、快捷键、登录界面、
+> 更新和 `--doctor` 都与它配合。使用其他外壳也可以，但会失去上述部分。
+
+**Hoàng Đức Sell 外壳**部分可以取消勾选：安装程序仍会安装 niri、kitty、fish、字体、输入法、应用和配置，但不克隆外壳，
+也不安装外壳的 SDDM 主题（登录界面部分自动跳过并显示 ⚠），`--update` 只更新配置，`--doctor` 跳过外壳检查。
+你选择的外壳自行负责状态栏、通知、锁屏和 polkit 代理：让它从 `~/.config/niri/cfg/autostart.local.kdl`
+启动（每台机器独有的文件，不在仓库中）。此时 `config.kdl` include 的 `sell-*.kdl` 文件保持为空；少数快捷键调用
+`qs -c hoangducdt ipc …`（Mod+Shift+S、Mod+Ctrl+Return、Mod+Alt+L、媒体键），不会有任何作用——请在
+`~/.config/niri/cfg/keybinds.kdl` 中修改。
 
 ## 系统上的改动
 

@@ -10,7 +10,9 @@
 # detail[zh]: 桌面外壳（状态栏、程序坞、面板、启动器、通知、锁屏…）——下载后运行其 scripts/install.sh
 # default: on
 # group: Hệ thống
-# required: yes
+# warn: Bỏ chọn được để dùng shell khác (Waybar, Noctalia…): khi đó không có màn hình đăng nhập theo theme của shell, và shell bạn chọn tự lo bar, thông báo, khoá màn hình.
+# warn[en]: Can be left out to use another shell (Waybar, Noctalia…): then there is no login screen in the shell's theme, and your shell provides the bar, notifications and lock screen.
+# warn[zh]: 可取消选择以使用其他外壳（Waybar、Noctalia…）：此时没有外壳主题的登录界面，状态栏、通知和锁屏由你选择的外壳提供。
 # option: QS_PIN | choice:no,yes | no | Ghim Quickshell (không nâng cấp)
 # label[en]: QS_PIN | Pin Quickshell (no upgrades)
 # label[zh]: QS_PIN | 固定 Quickshell（不升级）

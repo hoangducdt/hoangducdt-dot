@@ -25,7 +25,11 @@ là có hệ thống hoàn chỉnh.
   `packages/base-reference.txt`). Máy đã có giao diện khác thì bộ cài hỏi lại trước khi cài.
 - Một tài khoản thường có quyền `sudo` (đừng chạy bằng root — bộ cài tự gọi sudo) và có mạng.
 - Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (không dùng
-  `quickshell-git`), **paru** cho gói AUR (từ repo CachyOS; yay bị gỡ).
+  `quickshell-git`), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
+- Trước khi cài gì, bộ cài kiểm tra máy và liệt kê **mọi** thứ thiếu cùng lúc: dừng khi không phải
+  CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB; chỉ cảnh báo khi thiếu
+  kernel `linux-cachyos`, limine, btrfs, snapper, RAM dưới 4 GB, chạy pin, khởi động BIOS. Vẫn muốn cài
+  trên hệ khác (tự chịu rủi ro): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 
 ## Trước khi cài: tạo snapshot
 
@@ -74,6 +78,7 @@ trả lời từng tuỳ chọn; Enter = giữ mặc định).
 | `install.sh --resume` | chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi hoặc bị ngắt), với lựa chọn đã lưu |
 | `install.sh --repair <id>` | chạy lại một hoặc vài phần (vd `login,home`, id ở `install.sh --list`) với lựa chọn đã lưu |
 | `install.sh --config <tệp>` | cài không hỏi gì: tệp gồm dòng `MODULES=base,…` (id ở `install.sh --list`) và các dòng `TÊN=giá trị` của tuỳ chọn, `#` là chú thích |
+| `install.sh --aur-review [<gói>…]` | đọc và duyệt PKGBUILD các gói AUR sẽ build (xem [Gói AUR](#gói-aur-build-không-có-vé-sudo-pkgbuild-duyệt-được-trước)) |
 | `install.sh --report` | tạo tệp báo cáo để gửi khi báo lỗi (đã che tên máy, người dùng, IP, mật khẩu) |
 | `install.sh --version` | phiên bản của bộ cài và của shell đã cài (thay đổi: `CHANGELOG.md`) |
 | `install.sh --doctor` | kiểm tra nhanh niri, shell, Qt và gom cảnh báo trong log của shell |
@@ -83,16 +88,28 @@ trả lời từng tuỳ chọn; Enter = giữ mặc định).
 Nhật ký: `~/.local/state/hoangducdt-dot/logs/install-latest.log` (tiến trình: `~/.local/state/hoangducdt-dot/logs/install-events-latest.log`, giao diện đồ hoạ:
 `~/.local/state/hoangducdt-dot/logs/installer-gui-latest.log`), chỉ tài khoản của bạn đọc được.
 
+## Thử trong máy ảo
+
+Muốn xem trước mà không đụng máy thật: một máy ảo QEMU/KVM (virt-manager, GNOME Boxes) hoặc VirtualBox,
+**UEFI**, 4 nhân, ≥ 8 GB RAM, ổ ≥ 40 GB, bật tăng tốc 3D (virtio-gpu + OpenGL ở virt-manager; VMware SVGA ở
+VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì niri có thể không lên — chưa kiểm chứng).
+
+1. Tải ISO CachyOS, cài kiểu **No Desktop**, hệ tệp btrfs, bootloader limine (mặc định của bộ cài CachyOS).
+2. Tạo snapshot của máy ảo (snapshot của trình ảo hoá — quay lại tức thì để thử lại từ đầu).
+3. Làm như [Cài trên máy mới](#cài-trên-máy-mới). Bộ cài tự nhận máy ảo và cài công cụ khách (chép dán,
+   đổi cỡ màn hình theo cửa sổ).
+4. Thử gỡ: `~/dotfiles/install.sh --uninstall --dry-run`, rồi bỏ `--dry-run`.
+
 ## Các phần
 
 | Phần | Mặc định | Việc làm |
 | --- | --- | --- |
-| Hệ thống lõi | luôn | bật multilib, `pacman -Syu`, gói lõi (`packages/core.txt`), paru; gỡ yay, zsh, terminal khác (`packages/remove.txt`) |
+| Hệ thống lõi | luôn | bật multilib, `pacman -Syu`, gói lõi (`packages/core.txt`), paru; tuỳ chọn (mặc định giữ nguyên): gỡ terminal khác, zsh, yay (`packages/remove.txt`), duyệt PKGBUILD trước khi build gói AUR (`AUR_REVIEW`) |
 | Driver GPU | bật | tự nhận NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
 | Ngôn ngữ, giờ & bàn phím | tắt | ngôn ngữ hệ thống, múi giờ (giờ qua mạng), bố cục bàn phím cho niri / SDDM / console; trống = giữ |
-| Shell Hoàng Đức Sell | luôn | clone rồi chạy `scripts/install.sh` của shell (mọi nhóm gói) |
+| Shell Hoàng Đức Sell | luôn | clone rồi chạy `scripts/install.sh` của shell (mọi nhóm gói); tuỳ chọn ghim Quickshell (`QS_PIN`) |
 | Cấu hình người dùng | luôn | đặt `home/` vào `$HOME` (bản cũ → `~/.dotfiles-backup/`), fragment niri của shell |
-| Giao diện & fish | bật | GTK tối, con trỏ, phông mono; kitty là terminal duy nhất; fish làm shell mặc định (+ fisher) |
+| Giao diện & fish | bật | GTK tối, con trỏ, phông mono; plugin fish (fisher); tuỳ chọn (mặc định giữ nguyên): fish làm shell đăng nhập (`LOGIN_SHELL`) |
 | Màn hình đăng nhập | bật | SDDM với theme của shell |
 | Bộ gõ Lotus | bật | fcitx5 + Lotus |
 | Ứng dụng / Game / Lập trình | bật / tắt / tắt | cả nhóm hoặc chọn từng phần mềm |
@@ -117,7 +134,9 @@ có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện 
 | Phần | Thay đổi | `--restore` |
 | --- | --- | --- |
 | Hệ thống lõi | thêm `[multilib]` vào `/etc/pacman.conf` (khi chưa có) | trả lại file cũ |
-| Hệ thống lõi | gỡ yay, zsh, alacritty, konsole, foot, wezterm, gnome-terminal, xterm…; shell đăng nhập đổi sang fish | gói không cài lại; shell đăng nhập về shell cũ chỉ khi shell cũ còn |
+| Hệ thống lõi | chỉ khi bạn chọn: gỡ alacritty, konsole, foot, wezterm, gnome-terminal, xterm (`REMOVE_TERMINALS`), zsh (`REMOVE_ZSH`: shell đăng nhập đang là zsh thì đổi sang fish trước), yay (`REMOVE_YAY`) | gói không cài lại; shell đăng nhập về shell cũ chỉ khi shell cũ còn |
+| Giao diện & fish | chỉ khi bạn chọn `LOGIN_SHELL=fish`: shell đăng nhập đổi sang fish | về shell cũ |
+| Shell Hoàng Đức Sell | chỉ khi bạn chọn `QS_PIN=yes`: thêm `quickshell` vào `IgnorePkg` của `/etc/pacman.conf` | trả lại file cũ |
 | Cấu hình người dùng | file trùng tên trong `$HOME` chuyển sang `~/.dotfiles-backup/<thời-gian>/` | trả lại |
 | Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, helper root `/usr/lib/hoangducdt/sddm-install`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, helper, dịch vụ) |
 | Bộ gõ Lotus | dịch vụ `fcitx5-lotus-server@<user>` đọc bàn phím và gửi phím qua `/dev/uinput` | tắt dịch vụ lại |
@@ -126,15 +145,14 @@ có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện 
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
 | Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 
-### Gói AUR: build không có vé sudo, PKGBUILD không hiện ra
+### Gói AUR: build không có vé sudo, PKGBUILD duyệt được trước
 
-Để chạy không cần người ngồi trước máy, bộ cài **không hiện PKGBUILD của gói AUR cho bạn đọc trước khi
-build**. Gói AUR do người dùng đóng góp, không được Arch/CachyOS kiểm duyệt; một PKGBUILD bị sửa xấu
-có thể chạy mã bất kỳ với quyền của bạn khi build. Bộ cài không để bản build đó dùng được vé sudo:
-`paru -G` chỉ tải PKGBUILD về, gói phụ thuộc lấy từ repo (đọc từ `.SRCINFO`, không chạy PKGBUILD),
-`makepkg` chạy tách khỏi TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pacman -U` gói
-vừa build. Dù vậy, gói cài vào vẫn là mã bạn tin (scriptlet của gói chạy bằng root khi cài). Với bản
-CachyOS hiện tại, các gói lấy từ AUR là:
+Gói AUR do người dùng đóng góp, không được Arch/CachyOS kiểm duyệt; một PKGBUILD bị sửa xấu có thể chạy
+mã bất kỳ với quyền của bạn khi build. Bộ cài không để bản build đó dùng được vé sudo: `paru -G` chỉ tải
+PKGBUILD về, gói phụ thuộc lấy từ repo (đọc từ `.SRCINFO`, không chạy PKGBUILD), `makepkg` chạy tách khỏi
+TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pacman -U` gói vừa build. Gói AUR của shell
+(nhóm bộ gõ) cũng build theo cách này khi shell được cài qua bộ cài. Dù vậy, gói cài vào vẫn là mã bạn tin
+(scriptlet của gói chạy bằng root khi cài). Với bản CachyOS hiện tại, các gói lấy từ AUR là:
 
 | Phần | Gói AUR |
 | --- | --- |
@@ -145,8 +163,20 @@ CachyOS hiện tại, các gói lấy từ AUR là:
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-Muốn tự đọc PKGBUILD: bỏ chọn các gói đó trong bộ cài, rồi cài sau bằng `paru -S <gói>` (paru cho
-xem PKGBUILD trước khi build). Gói nào build lỗi chỉ được báo, không làm hỏng cả phần.
+Muốn tự đọc PKGBUILD trước khi build (mặc định bộ cài không hỏi, để chạy được không cần người ngồi trước
+máy):
+
+```sh
+~/dotfiles/install.sh --aur-review            # mọi gói AUR bộ cài sẽ build (kể cả gói AUR chúng cần)
+~/dotfiles/install.sh --aur-review rider      # chỉ vài gói
+```
+
+Mỗi gói hiện danh sách tệp, PKGBUILD và các tệp chữ khác (`.install`, patch…) trong `$PAGER`; lần sau chỉ hiện
+phần đã đổi so với lần duyệt trước. Trả lời `y` để duyệt: mã băm của đúng các tệp đó được ghi vào
+`~/.local/state/hoangducdt-dot/aur-approved.tsv`. Rồi cài với tuỳ chọn **Duyệt PKGBUILD** (`AUR_REVIEW=yes`,
+phần Hệ thống lõi): gói chưa duyệt, hoặc PKGBUILD đã đổi từ lần duyệt, không được build — bộ cài báo tên,
+duyệt rồi chạy lại phần đó bằng `install.sh --repair <phần>`. Đã chọn một lần thì `--update`, `--repair`
+vẫn giữ. Gói nào build lỗi chỉ được báo, không làm hỏng cả phần.
 
 ### Ghim phiên bản shell (`SELL_REF`)
 
@@ -160,6 +190,14 @@ SELL_REF=<tag-hoặc-commit> ~/dotfiles/install.sh
 
 Khi ghim, bản clone của shell là một checkout tách (detached HEAD) nên `git pull` thường trong đó sẽ
 lỗi; cập nhật bằng `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>`.
+
+### Ghim Quickshell (`QS_PIN`)
+
+Shell viết cho **Quickshell 0.3.2**. Mặc định `quickshell` được nâng như mọi gói; khi máy chạy bản khác 0.3,
+shell báo ở **Cài đặt → Giới thiệu → Việc còn lại sau khi cài** (kèm thông báo lúc khởi động) và cách quay
+về 0.3.2. Chọn `QS_PIN=yes` (phần Shell Hoàng Đức Sell) để bộ cài thêm `quickshell` vào `IgnorePkg` của
+`/etc/pacman.conf`: `pacman -Syu` không nâng nó nữa; Qt đổi thì máy tự build lại đúng bản đang có (dịch vụ
+`hoangducdt-quickshell-rebuild`). Bỏ ghim: xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
 
 ## Phím tắt
 
@@ -229,7 +267,8 @@ bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), t
 (`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
-khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt),
+khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
+lần cài đó thêm vào `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…),
 xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM
 của shell về như trước, và đưa shell đăng nhập về shell cũ nếu còn (thường không còn: zsh đã gỡ — khi đó
 giữ shell hiện tại). Sau đó chạy `sudo systemctl daemon-reload` và khởi động lại. **Không** hoàn tác (làm

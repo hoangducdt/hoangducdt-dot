@@ -1,13 +1,19 @@
 # shellcheck shell=bash
 # title: Giao diện & shell fish
-# desc: Giao diện tối cho ứng dụng, con trỏ chuột và phông chữ; dùng fish làm shell mặc định.
-# desc[en]: Dark look for apps, mouse cursor and fonts; fish as the default shell.
-# desc[zh]: 应用深色外观、鼠标指针与字体；fish 作为默认 shell。
-# detail: GTK tối (adw-gtk3-dark), con trỏ capitaine, phông mono; Nautilus mở thư mục + ghim Tải về/Tài liệu/Nhạc/Ảnh/Video; kitty là terminal duy nhất; fish làm shell mặc định (+ fisher)
+# desc: Giao diện tối cho ứng dụng, con trỏ chuột và phông chữ; plugin fish, tuỳ chọn dùng fish làm shell đăng nhập.
+# desc[en]: Dark look for apps, mouse cursor and fonts; fish plugins, optionally fish as the login shell.
+# desc[zh]: 应用深色外观、鼠标指针与字体；fish 插件，可选将 fish 设为登录 shell。
+# detail: GTK tối (adw-gtk3-dark), con trỏ capitaine, phông mono; Nautilus mở thư mục + ghim Tải về/Tài liệu/Nhạc/Ảnh/Video; Nautilus mở terminal bằng kitty; tuỳ chọn: fish làm shell đăng nhập (+ fisher)
 # title[en]: Look & fish shell
-# detail[en]: Dark GTK (adw-gtk3-dark), capitaine cursors, mono font; kitty as the only terminal; fish as the default shell (+ fisher)
+# detail[en]: Dark GTK (adw-gtk3-dark), capitaine cursors, mono font; Nautilus opens kitty as its terminal; optional: fish as the login shell (+ fisher)
 # title[zh]: 外观与 fish shell
-# detail[zh]: 深色 GTK（adw-gtk3-dark）、capitaine 光标、等宽字体；kitty 为唯一终端；fish 为默认 shell（+ fisher）
+# detail[zh]: 深色 GTK（adw-gtk3-dark）、capitaine 光标、等宽字体；Nautilus 使用 kitty 作为终端；可选：fish 为登录 shell（+ fisher）
+# option: LOGIN_SHELL | choice:keep,fish | keep | Shell đăng nhập
+# label[en]: LOGIN_SHELL | Login shell
+# label[zh]: LOGIN_SHELL | 登录 shell
+# hint: LOGIN_SHELL | "fish" = đổi shell đăng nhập của tài khoản sang fish (chsh, --restore hoàn tác). "keep" = giữ shell hiện tại; kitty vẫn mở fish theo cấu hình của nó.
+# hint[en]: LOGIN_SHELL | "fish" = change the account's login shell to fish (chsh, undone by --restore). "keep" = keep the current shell; kitty still opens fish through its own config.
+# hint[zh]: LOGIN_SHELL | "fish" = 将账户的登录 shell 改为 fish（chsh，可用 --restore 撤销）。"keep" = 保留当前 shell；kitty 仍按其配置打开 fish。
 # default: on
 # group: Hệ thống
 main() {
@@ -26,7 +32,7 @@ main() {
     run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: $DOT/scripts/gtk-bookmarks.sh"
     local fish
     fish="$(command -v fish || true)"
-    if [ -n "$fish" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then
+    if [ "${LOGIN_SHELL:-keep}" = fish ] && [ -n "$fish" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then
         info "fish làm shell mặc định"
         login_shell "$fish" || warn "Không đổi được shell — chạy: chsh -s $fish"
     fi

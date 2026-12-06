@@ -61,3 +61,7 @@
 - [x] `4.16` `MEDIUM` Fixes from the 2026-12-05 survey: SDDM helper runs from the root-owned copy, Node 22 test command, tests when run as root (2026-12-06) → `docs/4.16-survey-fixes.md`
 - [x] `5.8` Optional KDE Connect module: ports 1714–1764 private network only, daemon at login (2026-12-06) → `docs/5.8-kdeconnect.md`
 - [x] `4.17` Language rule + three synchronized documentation versions — shared work, log in the shell repo (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
+- [x] `4.18` Pre-install system check: reports everything missing (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), never half-installs (2026-12-06) → `docs/4.18-preflight-system.md`
+- [x] `4.19` Removing terminals/zsh/yay and changing the login shell become options, default: leave as is (2026-12-06) → `docs/4.19-optional-removals.md`
+- [x] `4.20` Review the PKGBUILD before building AUR packages (`--aur-review`, `AUR_REVIEW=yes`, including the shell's AUR packages) (2026-12-06) → `docs/4.20-aur-review.md`
+- [x] `4.21` Pin Quickshell 0.3.2 (`QS_PIN`, `IgnorePkg`) (2026-12-06) → `docs/4.21-quickshell-pin.md`

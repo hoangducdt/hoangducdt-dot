@@ -189,10 +189,26 @@ test("review: scripts run by modules keep the installer's picks over config.env 
 
 test("review: base switches the login shell to fish before removing zsh; never force-removes (-Rdd) what others need", () => {
     const fakes = { pacman: 'case "$1" in -Qq) printf "zsh\\nyay\\n";; *) exit 1;; esac', getent: 'echo "u:x:1000:1000::/home/u:/usr/bin/zsh"' };
-    const out = runMod("base", {}, fakes);
+    const out = runMod("base", { REMOVE_ZSH: "remove" }, fakes);
     const ch = out.indexOf("chsh -s /usr/bin/fish u"), rm = out.search(/pacman -Rns --noconfirm .*zsh/);
     assert.ok(ch >= 0 && rm > ch, out.slice(-800));
     assert.doesNotMatch(out, /-Rdd --noconfirm .*zsh/);
+    assert.doesNotMatch(out, /-Rns --noconfirm .*yay/, "only the group picked");
+});
+
+test("base: nothing is removed and the login shell is kept unless picked (terminals, zsh, yay: keep by default)", () => {
+    const fakes = { pacman: 'case "$1" in -Qq) printf "zsh\\nyay\\nkonsole\\n";; *) exit 1;; esac', getent: 'echo "u:x:1000:1000::/home/u:/usr/bin/zsh"' };
+    let out = runMod("base", {}, fakes);
+    assert.doesNotMatch(out, /pacman -Rns|chsh/, out.slice(-800));
+    out = runMod("base", { REMOVE_TERMINALS: "remove" }, fakes);
+    assert.match(out, /pacman -Rns --noconfirm konsole$/m);
+    assert.doesNotMatch(out, /chsh|-Rns --noconfirm .*(zsh|yay)/);
+    out = runMod("style", {}, { getent: 'echo "u:x:1000:1000::/home/u:/usr/bin/zsh"', fish: "exit 0" });
+    assert.doesNotMatch(out, /chsh/, "style keeps the login shell by default");
+    out = runMod("style", { LOGIN_SHELL: "fish" }, { getent: 'echo "u:x:1000:1000::/home/u:/usr/bin/zsh"', fish: "exit 0" });
+    assert.match(out, /chsh -s \S*fish u/);
+    const opts = spawnSync("bash", [path.join(root, "engine/run.sh"), "--options"], { encoding: "utf8" }).stdout;
+    for (const k of ["REMOVE_TERMINALS", "REMOVE_ZSH", "REMOVE_YAY", "LOGIN_SHELL"]) assert.match(opts, new RegExp(`\\t${k}\\tchoice:keep,[a-z]+\\tkeep\\t`), k);
 });
 
 test("review: link_home leaves a folded layout alone (a HOME folder that is already a link into home/)", () => {
@@ -270,6 +286,78 @@ test("review: one AUR package that fails doesn't fail the module; a repo package
         assert.match(fs.readFileSync(log, "utf8"), /makepkg aurinst\n[\s\S]*pacman -U --noconfirm -- \S*aurinst\.pkg/);
         r = aurGo(d, bin, "'bad;name'");
         assert.match(r.stderr, /tên gói lạ/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("AUR_REVIEW=yes: an AUR package is built only with its files approved (hash); unapproved or changed → skipped and named, never built (4.20)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aur-"));
+    try {
+        const { bin, log } = aurBed(d);
+        const appr = path.join(d, "approved.tsv");
+        const go = (extra = "") => spawnSync("bash", ["-c", 'export TICKET_SID=$(ps -o sid= -p $$ | tr -d " "); . "$DOT/lib/common.sh"; ' + extra + "pkg_install aurpkg"],
+            { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), XDG_STATE_HOME: path.join(d, "state"), DOT_DRY: "0", AUR_REVIEW: "yes", AUR_APPROVED: appr } });
+        let r = go();
+        assert.equal(r.status, 0, "an unapproved package only warns (the module goes on)");
+        assert.match(r.stderr, /chưa được duyệt.*aurpkg/);
+        assert.match(r.stderr, /install\.sh --aur-review/);
+        assert.doesNotMatch(r.stderr, /paru -S aurpkg/, "not told to paru -S it");
+        let calls = fs.readFileSync(log, "utf8");
+        assert.doesNotMatch(calls, /makepkg|pacman -U|--asdeps/, "nothing of it runs, no dependency installed");
+        // approved: the hash of the files exactly as paru -G fetches them
+        const f = path.join(d, "f"); fs.mkdirSync(f);
+        const h = spawnSync("bash", ["-c", `cd "${f}" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "${f}/aurpkg"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d } }).stdout.trim();
+        assert.match(h, /^[0-9a-f]{64}$/);
+        fs.writeFileSync(appr, `other\t${h}\naurpkg\t${h}\n`); fs.writeFileSync(log, "");
+        r = go();
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(fs.readFileSync(log, "utf8"), /makepkg aurpkg[\s\S]*pacman -U --noconfirm -- \S*aurpkg\.pkg/);
+        // approved for other files (the PKGBUILD changed since): refused again
+        fs.writeFileSync(appr, `aurpkg\t${"0".repeat(64)}\n`); fs.writeFileSync(log, "");
+        r = go();
+        assert.match(r.stderr, /chưa được duyệt/);
+        assert.doesNotMatch(fs.readFileSync(log, "utf8"), /makepkg/);
+        // picked once (options.env) and run again with the defaults (an update): still on
+        fs.mkdirSync(path.join(d, "state/hoangducdt-dot"), { recursive: true });
+        fs.writeFileSync(path.join(d, "state/hoangducdt-dot/options.env"), "AUR_REVIEW=yes\n");
+        r = go("AUR_REVIEW=no; ");
+        assert.match(r.stderr, /chưa được duyệt/);
+        // off: built as before
+        fs.rmSync(path.join(d, "state/hoangducdt-dot/options.env")); fs.writeFileSync(log, "");
+        go("AUR_REVIEW=no; ");
+        assert.match(fs.readFileSync(log, "utf8"), /makepkg aurpkg/);
+        assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /--aur-review\) [\s\S]*scripts\/aur-review\.sh/);
+        // the shell's installer builds its AUR packages this way too (not paru -S beside the ticket)
+        assert.match(fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8"), /SELL_AUR_CMD="bash \$DOT\/scripts\/aur-build\.sh" bash "\$dir\/scripts\/install\.sh"/);
+        fs.writeFileSync(appr, ""); fs.writeFileSync(log, "");
+        r = spawnSync("bash", [path.join(root, "scripts/aur-build.sh"), "aurpkg"], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), XDG_STATE_HOME: path.join(d, "state"), DOT_DRY: "0", AUR_REVIEW: "yes", AUR_APPROVED: appr } });
+        assert.notEqual(r.status, 0, "aur-build.sh: refused unapproved");
+        assert.doesNotMatch(fs.readFileSync(log, "utf8"), /makepkg/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("aur-review.sh: shows the PKGBUILD, notes the approved files' hash (the one the build checks); approved and unchanged → not asked again", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurrev-"));
+    try {
+        const { bin } = aurBed(d);
+        const appr = path.join(d, "state/approved.tsv"), ans = path.join(d, "answers");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), AUR_APPROVED: appr, AUR_REVIEW_TTY: ans, PAGER: "cat", SELL_DIR: path.join(d, "nosell") };
+        fs.writeFileSync(ans, "y\n");
+        let r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "aurpkg"], { encoding: "utf8", env });
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /==> PKGBUILD|\.SRCINFO/, "its files are listed / shown");
+        const line = fs.readFileSync(appr, "utf8").trim().split("\t");
+        assert.equal(line[0], "aurpkg");
+        const f = path.join(d, "f"); fs.mkdirSync(f);
+        const h = spawnSync("bash", ["-c", `cd "${f}" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "${f}/aurpkg"`], { encoding: "utf8", env }).stdout.trim();
+        assert.equal(line[1], h, "the same hash aur_build checks");
+        assert.ok(fs.existsSync(path.join(d, "state/aur-reviewed/aurpkg/.SRCINFO")), "the approved files kept for the next diff");
+        fs.writeFileSync(ans, "");
+        r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "aurpkg"], { encoding: "utf8", env });
+        assert.match(r.stdout, /đã duyệt, không đổi/);
+        fs.writeFileSync(ans, "n\n");
+        r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "other"], { encoding: "utf8", env });
+        assert.doesNotMatch(fs.readFileSync(appr, "utf8"), /^other/m, "refused: not noted");
+        assert.equal(fs.readdirSync(path.join(d, "cache")).length, 0, "the fetched folders removed");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -531,6 +619,27 @@ test("sell: pinned to SELL_REF; a half-done clone is moved aside and cloned agai
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("sell QS_PIN=yes: quickshell added to pacman.conf's IgnorePkg (existing line kept, else after [options]); off by default", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pin-"));
+    try {
+        const conf = path.join(d, "pacman.conf");
+        const add = () => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; . "$DOT/modules/20-sell.sh"; ignorepkg_add "${conf}"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d } }).stdout;
+        fs.writeFileSync(conf, "[options]\n#IgnorePkg   =\nArchitecture = auto\n\n[core]\nInclude = x\n");
+        assert.equal(add(), "[options]\nIgnorePkg = quickshell\n#IgnorePkg   =\nArchitecture = auto\n\n[core]\nInclude = x\n");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux  \n#IgnorePkg = x\n");
+        assert.equal(add(), "[options]\nIgnorePkg = linux quickshell\n#IgnorePkg = x\n");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux quickshell\n");
+        assert.equal(add(), "", "already there: nothing");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = quickshell-git\n");
+        assert.match(add(), /quickshell-git quickshell/, "a longer name is not it");
+        fs.writeFileSync(conf, "[options]\n");
+        let out = runMod("sell", {}, {}, { PACMAN_CONF: conf });
+        assert.doesNotMatch(out, /IgnorePkg|ghi \S*pacman\.conf/, "off by default");
+        out = runMod("sell", { QS_PIN: "yes" }, {}, { PACMAN_CONF: conf });
+        assert.match(out, /Ghim Quickshell[\s\S]*sao lưu \S*pacman\.conf[\s\S]*ghi \S*pacman\.conf/, "saved first (--restore puts it back)");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("downloaded code never runs on the TTY's sudo ticket: fisher pinned + checked, Claude's installer detached (audit R2#1)", () => {
     const style = fs.readFileSync(path.join(root, "modules/35-style.sh"), "utf8");
     assert.doesNotMatch(style, /fisher\/main\//);
@@ -562,6 +671,23 @@ test("restore: undoes a run from its manifest — moved files back, repo links r
         assert.equal(fs.readFileSync(k, "utf8"), "mine", r3.stdout + r3.stderr);
         assert.ok(!fs.lstatSync(k).isSymbolicLink());
     } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("restore: a program autostart_add put in niri's autostart file is taken out again; one there before the run stays (5.8)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-auto-"));
+    try {
+        const home = path.join(d, "home"), B = path.join(home, ".dotfiles-backup", "20260101-000000"), f = path.join(home, ".config/niri/cfg/autostart.local.kdl");
+        fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'spawn-at-startup "mine" // old\n');
+        const add = id => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; BACKUP="${B}"; autostart_add ${id} "exec x"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: home, DOT_DRY: "0" } });
+        add("kdeconnect"); add("kdeconnect"); add("old");
+        const man = fs.readFileSync(path.join(B, "manifest.tsv"), "utf8");
+        assert.equal(man, "autostart\tkdeconnect\n", "noted once; one there from before not noted");
+        assert.match(fs.readFileSync(f, "utf8"), / \/\/ kdeconnect$/m);
+        const r = spawnSync("bash", [path.join(root, "install.sh"), "--restore", "20260101-000000"], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_LANG: "vi" } });
+        const after = fs.readFileSync(f, "utf8");
+        assert.doesNotMatch(after, /kdeconnect/, r.stdout + r.stderr);
+        assert.match(after, / \/\/ old$/m, "the line that was there before the run stays");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
 test("system files are saved before their first change and listed in the manifest", () => {
@@ -782,14 +908,15 @@ test("gpu: the VRAM profile leaves out what the driver's own profiles already co
 });
 
 test("base: a ~/.zshrc that only sources cachyos-zsh-config (removed with zsh) is moved aside; one with more stays", () => {
-    const run = (text) => {
+    const run = (text, sets = { REMOVE_ZSH: "remove" }) => {
         const h = fs.mkdtempSync(path.join(os.tmpdir(), "hd-zsh-"));
         fs.writeFileSync(path.join(h, ".zshrc"), text);
-        const out = runMod("base", {}, {}, { HOME: h });
+        const out = runMod("base", sets, {}, { HOME: h });
         fs.rmSync(h, { recursive: true, force: true });
         return out;
     };
     assert.match(run("source /usr/share/cachyos-zsh-config/cachyos-config.zsh\n"), /\[dry-run\] mv \S*\.zshrc/);
+    assert.doesNotMatch(run("source /usr/share/cachyos-zsh-config/cachyos-config.zsh\n", {}), /mv \S*\.zshrc/, "zsh kept (default): its .zshrc too");
     assert.doesNotMatch(run("# mine\nsource /usr/share/cachyos-zsh-config/cachyos-config.zsh\nalias ll='ls -l'\n"), /mv \S*\.zshrc/);
 });
 

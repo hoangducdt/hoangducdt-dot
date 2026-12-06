@@ -61,3 +61,7 @@
 - [x] `4.16` `MEDIUM` Sửa lỗi từ đợt khảo sát 2026-12-05: helper SDDM chạy từ bản của root, lệnh test Node 22, test khi chạy root (2026-12-06) → `docs/4.16-survey-fixes.md`
 - [x] `5.8` Module KDE Connect tùy chọn: cổng 1714–1764 chỉ mạng riêng, daemon khi đăng nhập (2026-12-06) → `docs/5.8-kdeconnect.md`
 - [x] `4.17` Rule ngôn ngữ + tài liệu ba bản đồng bộ — việc chung, nhật ký ở repo shell (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
+- [x] `4.18` Kiểm tra máy trước khi cài: báo đủ thứ thiếu (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), không cài dở (2026-12-06) → `docs/4.18-preflight-system.md`
+- [x] `4.19` Gỡ terminal/zsh/yay và đổi shell đăng nhập thành tuỳ chọn, mặc định giữ nguyên (2026-12-06) → `docs/4.19-optional-removals.md`
+- [x] `4.20` Duyệt PKGBUILD trước khi build gói AUR (`--aur-review`, `AUR_REVIEW=yes`, cả gói AUR của shell) (2026-12-06) → `docs/4.20-aur-review.md`
+- [x] `4.21` Ghim Quickshell 0.3.2 (`QS_PIN`, `IgnorePkg`) (2026-12-06) → `docs/4.21-quickshell-pin.md`

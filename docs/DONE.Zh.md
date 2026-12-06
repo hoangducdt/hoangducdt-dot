@@ -61,3 +61,7 @@
 - [x] `4.16` `MEDIUM` 修复 2026-12-05 调查中发现的问题：SDDM helper 从 root 所有的副本运行、Node 22 测试命令、以 root 运行时的测试（2026-12-06）→ `docs/4.16-survey-fixes.md`
 - [x] `5.8` 可选的 KDE Connect 模块：端口 1714–1764 仅限私有网络，登录时启动守护进程（2026-12-06）→ `docs/5.8-kdeconnect.md`
 - [x] `4.17` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.23-three-languages.md`
+- [x] `4.18` 安装前检查系统：报告所有缺失项（CachyOS、内核、limine、btrfs、snapper、niri ≥ 26.04），不半途安装（2026-12-06）→ `docs/4.18-preflight-system.md`
+- [x] `4.19` 移除终端/zsh/yay 与更改登录 shell 变为可选项，默认保持不变（2026-12-06）→ `docs/4.19-optional-removals.md`
+- [x] `4.20` 构建 AUR 软件包前审阅 PKGBUILD（`--aur-review`、`AUR_REVIEW=yes`，包括 shell 的 AUR 软件包）（2026-12-06）→ `docs/4.20-aur-review.md`
+- [x] `4.21` 固定 Quickshell 0.3.2（`QS_PIN`、`IgnorePkg`）（2026-12-06）→ `docs/4.21-quickshell-pin.md`

@@ -65,7 +65,7 @@ pkg_install() {
     done
     repo_install "${repo[@]}" || rc=1
     [ ${#aur[@]} -gt 0 ] || return $rc
-    local bad=()
+    local bad=(); AUR_UNREVIEWED=()
     for p in "${aur[@]}"; do aur_build "$p" || bad+=("$p"); done
     # the network dropped during them: once it answers again, those once more
     if [ ${#bad[@]} -gt 0 ] && { net_wait; [ $? = 0 ]; }; then
@@ -73,6 +73,10 @@ pkg_install() {
         for p in "${aur[@]}"; do aur_build "$p" || bad+=("$p"); done
     fi
     # an AUR package that doesn't build is only reported (install it later); a repo one is an error
+    if [ ${#AUR_UNREVIEWED[@]} -gt 0 ]; then
+        soft_fail "$(t "Gói AUR chưa được duyệt — chưa build: %1. Duyệt: install.sh --aur-review, rồi chạy lại phần này (install.sh --repair <phần>)" "$(printf '%s\n' "${AUR_UNREVIEWED[@]}" | sort -u | paste -sd' ')")"
+        [ ${#bad[@]} -eq 0 ] || mapfile -t bad < <(printf '%s\n' "${bad[@]}" | grep -vxF -f <(printf '%s\n' "${AUR_UNREVIEWED[@]}"))
+    fi
     [ ${#bad[@]} -gt 0 ] && soft_fail "Gói AUR chưa cài được — cài lại sau: paru -S ${bad[*]}"
     return $rc
 }
@@ -114,11 +118,35 @@ aur_build() {
     [ $rc = 0 ] || warn "AUR: không build/cài được $name"
     return $rc
 }
+# PKGBUILD review (AUR_REVIEW=yes — 4.20): an AUR package is built only when its files, exactly as
+# fetched (PKGBUILD, .install, patches…), were read and approved first — scripts/aur-review.sh
+# (install.sh --aur-review), on a TTY: the graphical installer has none to ask on. The approval is
+# the files' hash, so a PKGBUILD changed since then is refused until it is read again.
+#   $AUR_APPROVED: "name<TAB>sha256" lines
+AUR_APPROVED="${AUR_APPROVED:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/aur-approved.tsv}"
+aur_hash() { (cd "$1" && find . -path ./.git -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) | sha256sum | cut -d' ' -f1; }
+aur_approved() { grep -qxF "$1"$'\t'"$2" "$AUR_APPROVED" 2>/dev/null; }
+# on when picked in this run, or picked in an earlier one and not picked "no" since (options.env): an
+# update or a repair, which run with the options' defaults, keeps it
+aur_review_on() {
+    [ "${AUR_REVIEW:-no}" = yes ] || grep -qx 'AUR_REVIEW=yes' "${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env" 2>/dev/null
+}
+# A fetched PKGBUILD folder's dependencies, "make|<dep>" / "check|<dep>" / "|<dep>", read from
+# .SRCINFO (text — the PKGBUILD never runs): only the pkgbase part and package $2's own (a split
+# PKGBUILD's other packages — an openrc script needing the name this one provides, fcitx5-lotus-bin —
+# are not built here)
+aur_deps() {
+    awk -v n="$2" '/^pkgbase = /{on=1} /^pkgname = /{on=($3==n)} on' "$1/.SRCINFO" \
+        | sed -nE "s/^\s*(make|check)?depends(_$(uname -m))? = (.*)$/\1|\3/p" | sort -u
+}
 _aur_build_in() {
-    local w="$1" name="$2" asdeps="$3" depth="$4" d kind dep n arch rdeps=() mk=() f pkg=""
+    local w="$1" name="$2" asdeps="$3" depth="$4" d kind dep n rdeps=() mk=() f pkg=""
     d="$(find "$w" -mindepth 2 -maxdepth 2 -name .SRCINFO -printf '%h\n' | head -n1)"
     [ -n "$d" ] || return 1
-    arch="$(uname -m)"
+    if aur_review_on && ! aur_approved "$name" "$(aur_hash "$d")"; then
+        warn "AUR: $name — PKGBUILD chưa được duyệt (hoặc đã đổi từ lần duyệt): install.sh --aur-review $name"
+        AUR_UNREVIEWED+=("$name"); return 1
+    fi
     while IFS='|' read -r kind dep; do
         # a name, maybe with a version (foo>=1.2, libfoo.so=1-64) — anything else is not handed on
         [[ "$dep" =~ ^[a-zA-Z0-9@_+][a-zA-Z0-9@._+-]*([<>]?=?[a-zA-Z0-9@._+:-]+)?$ ]] || { warn "AUR: $name — phụ thuộc lạ: $dep"; return 1; }
@@ -128,10 +156,7 @@ _aur_build_in() {
         else
             AUR_DEPTH=$((depth + 1)) aur_build "${dep%%[<>=]*}" --asdeps || return 1
         fi
-    # (only the pkgbase part and this package's own: a split PKGBUILD's other packages — an openrc
-    # script needing the name this one provides, fcitx5-lotus-bin — are not built here)
-    done < <(awk -v n="$name" '/^pkgbase = /{on=1} /^pkgname = /{on=($3==n)} on' "$d/.SRCINFO" \
-        | sed -nE "s/^\s*(make|check)?depends(_$arch)? = (.*)$/\1|\3/p" | sort -u)
+    done < <(aur_deps "$d" "$name")
     if [ ${#rdeps[@]} -gt 0 ]; then as_root pacman -S --needed --noconfirm --asdeps -- "${rdeps[@]}" || return 1; fi
     ( cd "$d" && untrusted makepkg --noconfirm --cleanbuild --force ) || { _aur_rm_make "${mk[@]}"; return 1; }
     # the package of this name among those built (a split PKGBUILD builds several; never a -debug one)
@@ -237,6 +262,7 @@ root_dir_note() {
 #   ufwstate<TAB>inactive                 the firewall switched on
 #   nm<TAB>uuid                           a NetworkManager profile made
 #   rootdir<TAB>path<TAB>saved|new        a system folder (root_dir_note)
+#   autostart<TAB>id                      a line added to niri's autostart.local.kdl (autostart_add)
 noted() { grep -qsxF "$(IFS=$'\t'; echo "$*")" "$BACKUP/manifest.tsv"; }
 svc_note() {
     dry && return 0
@@ -313,6 +339,8 @@ autostart_add() {
     line="spawn-sh-at-startup \"for i in \$(seq 60); do busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1 && break; sleep 1; done; $cmd\" // $id"
     if dry; then echo "[dry-run] autostart.local.kdl += $id: $line"; return 0; fi
     mkdir -p "$(dirname "$f")"
+    # noted only when this run adds it (one there from before is not the run's: --restore keeps it)
+    grep -q " // $id\$" "$f" 2>/dev/null || noted autostart "$id" || manifest autostart "$id"
     { grep -v " // $id\$" "$f" 2>/dev/null; printf '%s\n' "$line"; } > "$f.new" && mv "$f.new" "$f"
 }
 

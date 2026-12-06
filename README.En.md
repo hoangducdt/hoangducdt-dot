@@ -27,7 +27,11 @@ GPUs by itself. Once it is done, reboot into a complete system.
 - A normal account with `sudo` rights (do not run it as root — the installer calls sudo itself) and a
   network connection.
 - The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (not
-  `quickshell-git`), **paru** for AUR packages (from the CachyOS repo; yay is removed).
+  `quickshell-git`), **paru** for AUR packages (from the CachyOS repo; yay is left alone unless you choose to remove it).
+- Before installing anything, the installer checks the machine and lists **everything** missing at once: it stops when the
+  system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free; it only warns about a missing
+  kernel `linux-cachyos`, limine, btrfs, snapper, less than 4 GB of RAM, running on battery, or a BIOS boot. To install
+  on another system anyway (at your own risk): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 
 ## Before installing: take a snapshot
 
@@ -79,6 +83,7 @@ If the graphical interface cannot open, the installer switches to the **text int
 | `install.sh --resume` | continues the parts of the last install that did not finish (failed or cut off), with the saved picks |
 | `install.sh --repair <id>` | runs one or a few parts again (e.g. `login,home`, ids from `install.sh --list`) with the saved picks |
 | `install.sh --config <file>` | installs without a question: the file has a `MODULES=base,…` line (ids from `install.sh --list`) and `NAME=value` lines for the options, `#` starts a comment |
+| `install.sh --aur-review [<package>…]` | read and review the PKGBUILDs of the AUR packages that will be built (see [AUR packages](#aur-packages-built-without-the-sudo-ticket-pkgbuilds-can-be-reviewed-beforehand)) |
 | `install.sh --report` | writes a report file to attach to a bug report (host, user, IPs, passwords masked) |
 | `install.sh --version` | the installer's version and the installed shell's (changes: `CHANGELOG.md`) |
 | `install.sh --doctor` | quick check of niri, the shell and Qt, plus the warnings in the shell's log |
@@ -88,16 +93,28 @@ If the graphical interface cannot open, the installer switches to the **text int
 Logs: `~/.local/state/hoangducdt-dot/logs/install-latest.log` (progress: `~/.local/state/hoangducdt-dot/logs/install-events-latest.log`, graphical interface:
 `~/.local/state/hoangducdt-dot/logs/installer-gui-latest.log`), readable by your account only.
 
+## Trying it in a virtual machine
+
+To preview without touching a real machine: a QEMU/KVM virtual machine (virt-manager, GNOME Boxes) or VirtualBox,
+**UEFI**, 4 cores, ≥ 8 GB RAM, ≥ 40 GB disk, with 3D acceleration on (virtio-gpu + OpenGL in virt-manager; VMware SVGA in
+VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual machine niri may not start — not verified).
+
+1. Download the CachyOS ISO, install it as **No Desktop**, btrfs file system, limine bootloader (the defaults of the CachyOS installer).
+2. Take a snapshot of the virtual machine (the hypervisor's snapshot — going back is instant, to try again from the start).
+3. Follow [Installing on a new machine](#installing-on-a-new-machine). The installer detects the virtual machine and installs the guest tools (copy/paste,
+   resizing the screen with the window).
+4. Try the removal: `~/dotfiles/install.sh --uninstall --dry-run`, then without `--dry-run`.
+
 ## Parts
 
 | Part | Default | What it does |
 | --- | --- | --- |
-| Core system | always | enables multilib, `pacman -Syu`, core packages (`packages/core.txt`), paru; removes yay, zsh, other terminals (`packages/remove.txt`) |
+| Core system | always | enables multilib, `pacman -Syu`, core packages (`packages/core.txt`), paru; options (default: leave as is): remove other terminals, zsh, yay (`packages/remove.txt`), review the PKGBUILD before building AUR packages (`AUR_REVIEW`) |
 | GPU driver | on | detects NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
 | Language, time & keyboard | off | system language, time zone (network time), keyboard layout for niri / SDDM / the console; empty = keep |
-| Hoàng Đức Sell shell | always | clones the shell and runs its `scripts/install.sh` (every package group) |
+| Hoàng Đức Sell shell | always | clones the shell and runs its `scripts/install.sh` (every package group); option to pin Quickshell (`QS_PIN`) |
 | User config | always | puts `home/` into `$HOME` (old files → `~/.dotfiles-backup/`), the shell's niri fragments |
-| Look & fish | on | dark GTK, cursor, mono font; kitty as the only terminal; fish as the default shell (+ fisher) |
+| Look & fish | on | dark GTK, cursor, mono font; fish plugins (fisher); option (default: leave as is): fish as the login shell (`LOGIN_SHELL`) |
 | Login screen | on | SDDM with the shell's theme |
 | Lotus input method | on | fcitx5 + Lotus |
 | Apps / Games / Development | on / off / off | the whole group or pick each program |
@@ -123,7 +140,9 @@ anything is installed.
 | Part | Change | `--restore` |
 | --- | --- | --- |
 | Core system | adds `[multilib]` to `/etc/pacman.conf` (when missing) | puts the old file back |
-| Core system | removes yay, zsh, alacritty, konsole, foot, wezterm, gnome-terminal, xterm…; login shell switched to fish | packages not reinstalled; login shell back only if the old shell still exists |
+| Core system | only when you choose it: removes alacritty, konsole, foot, wezterm, gnome-terminal, xterm (`REMOVE_TERMINALS`), zsh (`REMOVE_ZSH`: if the login shell is zsh it is switched to fish first), yay (`REMOVE_YAY`) | packages not reinstalled; login shell back only if the old shell still exists |
+| Look & fish | only when you choose `LOGIN_SHELL=fish`: the login shell is switched to fish | back to the old shell |
+| Hoàng Đức Sell shell | only when you choose `QS_PIN=yes`: adds `quickshell` to `IgnorePkg` in `/etc/pacman.conf` | puts the old file back |
 | User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
 | Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, helper, services) |
 | Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
@@ -132,14 +151,13 @@ anything is installed.
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
 | System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled) | services and firewall back as before (added rules removed) |
 
-### AUR packages: built without the sudo ticket, PKGBUILDs not shown
+### AUR packages: built without the sudo ticket, PKGBUILDs can be reviewed beforehand
 
-To run unattended, the installer **does not show you the PKGBUILDs of AUR packages before they are
-built**. AUR packages are contributed by users and not vetted by Arch/CachyOS; a maliciously changed
-PKGBUILD can run any code with your rights while it builds. The installer keeps that build away from
-its sudo ticket: `paru -G` only fetches the PKGBUILD, dependencies come from the repos (read from
-`.SRCINFO`, the PKGBUILD is not run), `makepkg` runs detached from the TTY (it cannot use the ticket;
-no `--syncdeps`), then the installer itself runs `pacman -U` on the package built. The package you
+AUR packages are contributed by users and not vetted by Arch/CachyOS; a maliciously changed PKGBUILD can run any
+code with your rights while it builds. The installer keeps that build away from its sudo ticket: `paru -G` only fetches
+the PKGBUILD, dependencies come from the repos (read from `.SRCINFO`, the PKGBUILD is not run), `makepkg` runs detached from
+the TTY (it cannot use the ticket; no `--syncdeps`), then the installer itself runs `pacman -U` on the package built. The shell's
+AUR packages (the input method group) are built this way too when the shell is installed through the installer. The package you
 install is still code you trust (its scriptlet runs as root when installed). With the current CachyOS
 repos, the packages that come from the AUR are:
 
@@ -152,9 +170,19 @@ repos, the packages that come from the AUR are:
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-To read the PKGBUILDs yourself: untick those packages in the installer, then install them later with
-`paru -S <package>` (paru shows the PKGBUILD before building). A package that fails to build is only
-reported; it does not fail the whole part.
+To read the PKGBUILDs yourself before they are built (by default the installer does not ask, so that it can run unattended):
+
+```sh
+~/dotfiles/install.sh --aur-review            # every AUR package the installer will build (including the AUR packages they need)
+~/dotfiles/install.sh --aur-review rider      # only a few packages
+```
+
+For each package it shows the file list, the PKGBUILD and the other text files (`.install`, patches…) in `$PAGER`; next time it shows only
+what changed since the last review. Answer `y` to approve: the hash of exactly those files is written to
+`~/.local/state/hoangducdt-dot/aur-approved.tsv`. Then install with the option **Review PKGBUILDs** (`AUR_REVIEW=yes`,
+Core system part): a package not reviewed, or whose PKGBUILD changed since the review, is not built — the installer reports the name,
+review it and run that part again with `install.sh --repair <part>`. Once chosen, `--update` and `--repair`
+keep it. A package that fails to build is only reported; it does not fail the whole part.
 
 ### Pinning the shell version (`SELL_REF`)
 
@@ -168,6 +196,14 @@ SELL_REF=<tag-or-commit> ~/dotfiles/install.sh
 
 When pinned, the shell clone is a detached checkout, so a plain `git pull` in it fails; update with
 `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>`.
+
+### Pinning Quickshell (`QS_PIN`)
+
+The shell is written for **Quickshell 0.3.2**. By default `quickshell` is upgraded like any package; when the machine runs a release other than 0.3,
+the shell reports it in **Settings → About → Left to do after the install** (plus a notification at startup) together with how to go back
+to 0.3.2. Choose `QS_PIN=yes` (Hoàng Đức Sell shell part) and the installer adds `quickshell` to `IgnorePkg` in
+`/etc/pacman.conf`: `pacman -Syu` no longer upgrades it; when Qt changes the machine rebuilds exactly the installed version by itself (service
+`hoangducdt-quickshell-rebuild`). To unpin: remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
 
 ## Keybindings
 
@@ -241,7 +277,8 @@ undoes the non-file changes: services go back to their previous state (sddm and 
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
 run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect) are deleted (ufw is switched off if it
-was off before), a `Wired` profile the run created is deleted and one it modified gets its old file back
+was off before), the autostart line the run added to `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…) is removed,
+a `Wired` profile the run created is deleted and one it modified gets its old file back
 (then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to
 the old one if it still exists (it usually doesn't: zsh was removed, so the current shell is kept). Then
 run `sudo systemctl daemon-reload` and reboot. It does **not** undo (do it by hand if needed):

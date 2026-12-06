@@ -21,7 +21,7 @@
 
 ## 1. Core architecture & system installation (Shell / Installer)
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `4.23` `MEDIUM` Fallback to a TTY when SDDM fails → `docs/4.23-sddm-tty-fallback.md`
 
 ## 2. Niri config & Wayland session (Dotfiles)
 
@@ -33,4 +33,6 @@
 
 ## 4. Optimization & pre-release verification
 
+- [ ] `4.22` `HIGH` Real check of the "community-ready" batch on a clean CachyOS virtual machine (pre-install check, removal options, PKGBUILD review, `QS_PIN`, `--uninstall`) → `docs/4.22-community-vm-check.md`
+- [ ] `5.9` `LOW` Community release: README screenshots/GIFs, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / round 5 + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*

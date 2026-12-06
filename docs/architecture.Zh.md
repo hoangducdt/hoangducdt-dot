@@ -19,6 +19,7 @@ mindmap
       cage + installer/ 或 lib/tui.sh
       --update – lib/update.sh：预览、试运行 shell、自动回滚 · --rollback · --restore · --doctor – lib/doctor.sh，只读
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
+      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,7 +31,7 @@ mindmap
       行 @log @module @progress @status @done
     lib/
       common.sh run · backup · link_home · manifest
-      preflight.sh – 网络、机器 · untrusted · soft_fail
+      preflight.sh – 网络、机器、目标系统 CachyOS、niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · 机器
       config.sh · i18n.sh · tui.sh
@@ -49,7 +50,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     其他
       home.copy 复制 · home.local 每台机器独有
-      scripts/restore.sh · quickshell-qt-check – pacman hook → 服务自动重新构建 + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – 虚拟鼠标 + 键盘
+      scripts/restore.sh · aur-build.sh – shell 的 AUR 软件包 · quickshell-qt-check – pacman hook → 服务自动重新构建 + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – 虚拟鼠标 + 键盘
 ```
 
 ## 图 2 — 安装流程
@@ -57,7 +58,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["用户在 TTY 上运行 install.sh"] --> B["sudo -v，保持 sudo 会话"]
-    B --> PF["lib/preflight.sh：有网络？机器已有桌面？"]
+    B --> PF["lib/preflight.sh：有网络？机器、目标系统（CachyOS、niri ≥ 26.04）？机器已有桌面？"]
+    PF -->|"有 ✗ 行"| STOP["停止，尚未安装任何东西"]
     PF --> C["pacman -Syu + 最小组件：cage、quickshell、字体"]
     C --> D{"界面在 15 秒内启动？"}
     D -->|是| E["cage 中的 installer/：选择模块 + 选项"]
@@ -71,6 +73,7 @@ flowchart TD
     G --> H["modules/NN-*.sh 按数字顺序"]
     H --> COM["lib/common.sh：as_root、pkg_install、backup、link_home"]
     PK["packages/*.txt"] --> COM
+    REV["install.sh --aur-review：aur-approved.tsv"] -->|"AUR_REVIEW=yes：只构建已审阅的软件包"| COM
     COM -->|"--dry-run：只打印"| LOG
     COM --> SYS["系统：pacman/paru 软件包、systemd 服务、SDDM、fstab、DNS"]
     COM --> HOME["~ ：来自 home/ 的符号链接（home.copy：复制），旧版本已备份"]

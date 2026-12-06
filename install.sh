@@ -10,6 +10,7 @@
 #   install.sh --update   kéo bản mới của repo và shell, liên kết lại home/, kiểm tra config niri,
 #                         chạy thử shell; shell bản mới không lên thì tự quay lại (lib/update.sh)
 #   install.sh --rollback quay lại bản trước lần --update gần nhất
+#   install.sh --aur-review [gói…]  đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với AUR_REVIEW=yes)
 #   install.sh --report   tệp báo cáo để gửi khi báo lỗi (che tên máy, người dùng, IP, mật khẩu)
 #   install.sh --config F cài không hỏi theo tệp F: MODULES=a,b,c + dòng TÊN=giá trị (tuỳ chọn)
 #   install.sh --resume   chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị ngắt)
@@ -42,7 +43,7 @@ for a in "${args[@]}"; do case "$a" in --dry-run|-n) DRY=--dry-run ;; esac; done
 # one installer at a time: a second one (another TTY, the shell's Update button) would run the same
 # modules on the same files at once (5.5 A12). The lock is held by flock itself (-o: never by what
 # the install starts — a daemon spawned meanwhile must not keep it after the install ends).
-__lock=1; for a in "${args[@]}"; do case "$a" in -h|--help|--list|--doctor|--report|--version|-V) __lock=0 ;; esac; done
+__lock=1; for a in "${args[@]}"; do case "$a" in -h|--help|--list|--doctor|--report|--aur-review|--version|-V) __lock=0 ;; esac; done
 if [ -z "$DRY" ] && [ $__lock = 1 ] && [ -z "${DOT_LOCKED:-}" ] && command -v flock >/dev/null; then
     # (never /tmp: another user's file there would block every run — audit 4 R2#13)
     __ld="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot}"; mkdir -p "$__ld"
@@ -64,6 +65,7 @@ usage() {
         "--config F"  "$(t "cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị)")"
         "--repair ID" "$(t "chạy lại một phần (vd login, home) với lựa chọn đã lưu")"
         "--uninstall" "$(t "gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)")"
+        "--aur-review" "$(t "đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với tuỳ chọn AUR_REVIEW=yes)")"
         "--report"    "$(t "tạo tệp báo cáo để gửi khi báo lỗi (đã che thông tin riêng)")"
         "--version"   "$(t "phiên bản của bộ cài và của shell đã cài")"
         "--doctor"    "$(t "kiểm tra nhanh (niri, shell, Qt) và gom cảnh báo trong log shell")"
@@ -108,6 +110,12 @@ for ai in "${!args[@]}"; do
         # read-only: no sudo
         --doctor) # shellcheck source=lib/doctor.sh
                   . "$DOT/lib/doctor.sh"; doctor_main; exit $? ;;
+        # read and approve the PKGBUILDs of the AUR packages the install builds (4.20): on this TTY,
+        # no sudo — only the package names after it go on
+        --aur-review) rest=(); for ((k = ai + 1; k < ${#args[@]}; k++)); do
+                          case "${args[$k]}" in --lang) k=$((k + 1)) ;; --lang=*|--dry-run|-n) ;; *) rest+=("${args[$k]}") ;; esac
+                      done
+                      exec bash "$DOT/scripts/aur-review.sh" "${rest[@]}" ;;
         # a text file to attach to a bug report, private details masked (read-only)
         --report) # shellcheck source=lib/report.sh
                   . "$DOT/lib/report.sh"; f="$(report_main)"; say "Báo cáo: %1 (đã che tên máy, người dùng, IP, mật khẩu — xem lại trước khi gửi)" "$f"; exit 0 ;;
@@ -146,17 +154,21 @@ trap stop_sudo EXIT
 if [ -z "$DRY" ]; then
     net_ok || { say "Chưa có mạng (không tới được máy chủ gói). Wi-Fi: chạy nmtui (hoặc iwctl), rồi chạy lại install.sh." >&2; exit 1; }
     # the machine: too little room stops here; low memory, battery, BIOS are said (5.5 A6)
+    # the system it is written for (CachyOS No Desktop, niri >= 26.04…): what is missing, said now
+    # rather than an install left half-done; DOT_PREFLIGHT=warn goes on anyway (stops said as warnings)
+    stops=0
     while IFS=$'\t' read -r kind msg arg; do
         [ -n "$kind" ] || continue
-        if [ "$kind" = stop ]; then say "$msg" "$arg" >&2; exit 1; fi
+        if [ "$kind" = stop ] && [ "${DOT_PREFLIGHT:-}" != warn ]; then say "✗ $(t "$msg" "$arg")" >&2; stops=1; continue; fi
         say "⚠ $(t "$msg" "$arg")" >&2
-    done < <(machine_check)
+    done < <(machine_check; system_check)
+    [ $stops = 0 ] || { say "Máy chưa đủ điều kiện (các dòng ✗ ở trên) — chưa cài gì." >&2; exit 1; }
     qsdev="$(qs_git)"
     [ -z "$qsdev" ] || { say "Máy đang có %1; shell cần Quickshell bản phát hành (gói quickshell). Gỡ trước: sudo pacman -Rdd %1 — rồi chạy lại install.sh." "$qsdev" >&2; exit 1; }
     have="$(existing_desktop)"
     if [ -n "$have" ]; then
         say "Máy này đã có giao diện khác: %1" "$have"
-        say "Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM và gỡ các terminal khác (konsole, gnome-terminal…). Bộ cài dành cho CachyOS bản No Desktop."
+        say "Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop."
         if [ -r /dev/tty ]; then
             t "Vẫn cài? [y/N] "; read -r ans </dev/tty || ans=""
             [[ "$ans" =~ ^[yYcC] ]] || { say "Đã huỷ."; exit 0; }

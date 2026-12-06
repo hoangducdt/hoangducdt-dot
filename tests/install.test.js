@@ -125,6 +125,32 @@ test("tui: the drive list marks Windows (NTFS) partitions", () => {
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test("preflight system_check: not CachyOS / niri too old stop; no linux-cachyos, limine, btrfs, snapper are warned", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sc-"));
+    try {
+        const bin = path.join(d, "bin"), osr = path.join(d, "os-release"); fs.mkdirSync(bin);
+        const w = (n, b) => fs.writeFileSync(path.join(bin, n), "#!/bin/sh\n" + b + "\n", { mode: 0o755 });
+        const set = ({ id = "cachyos", pkgs = "linux-cachyos limine snapper", fs: fst = "btrfs", niri = "26.04-1" }) => {
+            fs.writeFileSync(osr, `NAME="X"\nID=${id}\n`);
+            w("pacman", `case "$1" in -Qq) printf '%s\\n' ${pkgs};; -Q) [ -n "${niri}" ] && echo "niri ${niri}" || exit 1;; -Si) exit 1;; esac`);
+            w("findmnt", `echo ${fst}`);
+            w("vercmp", `[ "$1" = "$2" ] && { echo 0; exit; }; [ "$(printf '%s\\n%s\\n' "$1" "$2" | sort -V | head -n1)" = "$1" ] && echo -1 || echo 1`);
+        };
+        const run = () => spawnSync("bash", ["-c", `. "${root}/lib/preflight.sh"; system_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_OS_RELEASE: osr } }).stdout.trim();
+        set({});
+        assert.equal(run(), "", "CachyOS No Desktop as expected: nothing");
+        set({ id: "arch", pkgs: "", fs: "ext4", niri: "25.08-1" });
+        const out = run().split("\n").map(l => l.split("\t"));
+        assert.deepEqual(out.map(l => l[0]), ["stop", "warn", "warn", "warn", "stop"], run());
+        assert.equal(out[0][2], "arch"); assert.equal(out[3][2], "ext4"); assert.equal(out[4][2], "25.08-1");
+        set({ pkgs: "linux-cachyos limine" });
+        assert.match(run(), /^warn\tChưa có snapper/);
+        const sh = fs.readFileSync(path.join(root, "install.sh"), "utf8");
+        assert.match(sh, /DOT_PREFLIGHT:-\}" != warn/, "DOT_PREFLIGHT=warn goes on anyway");
+        assert.match(sh, /\[ \$stops = 0 \] \|\| \{ say .*exit 1; \}/, "every stop said, then nothing installed");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("preflight machine_check: too little room stops; low memory, a laptop on battery, BIOS boot are warned (5.5 A6)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-mc-"));
     try {
@@ -143,6 +169,6 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
         const out = run().trim().split("\n").map(l => l.split("\t"));
         assert.deepEqual(out.map(l => l[0]), ["stop", "warn", "warn", "warn"]);
         assert.deepEqual(out.map(l => l[2] ?? ""), ["9", "2", "20", ""]);
-        assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /done < <\(machine_check\)/);
+        assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /done < <\(machine_check; system_check\)/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

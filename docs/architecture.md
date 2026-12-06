@@ -19,6 +19,7 @@ mindmap
       cage + installer/ hoặc lib/tui.sh
       --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
+      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,7 +31,7 @@ mindmap
       dòng @log @module @progress @status @done
     lib/
       common.sh run · backup · link_home · manifest
-      preflight.sh – mạng, máy · untrusted · soft_fail
+      preflight.sh – mạng, máy, hệ đích CachyOS + niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · máy
       config.sh · i18n.sh · tui.sh
@@ -49,7 +50,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     khác
       home.copy chép · home.local riêng máy
-      scripts/restore.sh · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo
+      scripts/restore.sh · aur-build.sh – gói AUR của shell · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo
 ```
 
 ## Sơ đồ 2 — Luồng cài đặt
@@ -57,7 +58,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["Người dùng chạy install.sh trên TTY"] --> B["sudo -v, giữ phiên sudo"]
-    B --> PF["lib/preflight.sh: có mạng? máy đã có desktop?"]
+    B --> PF["lib/preflight.sh: có mạng? máy, hệ đích (CachyOS, niri ≥ 26.04)? máy đã có desktop?"]
+    PF -->|"có dòng ✗"| STOP["dừng, chưa cài gì"]
     PF --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông"]
     C --> D{"Giao diện lên trong 15 s?"}
     D -->|có| E["installer/ trong cage: chọn module + tuỳ chọn"]
@@ -71,6 +73,7 @@ flowchart TD
     G --> H["modules/NN-*.sh theo thứ tự số"]
     H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
     PK["packages/*.txt"] --> COM
+    REV["install.sh --aur-review: aur-approved.tsv"] -->|"AUR_REVIEW=yes: chỉ build gói đã duyệt"| COM
     COM -->|"--dry-run: chỉ in"| LOG
     COM --> SYS["Hệ thống: gói pacman/paru, dịch vụ systemd, SDDM, fstab, DNS"]
     COM --> HOME["~ : symlink từ home/ (home.copy: chép), bản cũ sao lưu"]

@@ -23,7 +23,10 @@
   `packages/base-reference.txt`）。如果机器上已有其他桌面，安装程序会在继续之前再次询问。
 - 一个具有 `sudo` 权限的普通账户（不要以 root 运行——安装程序会自行调用 sudo），并且已联网。
 - 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（不是
-  `quickshell-git`）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；yay 会被移除）。
+  `quickshell-git`）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
+- 安装任何东西之前，安装程序会检查机器并**一次**列出所有缺少的项：在系统不是 CachyOS、没有 pacman、仓库中的 niri 低于 26.04、
+  或 `/` 剩余空间不足 15 GB 时停止；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
+  仍想在其他系统上安装（风险自负）：`DOT_PREFLIGHT=warn ~/dotfiles/install.sh`。
 
 ## 安装前：创建快照
 
@@ -70,6 +73,7 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | `install.sh --resume` | 继续上次安装中未完成的部分（失败或被中断），使用已保存的选项 |
 | `install.sh --repair <id>` | 使用已保存的选项重新运行一个或几个部分（例如 `login,home`，id 见 `install.sh --list`） |
 | `install.sh --config <文件>` | 无提问安装：文件包含 `MODULES=base,…` 行（id 见 `install.sh --list`）和选项的 `名称=值` 行，`#` 开头为注释 |
+| `install.sh --aur-review [<软件包>…]` | 阅读并审阅将要构建的 AUR 软件包的 PKGBUILD（见 [AUR 软件包](#aur-软件包不带-sudo-凭据构建pkgbuild-可事先审阅)） |
 | `install.sh --report` | 生成用于报告错误的文件（已隐藏主机名、用户名、IP、密码） |
 | `install.sh --version` | 安装程序及已安装外壳的版本（更改记录：`CHANGELOG.md`） |
 | `install.sh --doctor` | 快速检查 niri、外壳和 Qt，并汇总外壳日志中的警告 |
@@ -79,16 +83,28 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 日志：`~/.local/state/hoangducdt-dot/logs/install-latest.log`（进度：`~/.local/state/hoangducdt-dot/logs/install-events-latest.log`，图形界面：
 `~/.local/state/hoangducdt-dot/logs/installer-gui-latest.log`），仅你的账户可读。
 
+## 在虚拟机中试用
+
+想在不动真机的情况下预览：使用 QEMU/KVM 虚拟机（virt-manager、GNOME Boxes）或 VirtualBox，
+**UEFI**、4 核、≥ 8 GB 内存、≥ 40 GB 磁盘，并开启 3D 加速（virt-manager 中为 virtio-gpu + OpenGL；VirtualBox 中为
+VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能无法启动 — 未验证）。
+
+1. 下载 CachyOS ISO，按 **No Desktop** 安装，文件系统 btrfs，引导程序 limine（CachyOS 安装器的默认值）。
+2. 为虚拟机创建快照（虚拟化软件的快照 — 可立即回退，从头再试）。
+3. 按[在新机器上安装](#在新机器上安装)操作。安装程序会自动识别虚拟机并安装客户机工具（复制粘贴、
+   随窗口调整屏幕大小）。
+4. 试试卸载：`~/dotfiles/install.sh --uninstall --dry-run`，然后去掉 `--dry-run`。
+
 ## 各部分
 
 | 部分 | 默认 | 内容 |
 | --- | --- | --- |
-| 核心系统 | 始终 | 启用 multilib、`pacman -Syu`、核心软件包（`packages/core.txt`）、paru；移除 yay、zsh、其他终端（`packages/remove.txt`） |
+| 核心系统 | 始终 | 启用 multilib、`pacman -Syu`、核心软件包（`packages/core.txt`）、paru；选项（默认保持不变）：移除其他终端、zsh、yay（`packages/remove.txt`），构建 AUR 软件包前审阅 PKGBUILD（`AUR_REVIEW`） |
 | GPU 驱动 | 开 | 自动识别 NVIDIA / AMD / Intel（`packages/nvidia.txt`、`amd.txt`、`intel.txt`） |
 | 语言、时间和键盘 | 关 | 系统语言、时区（网络时间）、niri / SDDM / 控制台的键盘布局；留空 = 保持 |
-| Hoàng Đức Sell 外壳 | 始终 | 克隆外壳并运行其 `scripts/install.sh`（所有软件包组） |
+| Hoàng Đức Sell 外壳 | 始终 | 克隆外壳并运行其 `scripts/install.sh`（所有软件包组）；可选固定 Quickshell（`QS_PIN`） |
 | 用户配置 | 始终 | 把 `home/` 放入 `$HOME`（旧文件 → `~/.dotfiles-backup/`），外壳的 niri 片段 |
-| 外观与 fish | 开 | 深色 GTK、光标、等宽字体；kitty 为唯一终端；fish 为默认 shell（+ fisher） |
+| 外观与 fish | 开 | 深色 GTK、光标、等宽字体；fish 插件（fisher）；选项（默认保持不变）：fish 作为登录 shell（`LOGIN_SHELL`） |
 | 登录界面 | 开 | 使用外壳主题的 SDDM |
 | Lotus 输入法 | 开 | fcitx5 + Lotus |
 | 应用程序 / 游戏 / 编程 | 开 / 关 / 关 | 整组安装或逐个选择软件 |
@@ -113,7 +129,9 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | 部分 | 改动 | `--restore` |
 | --- | --- | --- |
 | 核心系统 | 向 `/etc/pacman.conf` 添加 `[multilib]`（若尚无） | 恢复旧文件 |
-| 核心系统 | 移除 yay、zsh、alacritty、konsole、foot、wezterm、gnome-terminal、xterm…；登录 shell 改为 fish | 软件包不重新安装；仅当旧 shell 仍存在时登录 shell 才改回 |
+| 核心系统 | 仅当你选择时：移除 alacritty、konsole、foot、wezterm、gnome-terminal、xterm（`REMOVE_TERMINALS`）、zsh（`REMOVE_ZSH`：登录 shell 若是 zsh 则先改为 fish）、yay（`REMOVE_YAY`） | 软件包不重新安装；仅当旧 shell 仍存在时登录 shell 才改回 |
+| 外观与 fish | 仅当你选择 `LOGIN_SHELL=fish`：登录 shell 改为 fish | 改回旧 shell |
+| Hoàng Đức Sell 外壳 | 仅当你选择 `QS_PIN=yes`：把 `quickshell` 加入 `/etc/pacman.conf` 的 `IgnorePkg` | 恢复旧文件 |
 | 用户配置 | `$HOME` 中同名文件移到 `~/.dotfiles-backup/<时间>/` | 放回 |
 | 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、辅助程序、服务） |
 | Lotus 输入法 | 服务 `fcitx5-lotus-server@<用户>` 读取键盘并通过 `/dev/uinput` 发送按键 | 服务重新关闭 |
@@ -122,12 +140,12 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
 | 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH） | 服务和防火墙恢复原状（删除添加的规则） |
 
-### AUR 软件包：不带 sudo 凭据构建，不显示 PKGBUILD
+### AUR 软件包：不带 sudo 凭据构建，PKGBUILD 可事先审阅
 
-为了无人值守运行，安装程序**不会在构建前向你展示 AUR 软件包的 PKGBUILD**。AUR 软件包由用户提交，未经
-Arch/CachyOS 审核；被恶意修改的 PKGBUILD 可以在构建时以你的权限运行任意代码。安装程序不让这样的构建使用它的
+AUR 软件包由用户提交，未经 Arch/CachyOS 审核；被恶意修改的 PKGBUILD 可以在构建时以你的权限运行任意代码。安装程序不让这样的构建使用它的
 sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SRCINFO`，不运行 PKGBUILD），`makepkg` 与 TTY
-分离运行（无法使用凭据，不用 `--syncdeps`），然后由安装程序自己对构建出的软件包执行 `pacman -U`。不过，安装的
+分离运行（无法使用凭据，不用 `--syncdeps`），然后由安装程序自己对构建出的软件包执行 `pacman -U`。通过安装程序安装外壳时，
+外壳的 AUR 软件包（输入法组）也按这种方式构建。不过，安装的
 软件包仍然是你信任的代码（软件包的脚本在安装时以 root 运行）。按当前的 CachyOS 仓库，来自 AUR 的软件包有：
 
 | 部分 | AUR 软件包 |
@@ -139,8 +157,19 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 | 编程 | `visual-studio-code-bin`、`rider`、`playwright-cli`、`powershell-bin` |
 | OneDrive | `onedrive-abraunegg`、`onedrivegui` |
 
-如果想自己阅读 PKGBUILD：在安装程序中取消勾选这些软件包，之后用 `paru -S <软件包>` 安装（paru 会在构建前显示
-PKGBUILD）。构建失败的软件包只会被报告，不会让整个部分失败。
+如果想在构建前自己阅读 PKGBUILD（默认安装程序不会询问，以便无人值守运行）：
+
+```sh
+~/dotfiles/install.sh --aur-review            # 安装程序将构建的所有 AUR 软件包（包括它们需要的 AUR 软件包）
+~/dotfiles/install.sh --aur-review rider      # 只审阅几个软件包
+```
+
+每个软件包会在 `$PAGER` 中显示文件列表、PKGBUILD 和其他文本文件（`.install`、补丁…）；下次只显示
+自上次审阅以来改动的部分。回答 `y` 表示通过：恰好这些文件的哈希会写入
+`~/.local/state/hoangducdt-dot/aur-approved.tsv`。然后选择选项**审阅 PKGBUILD**（`AUR_REVIEW=yes`，
+核心系统部分）进行安装：未审阅的软件包，或审阅之后 PKGBUILD 已变化的软件包，不会被构建 — 安装程序会报告名称，
+审阅后用 `install.sh --repair <部分>` 再次运行该部分。选择一次之后，`--update`、`--repair`
+会保持该选择。构建失败的软件包只会被报告，不会让整个部分失败。
 
 ### 固定外壳版本（`SELL_REF`）
 
@@ -153,6 +182,14 @@ SELL_REF=<tag-或-commit> ~/dotfiles/install.sh
 
 固定版本后，外壳的克隆是分离 HEAD 的检出，其中直接 `git pull` 会失败；请用
 `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>` 更新。
+
+### 固定 Quickshell（`QS_PIN`）
+
+外壳是为 **Quickshell 0.3.2** 编写的。默认情况下 `quickshell` 与其他软件包一样升级；当机器运行的不是 0.3 版本时，
+外壳会在 **设置 → 关于 → 安装后待完成的事项** 中提示（并在启动时通知），同时说明如何回退
+到 0.3.2。选择 `QS_PIN=yes`（Hoàng Đức Sell 外壳部分），安装程序会把 `quickshell` 加入
+`/etc/pacman.conf` 的 `IgnorePkg`：`pacman -Syu` 不再升级它；Qt 变化时，机器会自行重新构建当前已安装的版本（服务
+`hoangducdt-quickshell-rebuild`）。取消固定：从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
 
 ## 快捷键
 
@@ -219,7 +256,7 @@ paru -Syu                        # 软件包
 副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
-添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装创建的 `Wired`
+添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
 配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销
 （如有需要请手动处理）：

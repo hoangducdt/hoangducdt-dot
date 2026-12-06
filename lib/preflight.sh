@@ -47,3 +47,28 @@ machine_check() {
     [ -d "$sys/firmware/efi" ] || printf 'warn\tMáy khởi động kiểu BIOS (không UEFI): màn khởi động Plymouth và snapshot khi khởi động có thể không dùng được.\t\n'
     return 0
 }
+
+# The system the install is written for (CachyOS "No Desktop": kernel linux-cachyos, limine, btrfs +
+# snapper, niri >= 26.04 from the repos), said before anything is installed — never an install left
+# half-done because of it. One line per finding, like machine_check: "stop" (CachyOS itself, pacman,
+# a niri too old in the repos) or "warn" (what only a part of the install needs). DOT_PREFLIGHT=warn
+# (install.sh) turns the stops into warnings. DOT_OS_RELEASE: tests.
+system_check() {
+    local osr="${DOT_OS_RELEASE:-/etc/os-release}" id q fs v
+    command -v pacman >/dev/null || { printf 'stop\tKhông thấy pacman — bộ cài chỉ chạy trên CachyOS.\t\n'; return 0; }
+    id="$(sed -n 's/^ID=//p' "$osr" 2>/dev/null | tr -d '"' | head -n1)"
+    [ "$id" = cachyos ] || printf 'stop\tHệ điều hành là %%1, không phải CachyOS — bộ cài viết cho CachyOS bản No Desktop (vẫn cài, tự chịu rủi ro: DOT_PREFLIGHT=warn ./install.sh).\t%s\n' "${id:-?}"
+    q="$(pacman -Qq 2>/dev/null)"
+    grep -qx linux-cachyos <<< "$q" || printf 'warn\tChưa có kernel linux-cachyos — driver đồ hoạ dựng sẵn (nvidia-open…) theo kernel đó.\t\n'
+    grep -qx limine <<< "$q" || printf 'warn\tBootloader không phải limine — không có mục snapshot trong menu khởi động.\t\n'
+    fs="$(findmnt -no FSTYPE / 2>/dev/null)"
+    [ -z "$fs" ] || [ "$fs" = btrfs ] || printf 'warn\tỔ hệ thống là %%1, không phải btrfs — không có snapshot để quay lại nếu cài hỏng.\t%s\n' "$fs"
+    [ "$fs" = btrfs ] && ! grep -qx snapper <<< "$q" && printf 'warn\tChưa có snapper — nên tạo snapshot trước khi cài (README: Trước khi cài).\t\n'
+    # niri: the one installed, else the repos' (the package database may be old: -Syu first)
+    v="$(pacman -Q niri 2>/dev/null | awk '{ print $2 }')"
+    [ -n "$v" ] || v="$(pacman -Si niri 2>/dev/null | awk -F': *' '/^Version/ { print $2; exit }')"
+    if [ -z "$v" ]; then printf 'stop\tKhông thấy gói niri trong repo — chạy sudo pacman -Syu rồi chạy lại install.sh.\t\n'
+    elif [ "$(vercmp "$v" 26.04)" -lt 0 ] 2>/dev/null; then printf 'stop\tniri %%1 — cần 26.04 trở lên: chạy sudo pacman -Syu rồi chạy lại install.sh.\t%s\n' "$v"
+    fi
+    return 0
+}

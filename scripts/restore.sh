@@ -91,6 +91,13 @@ while IFS=$'\t' read -r kind path how; do
         mkdir) if [[ "$path" =~ ^/(mnt|media)/[^/]+ ]] && [[ "$path" != */..* ]]; then
                    mountpoint -q "$path" 2>/dev/null || do_ sudo rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null
                else refuse "$kind" "$path"; fi ;;
+        # a program started at login (autostart_add): its line taken out of this user's niri file
+        autostart) f="$HOME/.config/niri/cfg/autostart.local.kdl"
+                   if ! [[ "$path" =~ ^[a-z0-9-]+$ ]]; then refuse "$kind" "$path"
+                   elif grep -q " // $path\$" "$f" 2>/dev/null; then
+                       if [ $dry = 1 ]; then echo "[dry-run] autostart.local.kdl -= $path"
+                       else { grep -v " // $path\$" "$f"; } > "$f.new"; mv -- "$f.new" "$f" || fail=1; fi
+                   fi ;;
         nm)   if [[ "$path" =~ ^[0-9a-fA-F-]{36}$ ]]; then do_ sudo nmcli con delete uuid "$path" || fail=1; nm=1
               else refuse "$kind" "$path"; fi ;;
         rootdir) if ! [[ "$path" =~ ^/usr/share/sddm/themes/[A-Za-z0-9._-]+$ ]] || [[ "$path" == */.. || "$path" == */. ]]; then refuse "$kind" "$path"

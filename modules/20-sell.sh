@@ -11,6 +11,31 @@
 # default: on
 # group: Hệ thống
 # required: yes
+# option: QS_PIN | choice:no,yes | no | Ghim Quickshell (không nâng cấp)
+# label[en]: QS_PIN | Pin Quickshell (no upgrades)
+# label[zh]: QS_PIN | 固定 Quickshell（不升级）
+# hint: QS_PIN | Shell viết cho Quickshell 0.3.2. "yes" = thêm quickshell vào IgnorePkg của pacman.conf: pacman -Syu không nâng nó lên bản mới (Qt đổi thì máy tự build lại đúng bản đang có). "no" = nâng như mọi gói; shell tự báo ở Cài đặt → Giới thiệu khi chạy trên bản khác 0.3.
+# hint[en]: QS_PIN | The shell is written for Quickshell 0.3.2. "yes" = add quickshell to pacman.conf's IgnorePkg: pacman -Syu won't upgrade it (on a Qt update the machine rebuilds the same version). "no" = upgraded like any package; the shell says so in Settings → About when it runs on another version than 0.3.
+# hint[zh]: QS_PIN | 外壳为 Quickshell 0.3.2 编写。"yes" = 将 quickshell 加入 pacman.conf 的 IgnorePkg：pacman -Syu 不会升级它（Qt 更新时机器会自动重建同一版本）。"no" = 像其他软件包一样升级；外壳在非 0.3 版本上运行时会在 设置 → 关于 中提示。
+
+# pacman.conf ($1) with quickshell in IgnorePkg, on stdout: added to the first IgnorePkg line in use,
+# else a line of its own right after [options]; nothing printed when it is there already
+ignorepkg_add() {
+    grep -qE '^[[:space:]]*IgnorePkg[[:space:]]*=(.*[[:space:]=])?quickshell([[:space:]]|$)' "$1" && return 0
+    if grep -qE '^[[:space:]]*IgnorePkg[[:space:]]*=' "$1"; then
+        awk '!done && /^[[:space:]]*IgnorePkg[[:space:]]*=/ { sub(/[[:space:]]+$/, ""); print $0 " quickshell"; done = 1; next } { print }' "$1"
+    else
+        awk '{ print } !done && /^\[options\]/ { print "IgnorePkg = quickshell"; done = 1 }' "$1"
+    fi
+}
+qs_pin() {
+    local conf="${PACMAN_CONF:-/etc/pacman.conf}" new
+    new="$(ignorepkg_add "$conf")"
+    [ -n "$new" ] && [ "$new" != "$(cat -- "$conf")" ] || return 0
+    info "Ghim Quickshell: IgnorePkg = quickshell ($conf)"
+    printf '%s\n' "$new" | root_write "$conf" || soft_fail "Không ghi được $conf"
+}
+
 main() {
     local dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" ref="${SELL_REF:-}"
     # a release of this installer (checked out at a tag) installs the shell's release of the same
@@ -61,10 +86,13 @@ main() {
     dry && args+=(--dry-run)
     if dry && [ ! -x "$dir/scripts/install.sh" ]; then echo "[dry-run] $dir/scripts/install.sh ${args[*]}"
     else
-        bash "$dir/scripts/install.sh" "${args[@]}" || return 1
+        # (its AUR packages built this installer's way: never beside the sudo ticket, AUR_REVIEW kept)
+        SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$dir/scripts/install.sh" "${args[@]}" || return 1
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
     fi
     quickshell_qt_hook
+    [ "${QS_PIN:-no}" = yes ] && qs_pin
+    return 0
 }
 
 # After a Qt / quickshell update the machine rebuilds quickshell by itself when it was built on

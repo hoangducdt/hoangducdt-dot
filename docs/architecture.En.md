@@ -19,6 +19,7 @@ mindmap
       cage + installer/ or lib/tui.sh
       --update – lib/update.sh: preview, try the shell, roll back automatically · --rollback · --restore · --doctor – lib/doctor.sh, read-only
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
+      --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,7 +31,7 @@ mindmap
       lines @log @module @progress @status @done
     lib/
       common.sh run · backup · link_home · manifest
-      preflight.sh – network, machine · untrusted · soft_fail
+      preflight.sh – network, machine, target system CachyOS, niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · machine
       config.sh · i18n.sh · tui.sh
@@ -49,7 +50,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     other
       home.copy copied · home.local per-machine
-      scripts/restore.sh · quickshell-qt-check – pacman hook → service rebuilds itself + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – virtual mouse + keyboard
+      scripts/restore.sh · aur-build.sh – the shell's AUR packages · quickshell-qt-check – pacman hook → service rebuilds itself + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – virtual mouse + keyboard
 ```
 
 ## Diagram 2 — Install flow
@@ -57,7 +58,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["User runs install.sh on a TTY"] --> B["sudo -v, keep the sudo session"]
-    B --> PF["lib/preflight.sh: network? machine already has a desktop?"]
+    B --> PF["lib/preflight.sh: network? machine, target system (CachyOS, niri ≥ 26.04)? machine already has a desktop?"]
+    PF -->|"any ✗ line"| STOP["stop, nothing installed"]
     PF --> C["pacman -Syu + the minimum: cage, quickshell, fonts"]
     C --> D{"UI up within 15 s?"}
     D -->|yes| E["installer/ in cage: choose modules + options"]
@@ -71,6 +73,7 @@ flowchart TD
     G --> H["modules/NN-*.sh in numeric order"]
     H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
     PK["packages/*.txt"] --> COM
+    REV["install.sh --aur-review: aur-approved.tsv"] -->|"AUR_REVIEW=yes: build only reviewed packages"| COM
     COM -->|"--dry-run: print only"| LOG
     COM --> SYS["System: pacman/paru packages, systemd services, SDDM, fstab, DNS"]
     COM --> HOME["~ : symlinks from home/ (home.copy: copied), old versions backed up"]

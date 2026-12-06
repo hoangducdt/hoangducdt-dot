@@ -98,7 +98,7 @@ Phân vùng Windows — chỉ gắn khi đã tắt Fast Startup của Windows	Wi
 Đang dừng cài đặt…	Stopping the install…	正在停止安装…
 Chưa có mạng (không tới được máy chủ gói). Wi-Fi: chạy nmtui (hoặc iwctl), rồi chạy lại install.sh.	No network (the package servers can't be reached). Wi-Fi: run nmtui (or iwctl), then run install.sh again.	没有网络（无法连接软件包服务器）。Wi-Fi：运行 nmtui（或 iwctl），然后重新运行 install.sh。
 Máy này đã có giao diện khác: %1	This machine already has another desktop: %1	本机已有其他桌面环境：%1
-Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM và gỡ các terminal khác (konsole, gnome-terminal…). Bộ cài dành cho CachyOS bản No Desktop.	Going on replaces the login screen with SDDM and removes other terminals (konsole, gnome-terminal…). This installer is for CachyOS No Desktop.	继续将用 SDDM 替换登录界面并移除其他终端（konsole、gnome-terminal 等）。本安装程序适用于 CachyOS No Desktop 版。
+Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop.	Going on replaces the login screen with SDDM (other terminals and shells are kept unless you choose to remove them). The installer is made for CachyOS No Desktop.	继续安装将用 SDDM 替换登录界面（其他终端和 shell 会保留，除非你选择移除）。本安装器专为 CachyOS No Desktop 版设计。
 Vẫn cài? [y/N] 	Install anyway? [y/N] 	仍要安装？[y/N] 
 Không cài được gói cho giao diện (xem lỗi pacman ở trên) — dùng giao diện chữ.	Couldn't install the packages for the window (see pacman's error above) — using the text installer.	无法安装界面所需的软件包（见上方 pacman 错误）——改用文本安装程序。
 Lưu ý trước khi cài:	Before installing:	安装前请注意：
@@ -219,3 +219,24 @@ Xong. Khởi động lại để áp dụng (màn đăng nhập, dịch vụ, fs
 gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)	take away what the installer and the shell added, undo every run (packages only listed)	移除安装程序和外壳添加的内容，撤销每次安装（软件包仅列出）
 Bản cài của hook tự build lại quickshell đã cũ (%1) — chạy: %2	The installed copy of the quickshell rebuild hook is out of date (%1) — run: %2	自动重建 quickshell 的钩子安装副本已过时（%1）——请运行：%2
 Hàm fastfetch chuyển sang %1	The fastfetch function moved to %1	fastfetch 函数已移至 %1
+Không thấy pacman — bộ cài chỉ chạy trên CachyOS.	pacman not found — the installer only runs on CachyOS.	未找到 pacman——本安装器只能在 CachyOS 上运行。
+Hệ điều hành là %1, không phải CachyOS — bộ cài viết cho CachyOS bản No Desktop (vẫn cài, tự chịu rủi ro: DOT_PREFLIGHT=warn ./install.sh).	The system is %1, not CachyOS — the installer is written for CachyOS No Desktop (to install anyway, at your own risk: DOT_PREFLIGHT=warn ./install.sh).	系统是 %1，不是 CachyOS——本安装器为 CachyOS No Desktop 版编写（仍要安装、风险自负：DOT_PREFLIGHT=warn ./install.sh）。
+Chưa có kernel linux-cachyos — driver đồ hoạ dựng sẵn (nvidia-open…) theo kernel đó.	No linux-cachyos kernel — the prebuilt graphics drivers (nvidia-open…) follow that kernel.	没有 linux-cachyos 内核——预编译的显卡驱动（nvidia-open…）随该内核提供。
+Bootloader không phải limine — không có mục snapshot trong menu khởi động.	The bootloader is not limine — no snapshot entries in the boot menu.	引导程序不是 limine——启动菜单中不会有快照条目。
+Ổ hệ thống là %1, không phải btrfs — không có snapshot để quay lại nếu cài hỏng.	The system drive is %1, not btrfs — no snapshot to go back to if the install breaks something.	系统盘是 %1，不是 btrfs——安装出问题时没有快照可回退。
+Chưa có snapper — nên tạo snapshot trước khi cài (README: Trước khi cài).	snapper is not installed — take a snapshot before installing (README: Before installing).	未安装 snapper——建议安装前先创建快照（README：安装之前）。
+Không thấy gói niri trong repo — chạy sudo pacman -Syu rồi chạy lại install.sh.	No niri package in the repos — run sudo pacman -Syu, then install.sh again.	软件源中找不到 niri——请运行 sudo pacman -Syu，然后重新运行 install.sh。
+niri %1 — cần 26.04 trở lên: chạy sudo pacman -Syu rồi chạy lại install.sh.	niri %1 — 26.04 or newer is needed: run sudo pacman -Syu, then install.sh again.	niri %1——需要 26.04 或更新版本：请运行 sudo pacman -Syu，然后重新运行 install.sh。
+Máy chưa đủ điều kiện (các dòng ✗ ở trên) — chưa cài gì.	This computer is not ready (the ✗ lines above) — nothing was installed.	此电脑尚不满足条件（见上方 ✗ 行）——未安装任何内容。
+Gói AUR chưa được duyệt — chưa build: %1. Duyệt: install.sh --aur-review, rồi chạy lại phần này (install.sh --repair <phần>)	AUR packages not reviewed — not built: %1. Review them: install.sh --aur-review, then run this part again (install.sh --repair <part>)	AUR 软件包未经审查——未构建：%1。审查：install.sh --aur-review，然后重新运行这一部分（install.sh --repair <部分>）
+đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với tuỳ chọn AUR_REVIEW=yes)	read and approve the PKGBUILDs of the AUR packages to be built (used with the option AUR_REVIEW=yes)	阅读并批准将要构建的 AUR 软件包的 PKGBUILD（配合选项 AUR_REVIEW=yes 使用）
+Cần paru để tải PKGBUILD: sudo pacman -S paru	paru is needed to fetch PKGBUILDs: sudo pacman -S paru	需要 paru 来获取 PKGBUILD：sudo pacman -S paru
+AUR: không tải được %1	AUR: could not fetch %1	AUR：无法获取 %1
+%1: đã duyệt, không đổi	%1: approved, unchanged	%1：已批准，未变更
+Gói AUR: %1 — các tệp:	AUR package: %1 — its files:	AUR 软件包：%1——文件：
+Đã đổi từ lần duyệt trước — xem phần khác:	Changed since the last approval — the differences:	自上次批准后已更改——差异如下：
+Duyệt %1? [y]es / [n]o / [v] xem lại / [q] dừng: 	Approve %1? [y]es / [n]o / [v]iew again / [q]uit: 	批准 %1？[y]是 / [n]否 / [v]再看一遍 / [q]退出：
+Cần một terminal (TTY) để đọc và duyệt PKGBUILD.	A terminal (TTY) is needed to read and approve PKGBUILDs.	需要终端（TTY）来阅读和批准 PKGBUILD。
+Không còn gói AUR nào cần build.	No AUR package left to build.	没有需要构建的 AUR 软件包。
+Gói AUR bộ cài sẽ build: %1	AUR packages the installer will build: %1	安装器将构建的 AUR 软件包：%1
+Đã duyệt %1, không duyệt %2. Cài với AUR_REVIEW=yes (tuỳ chọn của phần Hệ thống lõi): gói chưa duyệt sẽ không được build.	Approved %1, not approved %2. Install with AUR_REVIEW=yes (an option of the Core system part): packages not approved will not be built.	已批准 %1，未批准 %2。使用 AUR_REVIEW=yes 安装（“核心系统”部分的选项）：未批准的软件包不会被构建。

@@ -34,6 +34,10 @@ expand_vars() {
     printf '%s' "$out$s"
 }
 dry() { [ "${DOT_DRY:-0}" = 1 ]; }
+# What a run will change on the system, noted by a dry run (engine/run.sh --plan, 4.26): one
+# "kind<TAB>what…" line per change in $DOT_PLAN — file / dir (a system file or folder written:
+# saved first, --restore puts it back), svc <unit> enable|disable, group, shell, ufw, nm, mkdir
+plan() { [ -n "${DOT_PLAN:-}" ] && printf '%s\n' "$(IFS=$'\t'; echo "$*")" >> "$DOT_PLAN"; return 0; }
 run() { if dry; then echo "[dry-run] $*"; else "$@"; fi; }
 as_root() { if dry; then echo "[dry-run] sudo $*"; else sudo "$@"; fi; }
 # append one line to a root-owned file, saved first (dry: only say it); returns the write's status
@@ -102,9 +106,11 @@ repo_install() {
 # gets no root — no --syncdeps either, which would call sudo); only pacman -U, here, installs the
 # package it built — a package is trusted code all the same (its install scriptlet runs as root):
 # SECURITY.md. The make/check dependencies it brought are removed after.
-#   aur_build <name> [--asdeps]      (AUR_DEPTH: how deep in AUR dependencies, at most 4; AUR_REBUILD=1)
+#   aur_build <name> [--asdeps]      (AUR_DEPTH: how deep in AUR dependencies, at most 4; AUR_REBUILD=1;
+#                                     AUR_REPLACE="pkg…": installed packages it takes the place of)
 aur_build() {
     local name="$1" asdeps="${2:-}" depth="${AUR_DEPTH:-0}"
+    dry && { echo "[dry-run] aur_build $name${AUR_REPLACE:+ (thay ${AUR_REPLACE})}"; return 0; }
     # (AUR_REBUILD=1: build and install again one already installed — scripts/aur-build-check.sh)
     [ "${AUR_REBUILD:-0}" = 1 ] || { pacman -Qq 2>/dev/null | grep -qx -- "$name" && return 0; }
     [[ "$name" =~ ^[a-zA-Z0-9@_+][a-zA-Z0-9@._+-]*$ ]] || { warn "AUR: tên gói lạ: $name"; return 1; }
@@ -164,7 +170,17 @@ _aur_build_in() {
         [ -f "$f" ] && [ "$(pacman -Qqp -- "$f" 2>/dev/null)" = "$name" ] && { pkg="$f"; break; }
     done < <(cd "$d" && untrusted makepkg --packagelist 2>/dev/null)
     [ -n "$pkg" ] || { warn "AUR: $name — không thấy gói đã build"; _aur_rm_make "${mk[@]}"; return 1; }
-    as_root pacman -U --noconfirm ${asdeps:+--asdeps} -- "$pkg" || { _aur_rm_make "${mk[@]}"; return 1; }
+    # AUR_REPLACE (the package asked for, not its AUR dependencies): the installed ones it takes the
+    # place of — quickshell for quickshell-git: they conflict, and pacman --noconfirm answers "no" to
+    # removing one. Removed only now that the new one is built; put back from the repos (the copy in
+    # pacman's cache) when the new one doesn't install
+    local rp=() r
+    if [ "$depth" = 0 ]; then for r in ${AUR_REPLACE:-}; do pacman -Qq -- "$r" >/dev/null 2>&1 && rp+=("$r"); done; fi
+    if [ ${#rp[@]} -gt 0 ]; then as_root pacman -Rdd --noconfirm -- "${rp[@]}" || { _aur_rm_make "${mk[@]}"; return 1; }; fi
+    if ! as_root pacman -U --noconfirm ${asdeps:+--asdeps} -- "$pkg"; then
+        [ ${#rp[@]} -eq 0 ] || as_root pacman -S --noconfirm -- "${rp[@]}" || warn "AUR: $name không cài được và không cài lại được ${rp[*]} — cài tay: sudo pacman -S ${rp[*]}"
+        _aur_rm_make "${mk[@]}"; return 1
+    fi
     _aur_rm_make "${mk[@]}"
 }
 # the make/check dependencies a build brought (one still needed by something stays)
@@ -225,7 +241,7 @@ system_dir() {
 # Save a system file before the run first changes it (once per run).
 backup_root() {
     local f="$1"
-    if dry; then echo "[dry-run] sao lưu $f"; return 0; fi
+    if dry; then echo "[dry-run] sao lưu $f"; plan file "$f"; return 0; fi
     grep -qsF "root	$f	" "$BACKUP/manifest.tsv" && return 0
     if sudo test -e "$f"; then
         # the folders and the copy as this user (a root-owned $BACKUP would stop every later backup
@@ -237,13 +253,21 @@ backup_root() {
         # shellcheck disable=SC2024  # (meant: root reads, this user writes the copy)
         mkdir -p "$(dirname "$dst")" && rm -f -- "$dst" && sudo cat -- "$f" > "$dst" \
             && chmod "$mode" -- "$dst" && manifest root "$f" saved
-    else manifest root "$f" new; fi
+    else
+        # a new file: the folders made for it (missing now) noted first, the outermost first — restore
+        # reads the manifest backwards: the file goes, then each folder again when it is empty (4.26)
+        local p miss=()
+        p="$(dirname "$f")"
+        while [[ "$p" == /*/* ]] && ! sudo test -e "$p"; do miss=("$p" "${miss[@]}"); p="$(dirname "$p")"; done
+        for p in "${miss[@]}"; do noted rootnewdir "$p" || manifest rootnewdir "$p"; done
+        manifest root "$f" new
+    fi
 }
 # A system folder before the run first changes it: copied whole (saved), or noted as new (restore
 # removes it). Only folders restore.sh knows how to put back (the SDDM themes).
 root_dir_note() {
     local d="$1"
-    if dry; then echo "[dry-run] sao lưu $d"; return 0; fi
+    if dry; then echo "[dry-run] sao lưu $d"; plan dir "$d"; return 0; fi
     grep -qsF "rootdir	$d	" "$BACKUP/manifest.tsv" && return 0
     # (the copy then given to this user: a root-owned tree in HOME couldn't be cleaned up without
     # sudo — restore.sh gives it back to root — R2#13)
@@ -262,6 +286,7 @@ root_dir_note() {
 #   ufwstate<TAB>inactive                 the firewall switched on
 #   nm<TAB>uuid                           a NetworkManager profile made
 #   rootdir<TAB>path<TAB>saved|new        a system folder (root_dir_note)
+#   rootnewdir<TAB>path                   a system folder made for a new file (backup_root): removed when empty
 #   autostart<TAB>id                      a line added to niri's autostart.local.kdl (autostart_add)
 noted() { grep -qsxF "$(IFS=$'\t'; echo "$*")" "$BACKUP/manifest.tsv"; }
 svc_note() {
@@ -270,22 +295,24 @@ svc_note() {
     local st; st="$(systemctl is-enabled "$1" 2>/dev/null)"
     manifest svc "$1" "${st:-not-found}"
 }
-svc_enable() { local now=(); [ "$1" = --now ] && { now=(--now); shift; }; svc_note "$1"; as_root systemctl enable "${now[@]}" "$1"; }
-svc_disable() { svc_note "$1"; as_root systemctl disable "$1"; }
+svc_enable() { local now=(); [ "$1" = --now ] && { now=(--now); shift; }; dry && plan svc "$1" enable; svc_note "$1"; as_root systemctl enable "${now[@]}" "$1"; }
+svc_disable() { dry && plan svc "$1" disable; svc_note "$1"; as_root systemctl disable "$1"; }
 group_add() {
     id -nG "$USER" 2>/dev/null | tr ' ' '\n' | grep -qx "$1" && return 0
+    dry && plan group "$1"
     dry || noted group "$1" || manifest group "$1"
     as_root usermod -aG "$1" "$USER"
 }
 login_shell() {
     local cur; cur="$(getent passwd "$USER" | cut -d: -f7)"
     [ "$cur" = "$1" ] && return 0
+    dry && plan shell "$1"
     dry || grep -qsE '^shell	' "$BACKUP/manifest.tsv" || manifest shell "$cur"
     as_root chsh -s "$1" "$USER"
 }
 # (a rule already there — "Skipping adding existing rule" — isn't the run's: not noted, restore keeps it)
 ufw_allow() {
-    if dry; then as_root ufw allow "$@"; return; fi
+    if dry; then plan ufw "$*"; as_root ufw allow "$@"; return; fi
     local out rc
     out="$(sudo ufw allow "$@" 2>&1)"; rc=$?
     printf '%s\n' "$out"
@@ -293,6 +320,7 @@ ufw_allow() {
     return $rc
 }
 ufw_on() {
+    dry && plan ufw enable
     if ! dry && ! noted ufwstate inactive && ! sudo ufw status 2>/dev/null | grep -q '^Status: active'; then manifest ufwstate inactive; fi
     as_root ufw --force enable
 }
@@ -303,7 +331,7 @@ nm_note_change() {
     return 0
 }
 nm_note_new() {
-    dry && return 0
+    dry && { plan nm "$1"; return 0; }
     local u; u="$(nmcli -g connection.uuid con show "$1" 2>/dev/null)"
     [ -n "$u" ] && manifest nm "$u"
     return 0

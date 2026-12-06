@@ -26,8 +26,8 @@ GPUs by itself. Once it is done, reboot into a complete system.
   again before going on.
 - A normal account with `sudo` rights (do not run it as root — the installer calls sudo itself) and a
   network connection.
-- The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (not
-  `quickshell-git`), **paru** for AUR packages (from the CachyOS repo; yay is left alone unless you choose to remove it).
+- The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (or
+  `quickshell-git` from the AUR if you choose it, see [`QS_BUILD`](#quickshell-build-qs_build)), **paru** for AUR packages (from the CachyOS repo; yay is left alone unless you choose to remove it).
 - Before installing anything, the installer checks the machine and lists **everything** missing at once: it stops when the
   system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free; it only warns about a missing
   kernel `linux-cachyos`, limine, btrfs, snapper, less than 4 GB of RAM, running on battery, or a BIOS boot. To install
@@ -78,6 +78,7 @@ If the graphical interface cannot open, the installer switches to the **text int
 | `install.sh --dry-run` | only prints what it would do (combines with the commands above) |
 | `install.sh --lang en` | installer language: `vi`, `en`, `zh` (default from `$LANG`; both interfaces let you choose at the first step) |
 | `install.sh --list` | lists the parts |
+| `install.sh --plan [<id>,…]` | prints the list of every file, directory, service, group and firewall rule on the system that those parts (default: the parts that are on) would change; changes nothing |
 | `install.sh --update` | updates the repo and the shell, re-links the config (see [Updating](#updating)) |
 | `install.sh --rollback` | goes back to before the last `--update` (repo, shell, links) |
 | `install.sh --resume` | continues the parts of the last install that did not finish (failed or cut off), with the saved picks |
@@ -152,11 +153,18 @@ in `~/.config/niri/cfg/keybinds.kdl`.
 
 ## What changes on the system
 
+Before installing, both interfaces show a **Changes to the system** box: the exact list of files, directories,
+services, groups, login shell and firewall rules that your choices will change (the text interface asks `[y/N]` again
+after the list). Preview without opening the interface: `~/dotfiles/install.sh --plan` (or `--plan sell,drives`).
+Everything in that list is put back by `--restore` exactly as before, down to every byte and file permission (an automated test covers the whole
+install → undo round trip); installed packages are only listed with the command to remove them, never removed automatically.
+
 | Part | Change | `--restore` |
 | --- | --- | --- |
 | Core system | adds `[multilib]` to `/etc/pacman.conf` (when missing) | puts the old file back |
 | Core system | only when you choose it: removes alacritty, konsole, foot, wezterm, gnome-terminal, xterm (`REMOVE_TERMINALS`), zsh (`REMOVE_ZSH`: if the login shell is zsh it is switched to fish first), yay (`REMOVE_YAY`) | packages not reinstalled; login shell back only if the old shell still exists |
 | Look & fish | only when you choose `LOGIN_SHELL=fish`: the login shell is switched to fish | back to the old shell |
+| Hoàng Đức Sell shell | only when you choose `QS_BUILD=git` / `release` different from the installed one: switches between the `quickshell` and `quickshell-git` packages | packages not switched back (`QS_BUILD` next time) |
 | Hoàng Đức Sell shell | only when you choose `QS_PIN=yes`: adds `quickshell` to `IgnorePkg` in `/etc/pacman.conf` | puts the old file back |
 | User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
 | Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, helper, services) |
@@ -185,7 +193,10 @@ repos, the packages that come from the AUR are:
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-To read the PKGBUILDs yourself before they are built (by default the installer does not ask, so that it can run unattended):
+On the first install through an interface (graphical or text), before opening the interface the installer asks on the TTY: "Read and approve each
+package's PKGBUILD before it is built? [Y/n]". Enter means **yes**: the installer opens the review below right away (including the shell's
+AUR packages) and turns on `AUR_REVIEW=yes`; the answer is saved and not asked again. An unattended install
+(`--all`, `--config`) does not ask and `AUR_REVIEW` defaults to `no`. You can review again or review more at any time:
 
 ```sh
 ~/dotfiles/install.sh --aur-review            # every AUR package the installer will build (including the AUR packages they need)
@@ -212,12 +223,22 @@ SELL_REF=<tag-or-commit> ~/dotfiles/install.sh
 When pinned, the shell clone is a detached checkout, so a plain `git pull` in it fails; update with
 `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>`.
 
+### Quickshell build (`QS_BUILD`)
+
+The `QS_BUILD` option (Hoàng Đức Sell shell part): `auto` (default) keeps the installed build, and installs the release
+build when there is none; `release` uses the repo's `quickshell` 0.3.2 package; `git` uses `quickshell-git` from the AUR (built the way described in
+the AUR packages section, `AUR_REVIEW` applies). The two packages conflict, so the installer switches in two steps: the old package is only removed once
+the new one is built / downloaded, and if installing the new one fails the old one is installed again. The shell is tested on both builds (weekly CI); the
+git build follows Quickshell's main branch so it may be ahead of the API — if you hit an error go back to `QS_BUILD=release` and
+`install.sh --repair sell`. With the git build, when Qt changes the machine does not rebuild by itself (an AUR PKGBUILD is not run when
+nobody is there): the shell reminds you to run `scripts/rebuild-quickshell.sh`.
+
 ### Pinning Quickshell (`QS_PIN`)
 
 The shell is written for **Quickshell 0.3.2**. By default `quickshell` is upgraded like any package; when the machine runs a release other than 0.3,
 the shell reports it in **Settings → About → Left to do after the install** (plus a notification at startup) together with how to go back
 to 0.3.2. Choose `QS_PIN=yes` (Hoàng Đức Sell shell part) and the installer adds `quickshell` to `IgnorePkg` in
-`/etc/pacman.conf`: `pacman -Syu` no longer upgrades it; when Qt changes the machine rebuilds exactly the installed version by itself (service
+`/etc/pacman.conf` (release build only): `pacman -Syu` no longer upgrades it; when Qt changes the machine rebuilds exactly the installed version by itself (service
 `hoangducdt-quickshell-rebuild`). To unpin: remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
 
 ## Keybindings
@@ -339,6 +360,7 @@ modules/NN-<id>.sh  one part each: header (# title/desc/warn/default/group/requi
 packages/*.txt      package lists by group
 home/               config files, linked 1-1 into $HOME (home.copy: copied instead of linked; home.local: the original machine's own)
 scripts/restore.sh  undoes an install run (install.sh --restore)
+lib/plan.sh         list of changes to the system before installing (install.sh --plan, the box in both interfaces)
 config.env          default values of the options
 tests/              node --test 'tests/*.test.js'  (engine, every module run dry with fake commands)
 ```

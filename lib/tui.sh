@@ -73,7 +73,7 @@ if [ -z "$SEL" ]; then
     for i in "${!rows[@]}"; do [ "${on[$i]}" = 1 ] && SEL="$SEL${SEL:+,}$(cut -f1 <<< "${rows[$i]}")"; done
 fi
 
-# the warnings of what will be installed, once more; asked to go on (not with --all: no questions)
+# the warnings of what will be installed, once more (asked to go on below, with the system changes)
 mapfile -t wrows < <(bash "$DOT/engine/run.sh" --list)
 nwarn=0
 for r in "${wrows[@]}"; do
@@ -83,11 +83,6 @@ for r in "${wrows[@]}"; do
     [ $nwarn = 0 ] && printf '\n%s%s%s\n' "$B" "$(t "Lưu ý trước khi cài:")" "$N"
     printf ' %s⚠ %s%s: %s\n' "$R" "$title" "$N" "$warn"; nwarn=$((nwarn + 1))
 done
-if [ $nwarn -gt 0 ] && [ -z "${DOT_TUI_DEFAULTS:-}" ]; then
-    printf '\n%s%s%s' "$P" "$(t "Cài? [y/N] ")" "$N"
-    read -r ans || exit 1
-    [[ "$ans" =~ ^[yYcC] ]] || { t "Đã huỷ."; echo; exit 0; }
-fi
 
 # options of the chosen modules (Enter keeps the default shown in brackets)
 SETS=("${PRESET[@]}")
@@ -145,6 +140,16 @@ if [ -z "${DOT_TUI_DEFAULTS:-}" ]; then
             SETS+=(--set "$key=$ans"); VAL[$key]="$ans"; break
         done
     done
+fi
+
+# what the install will change on the system (4.26), with the options picked; then asked to go on
+# (not with --all / --config: no questions)
+printf '\n%s%s%s\n' "$B" "$(t "Thay đổi trên hệ thống:")" "$N"
+bash "$DOT/lib/plan.sh" "$SEL" "${SETS[@]}" $ONLY | sed "s/^\(  • \)/ $D\1/; s/\$/$N/"
+if [ -z "${DOT_TUI_DEFAULTS:-}" ]; then
+    printf '\n%s%s%s' "$P" "$(t "Cài? [y/N] ")" "$N"
+    read -r ans || exit 1
+    [[ "$ans" =~ ^[yYcC] ]] || { t "Đã huỷ."; echo; exit 0; }
 fi
 
 echo

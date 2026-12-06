@@ -19,7 +19,8 @@ mindmap
       cage + installer/ hoặc lib/tui.sh
       --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm
+      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm · hỏi ở lần cài đầu
+      --plan – lib/plan.sh: danh sách thay đổi trên hệ thống, không đổi gì
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,14 +31,14 @@ mindmap
       snapshot snapper · gói trước/sau · last-run · thời gian từng phần
       dòng @log @module @progress @status @done
     lib/
-      common.sh run · backup · link_home · manifest
+      common.sh run · backup · link_home · manifest · plan
       preflight.sh – mạng, máy, hệ đích CachyOS + niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · máy
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
-      08 ngôn ngữ · 10 lõi · 15 GPU · 20 sell
+      08 ngôn ngữ · 10 lõi · 15 GPU · 20 sell – QS_BUILD bản phát hành / quickshell-git
       30 home · 35 style · 40 login – helper root /usr/lib/hoangducdt · 45 bộ gõ
       50 apps · 55 game · 60 dev
       70 mạng · 71 kdeconnect · 72 ổ · 75 steam · 76 onedrive · 77 sao lưu
@@ -60,12 +61,15 @@ flowchart TD
     A["Người dùng chạy install.sh trên TTY"] --> B["sudo -v, giữ phiên sudo"]
     B --> PF["lib/preflight.sh: có mạng? máy, hệ đích (CachyOS, niri ≥ 26.04)? máy đã có desktop?"]
     PF -->|"có dòng ✗"| STOP["dừng, chưa cài gì"]
-    PF --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông"]
+    PF --> AQ["lần đầu: hỏi duyệt PKGBUILD AUR? → aur-review.sh"]
+    AQ --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông"]
     C --> D{"Giao diện lên trong 15 s?"}
     D -->|có| E["installer/ trong cage: chọn module + tuỳ chọn"]
     BR["install.sh gắn tạm ổ chưa gắn (chỉ đọc, $RUN/drives)"] -->|"drives.list"| E
     E -->|"drives.js: chỗ tạm ≠ đã gắn; thư mục trên ổ không gắn → chặn Cài"| E
     D -->|không| F["lib/tui.sh: chọn bằng văn bản"]
+    PLAN["engine/run.sh --plan → lib/plan.sh: tệp, dịch vụ, nhóm… sẽ đổi"] -->|"ô Thay đổi trên hệ thống"| E
+    PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
     F --> G
     CFG["config.env + lib/config.sh"] --> G

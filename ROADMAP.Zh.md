@@ -33,6 +33,6 @@
 
 ## 4. 优化与发布前审核
 
-- [ ] `4.22` `HIGH` 在干净的 CachyOS 虚拟机上真实检查“社区就绪”这一批改动（安装前检查、移除选项、审阅 PKGBUILD、`QS_PIN`、`--uninstall`）→ `docs/4.22-community-vm-check.md`
+- [ ] `4.22` `HIGH` 在干净的 CachyOS 虚拟机上真实检查“社区就绪”这一批改动（安装前检查、移除选项、审阅 PKGBUILD、`QS_PIN`、`QS_BUILD`、`--plan`、`--uninstall`）→ `docs/4.22-community-vm-check.md`
 - [ ] `5.9` `LOW` 面向社区发布：README 截图/GIF、tag + changelog、Discussions → `docs/5.9-community-release.md`
 - *（审计 `4.3` / 第 5 轮 + 历史重置 `4.3.1` + 两个仓库共同的工作：`../hoangducdt-sell/ROADMAP.Zh.md`）*

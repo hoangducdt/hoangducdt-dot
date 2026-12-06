@@ -66,3 +66,6 @@
 - [x] `4.20` Review the PKGBUILD before building AUR packages (`--aur-review`, `AUR_REVIEW=yes`, including the shell's AUR packages) (2026-12-06) → `docs/4.20-aur-review.md`
 - [x] `4.21` Pin Quickshell 0.3.2 (`QS_PIN`, `IgnorePkg`) (2026-12-06) → `docs/4.21-quickshell-pin.md`
 - [x] `4.24` Use the installer with another shell: the shell part is optional, `--update`/`--doctor`/the login screen do not break when the shell is missing (2026-12-06) → `docs/4.24-other-shell.md`
+- [x] `4.25` Choose the Quickshell build at install: release or `quickshell-git` (`QS_BUILD`), two-step package switch (2026-12-06) → `docs/4.25-quickshell-build-choice.md`
+- [x] `4.26` List of changes to the system before installing (`--plan`, box in both interfaces) + install → `--restore` round-trip test (2026-12-06) → `docs/4.26-system-changes-plan.md`
+- [x] `4.27` AUR PKGBUILD review: asked on the first install (Enter = yes) (2026-12-06) → `docs/4.27-aur-review-ask.md`

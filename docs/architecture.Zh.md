@@ -19,7 +19,8 @@ mindmap
       cage + installer/ 或 lib/tui.sh
       --update – lib/update.sh：预览、试运行 shell、自动回滚 · --rollback · --restore · --doctor – lib/doctor.sh，只读
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希
+      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希 · 首次安装时询问
+      --plan – lib/plan.sh：系统上的更改列表，不更改任何东西
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,14 +31,14 @@ mindmap
       snapper 快照 · 安装前后软件包 · last-run · 各部分耗时
       行 @log @module @progress @status @done
     lib/
-      common.sh run · backup · link_home · manifest
+      common.sh run · backup · link_home · manifest · plan
       preflight.sh – 网络、机器、目标系统 CachyOS、niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · 机器
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
-      08 语言 · 10 核心 · 15 GPU · 20 sell
+      08 语言 · 10 核心 · 15 GPU · 20 sell – QS_BUILD 发布版 / quickshell-git
       30 home · 35 style · 40 登录 – root 辅助程序 /usr/lib/hoangducdt · 45 输入法
       50 应用 · 55 游戏 · 60 开发
       70 网络 · 71 kdeconnect · 72 磁盘 · 75 steam · 76 onedrive · 77 备份
@@ -60,12 +61,15 @@ flowchart TD
     A["用户在 TTY 上运行 install.sh"] --> B["sudo -v，保持 sudo 会话"]
     B --> PF["lib/preflight.sh：有网络？机器、目标系统（CachyOS、niri ≥ 26.04）？机器已有桌面？"]
     PF -->|"有 ✗ 行"| STOP["停止，尚未安装任何东西"]
-    PF --> C["pacman -Syu + 最小组件：cage、quickshell、字体"]
+    PF --> AQ["首次：审阅 AUR 的 PKGBUILD？→ aur-review.sh"]
+    AQ --> C["pacman -Syu + 最小组件：cage、quickshell、字体"]
     C --> D{"界面在 15 秒内启动？"}
     D -->|是| E["cage 中的 installer/：选择模块 + 选项"]
     BR["install.sh 临时挂载未挂载的磁盘（只读，$RUN/drives）"] -->|"drives.list"| E
     E -->|"drives.js：临时位置 ≠ 已挂载；位于未挂载磁盘上的文件夹 → 禁止安装"| E
     D -->|否| F["lib/tui.sh：文字选择"]
+    PLAN["engine/run.sh --plan → lib/plan.sh：将更改的文件、服务、用户组…"] -->|"框：系统上的更改"| E
+    PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
     F --> G
     CFG["config.env + lib/config.sh"] --> G

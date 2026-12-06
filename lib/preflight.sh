@@ -22,11 +22,37 @@ existing_desktop() {
     return 0
 }
 
-# A development build of Quickshell already installed (quickshell-git and the like): the shell is
-# written for the release build, and pacman --noconfirm refuses the swap (it conflicts) — printed
-# so install.sh can say what to remove before anything is installed
+# A development build of Quickshell already installed (quickshell-git and the like): printed so
+# install.sh can say it is kept (QS_BUILD=auto) or swapped for the release one (QS_BUILD=release)
 qs_git() {
     pacman -Qq quickshell-git quickshell-git-debug 2>/dev/null | head -n1
+    return 0
+}
+
+# Read the AUR packages' PKGBUILDs before they are built? (4.27) Asked once, on the TTY before the
+# graphical installer opens (it has none to show a PKGBUILD on); the answer is a pick like any other
+# (options.env), so never asked again. True when it was answered (or given: AUR_REVIEW set).
+aur_review_answered() {
+    [ -n "${AUR_REVIEW:-}" ] || grep -qE '^AUR_REVIEW=' "${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env" 2>/dev/null
+}
+
+# The question itself (install.sh): the answer exported as AUR_REVIEW (the option's default in the
+# front-ends — config.env), "yes" also reads the PKGBUILDs now (scripts/aur-review.sh). Enter = yes.
+# DOT_TTY / AUR_REVIEW_CMD: tests.
+aur_review_ask() {
+    local tty="${DOT_TTY:-/dev/tty}" ans
+    aur_review_answered && return 0
+    [ -r "$tty" ] || return 0
+    t "Một số phần mềm được build từ AUR — kho do người dùng đóng góp, không ai kiểm duyệt; tệp PKGBUILD của mỗi gói chạy trên máy bạn khi build."; echo
+    t "Đọc và duyệt PKGBUILD từng gói trước khi build? (gói chưa duyệt được bỏ qua và báo tên) [Y/n] "
+    read -r ans < "$tty" || ans=n
+    if [[ "$ans" =~ ^[nNkK] ]]; then export AUR_REVIEW=no; return 0; fi
+    export AUR_REVIEW=yes
+    if [ -n "${AUR_REVIEW_CMD:-}" ]; then $AUR_REVIEW_CMD
+    else
+        command -v paru >/dev/null || sudo pacman -S --needed --noconfirm paru
+        bash "$DOT/scripts/aur-review.sh" --with-shell
+    fi || { t "Duyệt chưa xong — gói chưa duyệt sẽ được bỏ qua; duyệt sau: install.sh --aur-review rồi install.sh --repair <phần>"; echo; }
     return 0
 }
 

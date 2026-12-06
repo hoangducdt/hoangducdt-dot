@@ -68,7 +68,7 @@ test("preflight: no network is said plainly; a desktop already installed is foun
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-test("preflight: quickshell-git already installed is named before anything is installed (the shell needs the release build) (R3#5)", () => {
+test("preflight: quickshell-git already installed is named before anything is installed — kept, never a stop (R3#5, 4.25)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pre-"));
     try {
         const run = (pkgs) => {
@@ -77,7 +77,11 @@ test("preflight: quickshell-git already installed is named before anything is in
         };
         assert.equal(run("quickshell-git"), "quickshell-git");
         assert.equal(run("quickshell"), "");
-        assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /qs_git/);
+        const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
+        assert.match(src, /qs_git/);
+        const line = src.split("\n").find(l => /\$qsdev/.test(l) && /say/.test(l));
+        assert.ok(line, "said");
+        assert.doesNotMatch(line, /exit/, "quickshell-git is supported (QS_BUILD): no stop");
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
@@ -170,5 +174,43 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
         assert.deepEqual(out.map(l => l[0]), ["stop", "warn", "warn", "warn"]);
         assert.deepEqual(out.map(l => l[2] ?? ""), ["9", "2", "20", ""]);
         assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /done < <\(machine_check; system_check\)/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("AUR review is asked, not left to be found (4.27): once, on the TTY before the window opens; yes = read now + the option's default; no = kept; answered once → never again", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurq-"));
+    try {
+        const tty = path.join(d, "tty"), mark = path.join(d, "reviewed");
+        const ask = (answer, extra = {}) => {
+            fs.writeFileSync(tty, answer);
+            return spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/preflight.sh"; aur_review_ask; echo "AUR_REVIEW=\${AUR_REVIEW-unset}"`],
+                { encoding: "utf8", env: { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LANG: "en", TERM: "xterm", DOT_TTY: tty, AUR_REVIEW_CMD: `touch ${mark}`, ...extra } });
+        };
+        let r = ask("\n");
+        assert.match(r.stdout, /nobody vets[\s\S]*\[Y\/n\][\s\S]*AUR_REVIEW=yes/, "Enter = yes");
+        assert.ok(fs.existsSync(mark), "the PKGBUILDs read now");
+        fs.rmSync(mark);
+        r = ask("n\n");
+        assert.match(r.stdout, /AUR_REVIEW=no/);
+        assert.ok(!fs.existsSync(mark));
+        // answered in an earlier install (options.env): not asked again
+        fs.mkdirSync(path.join(d, "state/hoangducdt-dot"), { recursive: true });
+        fs.writeFileSync(path.join(d, "state/hoangducdt-dot/options.env"), "AUR_REVIEW=no\n");
+        r = ask("y\n");
+        assert.doesNotMatch(r.stdout, /\[Y\/n\]/);
+        assert.match(r.stdout, /AUR_REVIEW=unset/);
+        // given beforehand: not asked
+        fs.rmSync(path.join(d, "state"), { recursive: true });
+        r = ask("y\n", { AUR_REVIEW: "no" });
+        assert.doesNotMatch(r.stdout, /\[Y\/n\]/);
+        // the front-ends' default follows the answer; nobody asked (--all, --config) → no
+        const def = (e) => spawnSync("bash", [path.join(root, "engine/run.sh"), "--options"], { encoding: "utf8", env: { ...process.env, HOME: d, DOT_LANG: "vi", ...e } }).stdout
+            .split("\n").find(l => l.split("\t")[1] === "AUR_REVIEW").split("\t")[3];
+        assert.equal(def({ AUR_REVIEW: "yes" }), "yes");
+        assert.equal(def({ AUR_REVIEW: "" }), "no");
+        // asked in the interactive installs only, before the front-end starts
+        const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
+        assert.match(src, /case "\$MODE" in auto\|gui\|tui\) aur_review_ask ;; esac/);
+        assert.ok(src.indexOf("aur_review_ask ;;") < src.indexOf('qs -p "$DOT/installer"'));
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

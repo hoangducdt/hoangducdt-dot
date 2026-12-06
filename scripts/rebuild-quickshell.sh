@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the quickshell package on the Qt installed now (see scripts/quickshell-qt-check.sh): Arch's
 # packaging of the version installed (its tag, never HEAD), built with makepkg (never as root), then
-# installed with pacman -U.
+# installed with pacman -U. quickshell-git installed (QS_BUILD=git): the AUR package again, by
+# scripts/aur-build.sh, as the user only.
 #   rebuild-quickshell.sh [--build-only] [--keep <dir>]        as the user (sudo for pacman)
 #   rebuild-quickshell.sh --auto                               as root: the service the Qt pacman hook
 #       starts (modules/20-sell.sh) — does nothing when quickshell already matches Qt, else builds and
@@ -30,6 +31,16 @@ pkg_rel_above() {
     echo "$own"
 }
 [ "${1:-}" = --rel-above ] && { pkg_rel_above "$2" "$3"; exit 0; }   # (tests)
+# quickshell-git (QS_BUILD=git): built again from the AUR the installer's way (scripts/aur-build.sh:
+# AUR_REVIEW honoured) — as the user, never by the root service: an AUR PKGBUILD doesn't run unattended
+if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then
+    case " $* " in
+        *" --auto "*) echo "quickshell-git: not rebuilt by the service (AUR) — run scripts/rebuild-quickshell.sh as the user"; exit 0 ;;
+        *" --build-only "* | *" --keep "*) echo "quickshell-git: --build-only / --keep are for the repo package" >&2; exit 2 ;;
+    esac
+    [ "$(id -u)" -ne 0 ] || { echo "quickshell-git: run it as the user (makepkg refuses root)" >&2; exit 1; }
+    AUR_REBUILD=1 exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/aur-build.sh" quickshell-git
+fi
 only=0 keep="" auto=0
 while [ $# -gt 0 ]; do case "$1" in
     --build-only) only=1 ;; --keep) keep="${2:?}"; shift ;; --auto) auto=1 ;; --user) shift ;;

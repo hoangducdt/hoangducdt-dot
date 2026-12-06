@@ -13,7 +13,14 @@
 # warn: Bỏ chọn được để dùng shell khác (Waybar, Noctalia…): khi đó không có màn hình đăng nhập theo theme của shell, và shell bạn chọn tự lo bar, thông báo, khoá màn hình.
 # warn[en]: Can be left out to use another shell (Waybar, Noctalia…): then there is no login screen in the shell's theme, and your shell provides the bar, notifications and lock screen.
 # warn[zh]: 可取消选择以使用其他外壳（Waybar、Noctalia…）：此时没有外壳主题的登录界面，状态栏、通知和锁屏由你选择的外壳提供。
+# option: QS_BUILD | choice:auto,release,git | auto | Bản Quickshell
+# label[en]: QS_BUILD | Quickshell build
+# label[zh]: QS_BUILD | Quickshell 版本
+# hint: QS_BUILD | "release" = gói quickshell của repo (0.3.2, đã kiểm kỹ nhất; máy tự build lại khi Qt đổi). "git" = quickshell-git từ AUR (bản mới nhất của nhánh chính, build trên máy vài phút; Qt đổi thì build lại bằng scripts/rebuild-quickshell.sh). "auto" = giữ bản đang có (chưa có thì release).
+# hint[en]: QS_BUILD | "release" = the repo's quickshell package (0.3.2, the most tested; rebuilt by the machine itself on a Qt update). "git" = quickshell-git from the AUR (the newest of its main branch, built on the machine in a few minutes; on a Qt update rebuild it with scripts/rebuild-quickshell.sh). "auto" = keep the one installed (none yet: release).
+# hint[zh]: QS_BUILD | "release" = 仓库的 quickshell 软件包（0.3.2，测试最充分；Qt 更新时机器自动重建）。"git" = 来自 AUR 的 quickshell-git（主分支最新版，在本机构建需几分钟；Qt 更新后用 scripts/rebuild-quickshell.sh 重建）。"auto" = 保留已安装的版本（尚未安装则用 release）。
 # option: QS_PIN | choice:no,yes | no | Ghim Quickshell (không nâng cấp)
+# when: QS_PIN | QS_BUILD!=git
 # label[en]: QS_PIN | Pin Quickshell (no upgrades)
 # label[zh]: QS_PIN | 固定 Quickshell（不升级）
 # hint: QS_PIN | Shell viết cho Quickshell 0.3.2. "yes" = thêm quickshell vào IgnorePkg của pacman.conf: pacman -Syu không nâng nó lên bản mới (Qt đổi thì máy tự build lại đúng bản đang có). "no" = nâng như mọi gói; shell tự báo ở Cài đặt → Giới thiệu khi chạy trên bản khác 0.3.
@@ -29,6 +36,36 @@ ignorepkg_add() {
     else
         awk '{ print } !done && /^\[options\]/ { print "IgnorePkg = quickshell"; done = 1 }' "$1"
     fi
+}
+# the shell's installer's system files (its scripts/install.sh --list system), for a plan made before
+# the shell is downloaded
+SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
+/usr/lib/hoangducdt/plymouth-video
+/usr/share/polkit-1/actions/org.hoangducdt.sell.policy"
+# Quickshell installed now: "git" (quickshell-git) or "release"
+qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }
+# QS_BUILD: swap to the build picked ("auto": the one there) — before the shell's installer, whose
+# package list asks for "quickshell" (quickshell-git provides it: kept). The two conflict, and pacman
+# --noconfirm answers "no" to removing one, so the swap is done in two steps, the old one removed
+# only once the new one is at hand (built / downloaded).
+qs_build() {
+    local want="${QS_BUILD:-auto}" now
+    now="$(qs_build_now)"
+    [ "$want" = auto ] && want="$now"
+    [ "$want" = "$now" ] && return 0
+    case "$want" in
+        git)
+            info "Quickshell: chuyển sang quickshell-git (build từ AUR — vài phút)"
+            AUR_REPLACE=quickshell aur_build quickshell-git && return 0
+            soft_fail "Chưa chuyển được sang quickshell-git — vẫn dùng bản phát hành (xem log; PKGBUILD chưa duyệt: install.sh --aur-review quickshell-git)" ;;
+        release)
+            info "Quickshell: chuyển về bản phát hành (gói quickshell của repo)"
+            as_root pacman -Sw --noconfirm quickshell || { soft_fail "Không tải được gói quickshell — vẫn dùng quickshell-git"; return 0; }
+            as_root pacman -Rdd --noconfirm quickshell-git || { soft_fail "Không gỡ được quickshell-git"; return 0; }
+            as_root pacman -S --noconfirm quickshell || soft_fail "Không cài được quickshell sau khi gỡ quickshell-git — cài tay: sudo pacman -S quickshell" ;;
+        *) warn "QS_BUILD lạ: $want (auto | release | git)" ;;
+    esac
+    return 0
 }
 qs_pin() {
     local conf="${PACMAN_CONF:-/etc/pacman.conf}" new
@@ -84,6 +121,15 @@ main() {
         groups="$(comm -13 <(printf '%s\n' "$base" | sed '/^$/d' | sort -u) <(printf '%s\n' "$now" | sed '/^$/d' | sort -u) | paste -sd, -)"
         [ -n "$groups" ] && info "Nhóm tuỳ chọn mới của shell: $groups"
     fi
+    qs_build
+    # the system files the shell's installer writes (its root helpers), in a dry run's plan (4.26):
+    # its own list once cloned, else the same list as of this release (tests/plan.test.js checks it)
+    if dry && [ -n "${DOT_PLAN:-}" ]; then
+        local sf
+        sf="$(bash "$dir/scripts/install.sh" --list system 2>/dev/null)" || sf=""
+        [ -n "$sf" ] || sf="$SELL_SYSTEM_FILES"
+        while IFS= read -r g; do [ -n "$g" ] && plan shellfile "$g"; done <<< "$sf"
+    fi
     local args=(--yes --groups "${groups:-none}" --no-services --progress)
     dry && args+=(--dry-run)
     if dry && [ ! -x "$dir/scripts/install.sh" ]; then echo "[dry-run] $dir/scripts/install.sh ${args[*]}"
@@ -93,7 +139,8 @@ main() {
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
     fi
     quickshell_qt_hook
-    [ "${QS_PIN:-no}" = yes ] && qs_pin
+    # (pinning is for the release package: quickshell-git is the AUR's, which pacman -Syu never upgrades)
+    [ "${QS_PIN:-no}" = yes ] && [ "$(qs_build_now)" = release ] && qs_pin
     return 0
 }
 
@@ -115,7 +162,7 @@ quickshell_qt_hook() {
         '[Service]' 'Type=oneshot' "ExecStart=/bin/bash $rb --auto" 'Nice=10' 'IOSchedulingClass=idle' \
         | root_write "$unit" || { soft_fail "Không ghi được $unit"; return 0; }
     as_root systemctl daemon-reload || true
-    printf '%s\n' '[Trigger]' 'Operation = Install' 'Operation = Upgrade' 'Type = Package' 'Target = qt6-base' 'Target = quickshell' '' \
+    printf '%s\n' '[Trigger]' 'Operation = Install' 'Operation = Upgrade' 'Type = Package' 'Target = qt6-base' 'Target = quickshell' 'Target = quickshell-git' '' \
         '[Action]' 'Description = quickshell: same Qt as the system?' 'When = PostTransaction' "Exec = /bin/sh $chk --hook" \
         | root_write "$hook" || soft_fail "Không ghi được $hook"
     # the hook only runs at the next Qt / quickshell update: a mismatch already there (the repo's

@@ -25,7 +25,7 @@ do_() { if [ $dry = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
 if [ -f "$B/restored" ]; then say "Lần cài %1 đã được khôi phục (%2) — không làm lại." "$run" "$(cat "$B/restored")"; exit 0; fi
 say "Khôi phục lần cài %1" "$run"
 # the password asked once, first (not in the middle of the output), when something needs root
-if [ $dry = 0 ] && grep -qE '^(root|rootdir|svc|group|shell|ufw|ufwstate|nm|mkdir)'$'\t' "$B/manifest.tsv"; then
+if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwstate|nm|mkdir)'$'\t' "$B/manifest.tsv"; then
     say "Khôi phục cần quyền quản trị (sudo) — nhập mật khẩu một lần:"; sudo -v || exit 1
     trap 'sudo -k 2>/dev/null' EXIT     # (the ticket ends with the restore — R2#12)
 fi
@@ -87,6 +87,11 @@ while IFS=$'\t' read -r kind path how; do
                   do_ sudo ufw delete allow $path || fail=1
               else refuse "$kind" "$path"; fi ;;
         ufwstate) [ "$path" = inactive ] && { do_ sudo ufw disable || fail=1; } ;;
+        # a system folder made for a new file (lib/common.sh backup_root): removed when empty again —
+        # rmdir only (never a folder with something in it), under the system's own folders only
+        rootnewdir) if [[ "$path" =~ ^/(etc|usr|boot)/[A-Za-z0-9._/+@-]+$ ]] && ! [[ "$path" =~ (^|/)\.\.?(/|$) || "$path" == *//* || "$path" == */ ]]; then
+                        do_ sudo rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null || fail=1
+                    else refuse "$kind" "$path"; fi ;;
         # a mount point the install made: removed when still empty (a drive mounted / files in it: kept)
         mkdir) if [[ "$path" =~ ^/(mnt|media)/[^/]+ ]] && [[ "$path" != */..* ]]; then
                    mountpoint -q "$path" 2>/dev/null || do_ sudo rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null

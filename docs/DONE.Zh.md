@@ -66,3 +66,6 @@
 - [x] `4.20` 构建 AUR 软件包前审阅 PKGBUILD（`--aur-review`、`AUR_REVIEW=yes`，包括 shell 的 AUR 软件包）（2026-12-06）→ `docs/4.20-aur-review.md`
 - [x] `4.21` 固定 Quickshell 0.3.2（`QS_PIN`、`IgnorePkg`）（2026-12-06）→ `docs/4.21-quickshell-pin.md`
 - [x] `4.24` 将安装程序与其他外壳搭配使用：外壳部分为可选，缺少外壳时 `--update`/`--doctor`/登录界面不会出错（2026-12-06）→ `docs/4.24-other-shell.md`
+- [x] `4.25` 安装时选择 Quickshell 版本：发布版或 `quickshell-git`（`QS_BUILD`），分两步切换软件包（2026-12-06）→ `docs/4.25-quickshell-build-choice.md`
+- [x] `4.26` 安装前系统上的更改列表（`--plan`，两种界面中的框）+ 安装 → `--restore` 往返测试（2026-12-06）→ `docs/4.26-system-changes-plan.md`
+- [x] `4.27` 审阅 AUR 的 PKGBUILD：首次安装时询问（回车 = 是）（2026-12-06）→ `docs/4.27-aur-review-ask.md`

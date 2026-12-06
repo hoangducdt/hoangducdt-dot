@@ -29,7 +29,7 @@ test("i18n: every string the installer shows (QML I18n.tr, bash t) has English a
     const d = dict(), missing = [];
     const scan = (file, re) => { for (const m of fs.readFileSync(path.join(root, file), "utf8").matchAll(re)) { const k = m[1].replace(/\\(.)/g, "$1"); if (!d.has(k)) missing.push(file + ": " + k); } };
     for (const f of fs.readdirSync(path.join(root, "installer")).filter(f => f.endsWith(".qml"))) scan("installer/" + f, /I18n\.tr\("((?:[^"\\]|\\.)*)"\)/g);
-    for (const f of ["install.sh", "lib/tui.sh", "engine/run.sh", "scripts/restore.sh", "lib/common.sh", "lib/update.sh", "lib/doctor.sh"]) scan(f, /\b(?:t|say) "((?:[^"\\$]|\\.)*)"/g);
+    for (const f of ["install.sh", "lib/tui.sh", "engine/run.sh", "scripts/restore.sh", "lib/common.sh", "lib/update.sh", "lib/doctor.sh", "lib/plan.sh", "lib/preflight.sh"]) scan(f, /\b(?:t|say) "((?:[^"\\$]|\\.)*)"/g);
     assert.deepEqual(missing, []);
 });
 
@@ -150,10 +150,12 @@ test("tui: an option with '# when:' is asked only when its condition holds", () 
         fs.writeFileSync(path.join(m, "10-base.sh"), "# title: B\n# desc: d\n# default: on\n# group: G\n# required: yes\n# option: OPT_P | choice:a,custom | a | Provider\n# option: OPT_X | text | | Typed\n# when: OPT_X | OPT_P=custom\nmain() { echo \"P=$OPT_P X=$OPT_X\"; }\n");
         const run = input => spawnSync("bash", [path.join(root, "lib/tui.sh"), "--run", "base", "--dry-run"], { encoding: "utf8", input,
             env: { ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: "en", TERM: "xterm", HOME: d, DOT_MODULES: m, DOT_LOGS: path.join(d, "logs") } }).stdout;
-        let out = run("\n");
+        // (then the system changes, and "Install? [y/N]": 4.26)
+        let out = run("\ny\n");
+        assert.match(out, /Changes to the system:/);
         assert.doesNotMatch(out, /Typed\S* \[/);
         assert.match(out, /P=a X=/);
-        out = run("custom\n8.8.8.8\n");
+        out = run("custom\n8.8.8.8\ny\n");
         assert.match(out, /Typed\S* \[/);
         assert.match(out, /P=custom X=8\.8\.8\.8/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }

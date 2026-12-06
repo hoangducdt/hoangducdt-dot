@@ -292,6 +292,42 @@ test("review: one AUR package that fails doesn't fail the module; a repo package
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test("aur_build AUR_REPLACE: the conflicting package is removed only once the new one is built, and put back when it doesn't install (quickshell-git, 4.25)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aur-"));
+    try {
+        const { bin, log } = aurBed(d, { failBuild: ["badpkg"] });
+        // oldpkg installed (by its exact name); pacman -U fails when FAIL_U is set
+        fs.writeFileSync(path.join(bin, "pacman"), fs.readFileSync(path.join(bin, "pacman"), "utf8")
+            .replace(" -Qq) exit 1;;", ' -Qq) [ "$3" = oldpkg ] && exit 0; exit 1;;')
+            .replace(" *) exit 0;;", ' -U) [ -n "$FAIL_U" ] && exit 1; exit 0;;\n *) exit 0;;'));
+        const go = (name, extra = "") => spawnSync("bash", ["-c", 'export TICKET_SID=$(ps -o sid= -p $$ | tr -d " "); . "$DOT/lib/common.sh"; ' + extra + "AUR_REPLACE=oldpkg aur_build " + name],
+            { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), DOT_DRY: "0" } });
+        let r = go("newpkg");
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        let calls = fs.readFileSync(log, "utf8");
+        assert.match(calls, /makepkg newpkg\n[\s\S]*pacman -Rdd --noconfirm -- oldpkg\n[\s\S]*pacman -U --noconfirm -- \S*newpkg\.pkg\n/, "removed after the build, right before the install");
+        assert.doesNotMatch(calls, /pacman -S --noconfirm -- oldpkg/);
+        // the build fails: the old one never removed
+        fs.writeFileSync(log, "");
+        r = go("badpkg");
+        assert.notEqual(r.status, 0);
+        assert.doesNotMatch(fs.readFileSync(log, "utf8"), /-Rdd/);
+        // the new one doesn't install: the old one back from the repos
+        fs.writeFileSync(log, "");
+        r = go("newpkg", "export FAIL_U=1; ");
+        assert.notEqual(r.status, 0);
+        calls = fs.readFileSync(log, "utf8");
+        assert.match(calls, /pacman -Rdd --noconfirm -- oldpkg\n[\s\S]*pacman -U [^\n]*\n[\s\S]*pacman -S --noconfirm -- oldpkg\n/);
+        // an AUR dependency built on the way replaces nothing
+        assert.match(fs.readFileSync(path.join(root, "lib/common.sh"), "utf8"), /if \[ "\$depth" = 0 \]; then for r in \$\{AUR_REPLACE/);
+        // a dry run builds nothing
+        fs.writeFileSync(log, "");
+        r = spawnSync("bash", ["-c", '. "$DOT/lib/common.sh"; AUR_REPLACE=oldpkg aur_build newpkg'], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, DOT_DRY: "1" } });
+        assert.match(r.stdout, /\[dry-run\] aur_build newpkg \(thay oldpkg\)/);
+        assert.equal(fs.readFileSync(log, "utf8"), "");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("AUR_REVIEW=yes: an AUR package is built only with its files approved (hash); unapproved or changed → skipped and named, never built (4.20)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aur-"));
     try {
@@ -361,6 +397,26 @@ test("aur-review.sh: shows the PKGBUILD, notes the approved files' hash (the one
         r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "other"], { encoding: "utf8", env });
         assert.doesNotMatch(fs.readFileSync(appr, "utf8"), /^other/m, "refused: not noted");
         assert.equal(fs.readdirSync(path.join(d, "cache")).length, 0, "the fetched folders removed");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("aur-review.sh --with-shell: before the shell is downloaded, its AUR packages are read too (a throwaway shallow clone, removed after) — 4.27", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurrev-"));
+    try {
+        const { bin } = aurBed(d);
+        // the shell's repo: one AUR package in its lists
+        const sr = path.join(d, "sellrepo");
+        fs.mkdirSync(path.join(sr, "packages"), { recursive: true });
+        fs.writeFileSync(path.join(sr, "packages/required.txt"), "shellaurpkg\n");
+        const g = (...a) => spawnSync("git", ["-C", sr, ...a], { encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+        g("init", "-q"); g("add", "."); g("-c", "core.hooksPath=/dev/null", "commit", "-qm", "x");
+        const ans = path.join(d, "answers"); fs.writeFileSync(ans, "q\n");   // (the list is said first; q stops at the first package)
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), AUR_APPROVED: path.join(d, "a.tsv"), AUR_REVIEW_TTY: ans, PAGER: "cat", SELL_DIR: path.join(d, "nosell"), SELL_REPO: "file://" + sr, TMPDIR: d };
+        let r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "--with-shell"], { encoding: "utf8", env });
+        assert.match(r.stdout, /Gói AUR bộ cài sẽ build: [^\n]*\bshellaurpkg\b/, r.stdout + r.stderr);
+        assert.deepEqual(fs.readdirSync(d).filter(f => f.startsWith("tmp.")), [], "the clone removed");
+        r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh")], { encoding: "utf8", env });
+        assert.doesNotMatch(r.stdout, /shellaurpkg/, "without --with-shell: never fetched");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -464,8 +520,8 @@ test("tui: a multi-choice takes several values (comma-separated), each checked",
         fs.writeFileSync(path.join(m, "10-base.sh"), "# title: B\n# desc: d\n# default: on\n# group: G\n# required: yes\n# option: OPT_M | multi:a,b,c | | Many\nmain() { echo \"M=$OPT_M\"; }\n");
         const run = input => spawnSync("bash", [path.join(root, "lib/tui.sh"), "--run", "base", "--dry-run"], { encoding: "utf8", input,
             env: { ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: "en", TERM: "xterm", HOME: d, DOT_MODULES: m, DOT_LOGS: path.join(d, "logs") } }).stdout;
-        assert.match(run("c,a\n"), /M=c,a/);
-        assert.match(run("a,x\nb\n"), /M=b/);          // x isn't one of them: asked again
+        assert.match(run("c,a\ny\n"), /M=c,a/);
+        assert.match(run("a,x\nb\ny\n"), /M=b/);          // x isn't one of them: asked again
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -640,6 +696,48 @@ test("sell QS_PIN=yes: quickshell added to pacman.conf's IgnorePkg (existing lin
         assert.doesNotMatch(out, /IgnorePkg|ghi \S*pacman\.conf/, "off by default");
         out = runMod("sell", { QS_PIN: "yes" }, {}, { PACMAN_CONF: conf });
         assert.match(out, /Ghim Quickshell[\s\S]*sao lưu \S*pacman\.conf[\s\S]*ghi \S*pacman\.conf/, "saved first (--restore puts it back)");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("sell QS_BUILD: auto keeps the Quickshell installed; git builds quickshell-git from the AUR in place of quickshell; release swaps back — before the shell's installer; QS_PIN only for release (4.25)", () => {
+    const git = { pacman: '[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && { echo quickshell-git; exit 0; }; exit 1' };
+    let out = runMod("sell", {});
+    assert.doesNotMatch(out, /aur_build quickshell-git|-Rdd/, "auto, release installed: nothing");
+    out = runMod("sell", {}, git);
+    assert.doesNotMatch(out, /aur_build quickshell-git|-Rdd|pacman -S --noconfirm quickshell/, "auto, git installed: kept");
+    out = runMod("sell", { QS_BUILD: "git" });
+    assert.match(out, /\[dry-run\] aur_build quickshell-git \(thay quickshell\)[\s\S]*scripts\/install\.sh --yes/, "built first, then the shell's installer");
+    out = runMod("sell", { QS_BUILD: "release" }, git);
+    assert.match(out, /sudo pacman -Sw --noconfirm quickshell\n[\s\S]*sudo pacman -Rdd --noconfirm quickshell-git\n[\s\S]*sudo pacman -S --noconfirm quickshell\n[\s\S]*scripts\/install\.sh --yes/, "downloaded before the git one is removed");
+    out = runMod("sell", { QS_BUILD: "git" }, git);
+    assert.doesNotMatch(out, /aur_build quickshell-git/, "already git: nothing");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pin-"));
+    try {
+        const conf = path.join(d, "pacman.conf"); fs.writeFileSync(conf, "[options]\n");
+        out = runMod("sell", { QS_PIN: "yes" }, git, { PACMAN_CONF: conf });
+        assert.doesNotMatch(out, /Ghim Quickshell/, "quickshell-git is the AUR's: not pinned");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const src = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8");
+    assert.match(src, /^# when: QS_PIN \| QS_BUILD!=git$/m);
+    assert.match(src, /'Target = quickshell-git'/, "the Qt check after a quickshell-git upgrade too");
+});
+
+test("quickshell-git and a Qt update: the root service never builds it (an AUR PKGBUILD doesn't run unattended); the check names rebuild-quickshell.sh, which rebuilds it from the AUR as the user (4.25)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-qsg-"));
+    try {
+        const bin = path.join(d, "bin"), log = path.join(d, "calls"); fs.mkdirSync(bin);
+        const w = (n, b) => fs.writeFileSync(path.join(bin, n), "#!/bin/sh\n" + b + "\n", { mode: 0o755 });
+        w("pacman", `case "$*" in "-Qq quickshell-git") echo quickshell-git; exit 0;; "-Q qt6-base") echo "qt6-base 6.13.0-1";; esac; exit 1`);
+        w("systemctl", `echo "systemctl $*" >> "${log}"; exit 0`);
+        const qs = path.join(d, "quickshell"); fs.writeFileSync(qs, "x\0006.12.1\0y");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, LANG: "C" };
+        let r = spawnSync("sh", [path.join(root, "scripts/quickshell-qt-check.sh"), "--hook", qs], { encoding: "utf8", env });
+        assert.match(r.stdout, /built on Qt 6\.12\.1[\s\S]*rebuild-quickshell\.sh \(quickshell-git/);
+        assert.ok(!fs.existsSync(log), "no background rebuild started");
+        r = spawnSync("bash", [path.join(root, "scripts/rebuild-quickshell.sh"), "--auto"], { encoding: "utf8", env });
+        assert.equal(r.status, 0);
+        assert.match(r.stdout, /quickshell-git: not rebuilt by the service/);
+        assert.match(fs.readFileSync(path.join(root, "scripts/rebuild-quickshell.sh"), "utf8"), /AUR_REBUILD=1 exec bash .*aur-build\.sh" quickshell-git/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

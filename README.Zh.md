@@ -93,6 +93,7 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | Lotus 输入法 | 开 | fcitx5 + Lotus |
 | 应用程序 / 游戏 / 编程 | 开 / 关 / 关 | 整组安装或逐个选择软件 |
 | 壁纸 | 关 | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) 下载到 `~/Pictures` |
+| KDE Connect | 关 | 连接手机（通知、剪贴板、文件传输、媒体控制）；登录时启动守护进程，仅对私有网络开放 1714–1764 TCP/UDP 端口 |
 | 有线网络 | 关 | 选择网卡、DHCP 或静态 IP、DNS、DNS-over-TLS |
 | 数据盘 | 关 | 选择识别到的磁盘及挂载位置 → 按 UUID 写入 `/etc/fstab`（`nofail`） |
 | Steam 库 | 关 | 游戏库文件夹（输入或选择） |
@@ -114,7 +115,7 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | 核心系统 | 向 `/etc/pacman.conf` 添加 `[multilib]`（若尚无） | 恢复旧文件 |
 | 核心系统 | 移除 yay、zsh、alacritty、konsole、foot、wezterm、gnome-terminal、xterm…；登录 shell 改为 fish | 软件包不重新安装；仅当旧 shell 仍存在时登录 shell 才改回 |
 | 用户配置 | `$HOME` 中同名文件移到 `~/.dotfiles-backup/<时间>/` | 放回 |
-| 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、服务） |
+| 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、辅助程序、服务） |
 | Lotus 输入法 | 服务 `fcitx5-lotus-server@<用户>` 读取键盘并通过 `/dev/uinput` 发送按键 | 服务重新关闭 |
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限） | docker 服务和用户组恢复原状 |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired` | `10-lan.link`、resolved、`Wired` 配置恢复原状 |
@@ -218,7 +219,7 @@ paru -Syu                        # 软件包
 副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
-添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网；若 ufw 原本关闭则重新关闭），删除该次安装创建的 `Wired`
+添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装创建的 `Wired`
 配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销
 （如有需要请手动处理）：
@@ -260,7 +261,7 @@ packages/*.txt      按组划分的软件包列表
 home/               配置文件，一一链接到 $HOME（home.copy：复制而非链接；home.local：原机器专用）
 scripts/restore.sh  撤销一次安装（install.sh --restore）
 config.env          各选项的默认值
-tests/              node --test tests/（引擎，每个模块用假命令以 dry-run 运行）
+tests/              node --test 'tests/*.test.js'（引擎，每个模块用假命令以 dry-run 运行）
 ```
 
 添加一个部分：创建 `modules/NN-<id>.sh`，写好头部（选项用 `# option: KEY | kind | 默认值 | 标签`）和 `main()`，

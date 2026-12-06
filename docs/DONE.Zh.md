@@ -58,4 +58,6 @@
 - [x] `4.14` 第 4 轮审计的修复 — dot：CRITICAL 构建 quickshell 的 root 服务 + MEDIUM（2026-12-05）→ `docs/4.14-audit4-fixes.md`
 - [x] `4.14.1` 第 4 轮审计 — dot LOW（2026-12-05）→ `docs/4.14.1-audit4-low.md`
 - [x] `4.15` `HIGH` AUR 包在单独的 TTY 中构建（用不到 sudo 票据），安装器对构建好的包执行 `pacman -U` — 11/11 个包已真实验证（2026-12-06）→ `docs/4.15-aur-no-sudo-ticket.md`
-- [x] `4.16` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.22-three-languages.md`
+- [x] `4.16` `MEDIUM` 修复 2026-12-05 调查中发现的问题：SDDM helper 从 root 所有的副本运行、Node 22 测试命令、以 root 运行时的测试（2026-12-06）→ `docs/4.16-survey-fixes.md`
+- [x] `5.8` 可选的 KDE Connect 模块：端口 1714–1764 仅限私有网络，登录时启动守护进程（2026-12-06）→ `docs/5.8-kdeconnect.md`
+- [x] `4.17` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.23-three-languages.md`

@@ -36,16 +36,16 @@ mindmap
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
-      10 lõi · 15 GPU · 20 sell
-      30 home · 35 style · 40 login · 45 bộ gõ
+      08 ngôn ngữ · 10 lõi · 15 GPU · 20 sell
+      30 home · 35 style · 40 login – helper root /usr/lib/hoangducdt · 45 bộ gõ
       50 apps · 55 game · 60 dev
-      70 mạng · 72 ổ · 75 steam · 76 onedrive
-      80 ollama · 81 claude · 85 hình nền · 90 dịch vụ
+      70 mạng · 71 kdeconnect · 72 ổ · 75 steam · 76 onedrive · 77 sao lưu
+      80 ollama · 81 claude · 85 hình nền · 90 dịch vụ · 92 máy in · 93 laptop · 96 secure boot
     packages/*.txt
       core · apps · dev · gaming
       amd · intel · nvidia · remove
     home/.config
-      niri · kitty · fish · starship
+      niri · kitty · fish – functions/fastfetch.fish · starship
       fcitx5 · gtk · fastfetch · mimeapps
     khác
       home.copy chép · home.local riêng máy

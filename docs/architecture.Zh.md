@@ -36,16 +36,16 @@ mindmap
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
-      10 核心 · 15 GPU · 20 sell
-      30 home · 35 style · 40 登录 · 45 输入法
+      08 语言 · 10 核心 · 15 GPU · 20 sell
+      30 home · 35 style · 40 登录 – root 辅助程序 /usr/lib/hoangducdt · 45 输入法
       50 应用 · 55 游戏 · 60 开发
-      70 网络 · 72 磁盘 · 75 steam · 76 onedrive
-      80 ollama · 81 claude · 85 壁纸 · 90 服务
+      70 网络 · 71 kdeconnect · 72 磁盘 · 75 steam · 76 onedrive · 77 备份
+      80 ollama · 81 claude · 85 壁纸 · 90 服务 · 92 打印机 · 93 笔记本 · 96 secure boot
     packages/*.txt
       core · apps · dev · gaming
       amd · intel · nvidia · remove
     home/.config
-      niri · kitty · fish · starship
+      niri · kitty · fish – functions/fastfetch.fish · starship
       fcitx5 · gtk · fastfetch · mimeapps
     其他
       home.copy 复制 · home.local 每台机器独有

@@ -30,7 +30,7 @@ freshly installed CachyOS "No Desktop".
 ## Checks
 
 ```sh
-node --test tests/                                                        # engine + every module run with --dry-run, fake commands, isolated HOME
+node --test 'tests/*.test.js'                                           # engine + every module run with --dry-run, fake commands, isolated HOME
 shellcheck -S error install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI only blocks syntax errors
 npx markdownlint-cli2 "**/*.md"                                           # config: .markdownlint-cli2.yaml

@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 const LANGS = ["en", "zh"];
 
@@ -112,7 +113,7 @@ test("i18n: the text installer and install.sh speak the chosen language", () => 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("install.sh: the language picked in the window ('@lang') is used for the install and the TTY messages, also on cancel", () => {
+test("install.sh: the language picked in the window ('@lang') is used for the install and the TTY messages, also on cancel", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lang-"));
     try {
         const bin = path.join(d, "bin"), m = path.join(d, "modules"), run = path.join(d, "run");

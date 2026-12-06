@@ -102,6 +102,7 @@ Logs: `~/.local/state/hoangducdt-dot/logs/install-latest.log` (progress: `~/.loc
 | Lotus input method | on | fcitx5 + Lotus |
 | Apps / Games / Development | on / off / off | the whole group or pick each program |
 | Wallpapers | off | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) into `~/Pictures` |
+| KDE Connect | off | connect your phone (notifications, clipboard, file sharing, media control); daemon started at login, ports 1714–1764 TCP/UDP opened to private networks only |
 | Wired network | off | pick the card, DHCP or static IP, DNS, DNS-over-TLS |
 | Data drives | off | pick the detected drives and where to mount them → `/etc/fstab` by UUID (`nofail`) |
 | Steam libraries | off | game library folders (typed or picked) |
@@ -124,7 +125,7 @@ anything is installed.
 | Core system | adds `[multilib]` to `/etc/pacman.conf` (when missing) | puts the old file back |
 | Core system | removes yay, zsh, alacritty, konsole, foot, wezterm, gnome-terminal, xterm…; login shell switched to fish | packages not reinstalled; login shell back only if the old shell still exists |
 | User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
-| Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, services) |
+| Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, helper, services) |
 | Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
 | Development | enables Docker, adds you to the `docker` group (the same as root) | docker service and group back as before |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
@@ -239,7 +240,7 @@ or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the inst
 undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
-run added you), the firewall rules the run added (ssh, Steam LAN) are deleted (ufw is switched off if it
+run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect) are deleted (ufw is switched off if it
 was off before), a `Wired` profile the run created is deleted and one it modified gets its old file back
 (then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to
 the old one if it still exists (it usually doesn't: zsh was removed, so the current shell is kept). Then

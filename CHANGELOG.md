@@ -24,6 +24,13 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - `install.sh --repair <id>`, `install.sh --uninstall` (hoàn tác mọi lần cài, liệt kê gói đã thêm).
 - Module mới: Sao lưu định kỳ (restic), Secure Boot khoá riêng (sbctl, chỉ ở Setup Mode); tuỳ chọn kernel
   LTS dự phòng.
+- Module mới: KDE Connect (tắt sẵn) — nối điện thoại; cổng 1714–1764 chỉ mở cho mạng riêng.
+- fastfetch: logo chọn ngẫu nhiên giữa ảnh của bạn trong `~/.config/fastfetch/logo` và logo động shell
+  sinh theo màu theme (GIF chuyển động trong kitty); hàm nằm ở `~/.config/fish/functions/fastfetch.fish`.
+
+### Đổi
+
+- Giấy phép đổi từ AGPL-3.0 sang MIT; bỏ ảnh logo fastfetch không phải của dự án.
 
 ### Sửa
 
@@ -34,3 +41,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - `--update` không để dấu xung đột trong tệp khi có sửa đổi cục bộ; nhóm gói tuỳ chọn mới của shell
   được cài; Qt lệch với quickshell được báo ngay.
 - Sao lưu trong `~/.dotfiles-backup` thuộc người dùng; `--update` / `--restore` thu hồi vé sudo.
+- Màn hình đăng nhập: root chạy bản helper `sddm-install` trong `/usr/lib/hoangducdt` (gỡ được bằng
+  `--restore`), không chạy script trong thư mục shell của người dùng.
+- Máy đã cài trước đây: `config.fish` chép từ bản cũ không còn giữ hàm fastfetch cũ (trước đó mất logo);
+  bản cũ vẫn trong thư mục sao lưu.

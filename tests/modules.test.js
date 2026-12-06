@@ -14,7 +14,10 @@ test("every module has a title, a description and a known default; ids unique", 
         assert.ok(["yes", "no"].includes(req), id);
     }
     assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
-    for (const id of ["base", "sell", "home", "services"]) assert.equal(rows.find(r => r[0] === id)[5], "yes", id);
+    for (const id of ["base", "home", "services"]) assert.equal(rows.find(r => r[0] === id)[5], "yes", id);
+    // the shell can be left out for another one (4.24), but stays on by default
+    const sell = rows.find(r => r[0] === "sell");
+    assert.deepEqual([sell[3], sell[5]], ["on", "no"]);
 });
 
 test("all modules run in --dry-run on an empty HOME without touching it (fake system commands)", () => {

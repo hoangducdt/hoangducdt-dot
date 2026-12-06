@@ -49,6 +49,10 @@ doctor_main() {
     else row no "$(t "không có %1" "$HOME/.config/niri/config.kdl")"; fi
     if ! command -v qs >/dev/null; then row no "$(t "không có qs")"; return 1; fi
     pid="$(qs list -c "$DOCTOR_CFG" 2>/dev/null | awk '/Process ID:/ { print $3; exit }')"
+    # the shell not installed (dot used with another shell): nothing of it to check
+    if [ -z "$pid" ] && [ ! -e "$HOME/.config/quickshell/$DOCTOR_CFG" ]; then
+        row ok "$(t "Không cài shell Hoàng Đức Sell (dùng shell khác) — bỏ qua phần kiểm shell")"; return $bad
+    fi
     if [ -z "$pid" ]; then row no "$(t "Shell không chạy (qs -c %1)" "$DOCTOR_CFG")"; return 1; fi
     row ok "$(t "Shell đang chạy (PID %1)" "$pid")"
     log="$(timeout 10 qs log -c "$DOCTOR_CFG" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')"

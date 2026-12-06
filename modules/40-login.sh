@@ -25,7 +25,8 @@ sddm_display_server() {
 }
 main() {
     local sell="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" stage="$HOME/.cache/hoangducdt/sddm/hoangducdt"
-    if [ ! -f "$sell/scripts/sddm-install.sh" ] && ! dry; then warn "Chưa có shell ($sell) — bỏ qua"; return 0; fi
+    # (the shell left out — another shell: the login screen is the shell's theme, nothing to install)
+    if [ ! -f "$sell/scripts/sddm-install.sh" ] && ! dry; then soft_fail "$(t "Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua" "$sell")"; return 0; fi
     info "Theme đăng nhập (mặc định của theme)"
     run bash "$sell/scripts/sddm-install.sh" stage "$stage" "" "" "" || return 1
     # the theme and its conf saved (or noted as new) first: --restore puts back what was there

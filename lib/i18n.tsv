@@ -240,3 +240,6 @@ Cần một terminal (TTY) để đọc và duyệt PKGBUILD.	A terminal (TTY) i
 Không còn gói AUR nào cần build.	No AUR package left to build.	没有需要构建的 AUR 软件包。
 Gói AUR bộ cài sẽ build: %1	AUR packages the installer will build: %1	安装器将构建的 AUR 软件包：%1
 Đã duyệt %1, không duyệt %2. Cài với AUR_REVIEW=yes (tuỳ chọn của phần Hệ thống lõi): gói chưa duyệt sẽ không được build.	Approved %1, not approved %2. Install with AUR_REVIEW=yes (an option of the Core system part): packages not approved will not be built.	已批准 %1，未批准 %2。使用 AUR_REVIEW=yes 安装（“核心系统”部分的选项）：未批准的软件包不会被构建。
+Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua	The login screen uses the Hoàng Đức Sell shell's theme — the shell is not installed (%1), skipped	登录界面使用 Hoàng Đức Sell 外壳的主题——外壳未安装（%1），已跳过
+Đã cập nhật (không có shell Hoàng Đức Sell — chỉ cấu hình).	Updated (no Hoàng Đức Sell shell — the configuration only).	已更新（未安装 Hoàng Đức Sell 外壳——仅更新配置）。
+Không cài shell Hoàng Đức Sell (dùng shell khác) — bỏ qua phần kiểm shell	The Hoàng Đức Sell shell is not installed (another shell in use) — shell checks skipped	未安装 Hoàng Đức Sell 外壳（使用其他外壳）——跳过外壳检查

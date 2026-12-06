@@ -65,3 +65,4 @@
 - [x] `4.19` Removing terminals/zsh/yay and changing the login shell become options, default: leave as is (2026-12-06) → `docs/4.19-optional-removals.md`
 - [x] `4.20` Review the PKGBUILD before building AUR packages (`--aur-review`, `AUR_REVIEW=yes`, including the shell's AUR packages) (2026-12-06) → `docs/4.20-aur-review.md`
 - [x] `4.21` Pin Quickshell 0.3.2 (`QS_PIN`, `IgnorePkg`) (2026-12-06) → `docs/4.21-quickshell-pin.md`
+- [x] `4.24` Use the installer with another shell: the shell part is optional, `--update`/`--doctor`/the login screen do not break when the shell is missing (2026-12-06) → `docs/4.24-other-shell.md`

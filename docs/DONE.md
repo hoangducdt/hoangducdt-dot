@@ -65,3 +65,4 @@
 - [x] `4.19` Gỡ terminal/zsh/yay và đổi shell đăng nhập thành tuỳ chọn, mặc định giữ nguyên (2026-12-06) → `docs/4.19-optional-removals.md`
 - [x] `4.20` Duyệt PKGBUILD trước khi build gói AUR (`--aur-review`, `AUR_REVIEW=yes`, cả gói AUR của shell) (2026-12-06) → `docs/4.20-aur-review.md`
 - [x] `4.21` Ghim Quickshell 0.3.2 (`QS_PIN`, `IgnorePkg`) (2026-12-06) → `docs/4.21-quickshell-pin.md`
+- [x] `4.24` Dùng bộ cài với shell khác: phần shell không bắt buộc, `--update`/`--doctor`/màn hình đăng nhập không hỏng khi thiếu shell (2026-12-06) → `docs/4.24-other-shell.md`

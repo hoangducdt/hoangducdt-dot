@@ -136,11 +136,15 @@ upd_preview() {
     return 0
 }
 
+# the parts an update brings up to date: the shell too only when it is installed (dot used with
+# another shell: never installed by an update)
+upd_parts() { if [ -d "$SELL_DIR/.git" ]; then echo sell,home; else echo home; fi; }
+
 update_main() {
     local dry="${1:-}" was=0
     if [ -n "$dry" ]; then
         echo "[dry-run] git -C $DOT pull --rebase (sửa đổi cục bộ: stash rồi áp lại)"
-        DOT_UPDATE=1 DOT_TUI_DEFAULTS=1 bash "$DOT/lib/tui.sh" --run sell,home --only "$dry" || return 1
+        DOT_UPDATE=1 DOT_TUI_DEFAULTS=1 bash "$DOT/lib/tui.sh" --run "$(upd_parts)" --only "$dry" || return 1
         upd_validate; return
     fi
     upd_preview || return 0
@@ -153,7 +157,8 @@ update_main() {
     # the shell is tried only when it runs here, in this niri session
     [ -n "${NIRI_SOCKET:-}" ] && [ -n "$(upd_shell_pid)" ] && was=1
     upd_pull || return 1
-    DOT_UPDATE=1 DOT_TUI_DEFAULTS=1 bash "$DOT/lib/tui.sh" --run sell,home --only || { upd_fail $was; return 1; }
+    DOT_UPDATE=1 DOT_TUI_DEFAULTS=1 bash "$DOT/lib/tui.sh" --run "$(upd_parts)" --only || { upd_fail $was; return 1; }
+    [ -d "$SELL_DIR/.git" ] || { say "Đã cập nhật (không có shell Hoàng Đức Sell — chỉ cấu hình)."; return 0; }
     upd_validate || { upd_fail $was; return 1; }
     if [ $was = 0 ]; then
         say "Đã cập nhật. Để shell dùng bản mới: Cài đặt → Giới thiệu → Khởi động lại (hoặc: qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh)."

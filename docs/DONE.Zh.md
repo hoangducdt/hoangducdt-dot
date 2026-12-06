@@ -65,3 +65,4 @@
 - [x] `4.19` 移除终端/zsh/yay 与更改登录 shell 变为可选项，默认保持不变（2026-12-06）→ `docs/4.19-optional-removals.md`
 - [x] `4.20` 构建 AUR 软件包前审阅 PKGBUILD（`--aur-review`、`AUR_REVIEW=yes`，包括 shell 的 AUR 软件包）（2026-12-06）→ `docs/4.20-aur-review.md`
 - [x] `4.21` 固定 Quickshell 0.3.2（`QS_PIN`、`IgnorePkg`）（2026-12-06）→ `docs/4.21-quickshell-pin.md`
+- [x] `4.24` 将安装程序与其他外壳搭配使用：外壳部分为可选，缺少外壳时 `--update`/`--doctor`/登录界面不会出错（2026-12-06）→ `docs/4.24-other-shell.md`

@@ -550,3 +550,24 @@ test("installer: a finished step's status icon is upright (the spin never sets r
     assert.doesNotMatch(q, /RotationAnimation on rotation/);
     assert.match(q, /rotation: st === "running" \? spin : 0/);
 });
+
+test("another shell: the shell part can be left out — --update then never installs it, login and --doctor skip it", () => {
+    const list = spawnSync("bash", [path.join(root, "engine/run.sh"), "--list"], { encoding: "utf8", env: { ...process.env, DOT_LANG: "vi" } }).stdout;
+    const sell = list.split("\n").find(l => l.startsWith("sell\t")).split("\t");
+    assert.equal(sell[3], "on", "on by default");
+    assert.equal(sell[5], "no", "not required: another shell can be used");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-noshell-"));
+    try {
+        const env = { ...process.env, HOME: d, DOT_LOGS: path.join(d, "logs"), SELL_DIR: path.join(d, "nosell"), DOT_LANG: "vi" };
+        const out = (r => r.stdout + r.stderr)(spawnSync("bash", [path.join(root, "install.sh"), "--update", "--dry-run"], { encoding: "utf8", env }));
+        assert.doesNotMatch(out, /git clone|Shell Hoàng Đức Sell/, "no shell installed by an update");
+        assert.match(out, /Cấu hình người dùng/);
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        for (const c of ["qs", "niri"]) fs.writeFileSync(path.join(bin, c), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const doc = spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/doctor.sh"; doctor_main`], { encoding: "utf8", env: { ...env, PATH: bin + ":" + process.env.PATH, DOT: root } });
+        assert.match(doc.stdout, /Không cài shell Hoàng Đức Sell/);
+        assert.doesNotMatch(doc.stdout, /Shell không chạy/);
+        const mod = fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8");
+        assert.match(mod, /soft_fail "\$\(t "Màn hình đăng nhập dùng theme của shell/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

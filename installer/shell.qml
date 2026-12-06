@@ -184,6 +184,21 @@ ShellRoot {
         addLog(e.text);
     }
 
+    // what the install will change on the system (4.26): lib/plan.sh with the parts and options picked,
+    // made again each time the summary is shown (a dry run — nothing changes); "" while it runs
+    property string planText: ""
+    onOnSummaryChanged: if (onSummary && page === "wizard") makePlan()
+    function makePlan(): void {
+        planText = "";
+        const args = ["bash", dot + "/lib/plan.sh", selected().map(m => m.id).join(",")];
+        for (const o of chosenOpts()) args.push("--set", o.key + "=" + String(values[o.key] ?? o.def).replace(/[\r\n]/g, " "));
+        planner.running = false; planner.command = args; planner.running = true;
+    }
+    Process {
+        id: planner
+        environment: ({ DOT_LANG: I18n.lang })
+        stdout: StdioCollector { onStreamFinished: app.planText = text.trim() || "-" }
+    }
     Process {
         id: lister
         // asked again while still listing (the language changed): run once more after (audit 4 R1#L1)
@@ -539,6 +554,32 @@ ShellRoot {
                                     text: modelData.label + ": " + modelData.text
                                     font.family: Ui.font; font.pixelSize: 12; color: Ui.fg
                                 }
+                            }
+                        }
+                    }
+                    // the system files, services… the install will change (lib/plan.sh): read before Install
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: planCol.implicitHeight + 24
+                        radius: 14
+                        color: Ui.container
+                        border.width: 1
+                        border.color: Qt.alpha(Ui.primary, 0.4)
+                        ColumnLayout {
+                            id: planCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 12
+                            spacing: 4
+                            RowLayout {
+                                Icon { icon: "rule_settings"; color: Ui.primary; font.pixelSize: 18 }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: I18n.tr("Thay đổi trên hệ thống:"); font.family: Ui.font; font.pixelSize: 14; font.weight: Font.DemiBold; color: Ui.fg }
+                            }
+                            Text { textFormat: Text.PlainText
+                                Layout.leftMargin: 26
+                                Layout.fillWidth: true
+                                wrapMode: Text.WrapAnywhere
+                                text: app.planText === "" ? I18n.tr("Đang lập danh sách…") : app.planText === "-" ? I18n.tr("Không lập được danh sách thay đổi (xem: engine/run.sh --run %1 --dry-run)").arg(app.selected().map(m => m.id).join(",")) : app.planText
+                                font.family: Ui.font; font.pixelSize: 12; color: Ui.fgDim
                             }
                         }
                     }

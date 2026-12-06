@@ -4,6 +4,8 @@
 #   install.sh --aur-review [<package>…]
 #   (no package: every AUR package the installer's lists name — packages/*.txt, the modules' own,
 #    the shell's packages/*.txt when its clone is there — that is not installed yet)
+#   aur-review.sh --with-shell      (install.sh, before the first install: the shell not downloaded yet —
+#                                    its lists read from a throwaway shallow clone of $SELL_REPO)
 # Each package and the AUR packages it needs is fetched (paru -G: git only, nothing of it runs), its
 # files listed and shown in $PAGER (PKGBUILD first; changes since the last approval as a diff), then
 # asked: y = approved (its files' hash noted in $AUR_APPROVED: the build refuses anything else),
@@ -17,6 +19,14 @@ REVIEWED="$(dirname "$AUR_APPROVED")/aur-reviewed"      # the approved files, fo
 SELL_DIR="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}"
 read -r -a PAGER_CMD <<< "${PAGER:-less -R}"     # (the pager and its flags)
 
+WITH_SHELL=0
+[ "${1:-}" = --with-shell ] && { WITH_SHELL=1; shift; }
+# (the shell's lists before it is cloned: a throwaway shallow clone, removed at the end)
+SELL_TMP=""
+if [ $WITH_SHELL = 1 ] && [ ! -f "$SELL_DIR/packages/required.txt" ] && [ -n "${SELL_REPO:-}" ]; then
+    SELL_TMP="$(mktemp -d)" && GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 -- "$SELL_REPO" "$SELL_TMP/s" 2>/dev/null && SELL_DIR="$SELL_TMP/s"
+fi
+trap '[ -z "$SELL_TMP" ] || rm -rf -- "$SELL_TMP"' EXIT
 # Every package name the installer's lists hold (the AUR ones are found below)
 listed() {
     local f

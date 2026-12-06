@@ -22,8 +22,8 @@
 - **CachyOS "No Desktop" 版**（内核 `linux-cachyos`、引导程序 limine、btrfs + snapper——见
   `packages/base-reference.txt`）。如果机器上已有其他桌面，安装程序会在继续之前再次询问。
 - 一个具有 `sudo` 权限的普通账户（不要以 root 运行——安装程序会自行调用 sudo），并且已联网。
-- 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（不是
-  `quickshell-git`）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
+- 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（若你选择，也可用
+  AUR 的 `quickshell-git`，见 [`QS_BUILD`](#quickshell-版本qs_build)）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
 - 安装任何东西之前，安装程序会检查机器并**一次**列出所有缺少的项：在系统不是 CachyOS、没有 pacman、仓库中的 niri 低于 26.04、
   或 `/` 剩余空间不足 15 GB 时停止；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
   仍想在其他系统上安装（风险自负）：`DOT_PREFLIGHT=warn ~/dotfiles/install.sh`。
@@ -68,6 +68,7 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | `install.sh --dry-run` | 只打印将要执行的操作（可与上面的命令组合） |
 | `install.sh --lang en` | 安装程序语言：`vi`、`en`、`zh`（默认取自 `$LANG`；两种界面都可在第一步选择） |
 | `install.sh --list` | 列出各部分 |
+| `install.sh --plan [<id>,…]` | 打印这些部分（默认：已开启的部分）将更改的系统上所有文件、目录、服务、用户组和防火墙规则的列表；不更改任何东西 |
 | `install.sh --update` | 更新仓库和外壳并重新链接配置（见[更新](#更新)） |
 | `install.sh --rollback` | 回到最近一次 `--update` 之前（仓库、外壳、链接） |
 | `install.sh --resume` | 继续上次安装中未完成的部分（失败或被中断），使用已保存的选项 |
@@ -138,11 +139,17 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 
 ## 系统上的改动
 
+安装之前，两种界面都会显示**系统上的更改**框：你的选择将更改的文件、目录、服务、用户组、登录 shell 和防火墙规则的准确列表
+（文字界面在列表之后再次询问 `[y/N]`）。无需打开界面即可预览：`~/dotfiles/install.sh --plan`（或 `--plan sell,drives`）。
+列表中的一切，`--restore` 都会原样恢复，精确到每个字节和文件权限（自动测试覆盖整个
+安装 → 撤销的往返过程）；已安装的软件包只会列出并附上移除命令，不会自动移除。
+
 | 部分 | 改动 | `--restore` |
 | --- | --- | --- |
 | 核心系统 | 向 `/etc/pacman.conf` 添加 `[multilib]`（若尚无） | 恢复旧文件 |
 | 核心系统 | 仅当你选择时：移除 alacritty、konsole、foot、wezterm、gnome-terminal、xterm（`REMOVE_TERMINALS`）、zsh（`REMOVE_ZSH`：登录 shell 若是 zsh 则先改为 fish）、yay（`REMOVE_YAY`） | 软件包不重新安装；仅当旧 shell 仍存在时登录 shell 才改回 |
 | 外观与 fish | 仅当你选择 `LOGIN_SHELL=fish`：登录 shell 改为 fish | 改回旧 shell |
+| Hoàng Đức Sell 外壳 | 仅当你选择与现有版本不同的 `QS_BUILD=git` / `release`：在 `quickshell` 与 `quickshell-git` 软件包之间切换 | 软件包不会切换回去（下次用 `QS_BUILD`） |
 | Hoàng Đức Sell 外壳 | 仅当你选择 `QS_PIN=yes`：把 `quickshell` 加入 `/etc/pacman.conf` 的 `IgnorePkg` | 恢复旧文件 |
 | 用户配置 | `$HOME` 中同名文件移到 `~/.dotfiles-backup/<时间>/` | 放回 |
 | 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、辅助程序、服务） |
@@ -169,7 +176,10 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 | 编程 | `visual-studio-code-bin`、`rider`、`playwright-cli`、`powershell-bin` |
 | OneDrive | `onedrive-abraunegg`、`onedrivegui` |
 
-如果想在构建前自己阅读 PKGBUILD（默认安装程序不会询问，以便无人值守运行）：
+通过界面（图形或文字）进行的首次安装，在打开界面之前，安装程序会在 TTY 上询问：“构建前逐个阅读并批准软件包的 PKGBUILD？[Y/n]”。
+回车表示**是**：安装程序立即打开下面的审阅流程（包括外壳的 AUR 软件包）并开启 `AUR_REVIEW=yes`；
+答案会被保存，以后不再询问。无人值守安装（`--all`、`--config`）不询问，`AUR_REVIEW` 默认为 `no`。
+随时都可以重新审阅或追加审阅：
 
 ```sh
 ~/dotfiles/install.sh --aur-review            # 安装程序将构建的所有 AUR 软件包（包括它们需要的 AUR 软件包）
@@ -195,12 +205,21 @@ SELL_REF=<tag-或-commit> ~/dotfiles/install.sh
 固定版本后，外壳的克隆是分离 HEAD 的检出，其中直接 `git pull` 会失败；请用
 `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>` 更新。
 
+### Quickshell 版本（`QS_BUILD`）
+
+选项 `QS_BUILD`（Hoàng Đức Sell 外壳部分）：`auto`（默认）保留已安装的版本，尚未安装则安装发布版；
+`release` 使用仓库中的 `quickshell` 0.3.2 软件包；`git` 使用 AUR 的 `quickshell-git`（按 AUR 软件包一节所述方式构建，
+`AUR_REVIEW` 适用）。两个软件包相互冲突，所以安装程序分两步切换：只有新软件包构建 / 下载完成后才移除旧软件包，
+新软件包安装失败则重新安装旧软件包。外壳在两个版本上都经过测试（每周 CI）；git 版本跟随 Quickshell 的主分支，
+因此 API 可能走在前面 — 遇到错误就改回 `QS_BUILD=release` 并执行 `install.sh --repair sell`。使用 git 版本时，
+Qt 变化后机器不会自行重新构建（无人在场时不运行 AUR 的 PKGBUILD）：外壳会提示运行 `scripts/rebuild-quickshell.sh`。
+
 ### 固定 Quickshell（`QS_PIN`）
 
 外壳是为 **Quickshell 0.3.2** 编写的。默认情况下 `quickshell` 与其他软件包一样升级；当机器运行的不是 0.3 版本时，
 外壳会在 **设置 → 关于 → 安装后待完成的事项** 中提示（并在启动时通知），同时说明如何回退
 到 0.3.2。选择 `QS_PIN=yes`（Hoàng Đức Sell 外壳部分），安装程序会把 `quickshell` 加入
-`/etc/pacman.conf` 的 `IgnorePkg`：`pacman -Syu` 不再升级它；Qt 变化时，机器会自行重新构建当前已安装的版本（服务
+`/etc/pacman.conf` 的 `IgnorePkg`（仅限发布版）：`pacman -Syu` 不再升级它；Qt 变化时，机器会自行重新构建当前已安装的版本（服务
 `hoangducdt-quickshell-rebuild`）。取消固定：从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
 
 ## 快捷键
@@ -309,6 +328,7 @@ modules/NN-<id>.sh  每个部分：头部（# title/desc/warn/default/group/requ
 packages/*.txt      按组划分的软件包列表
 home/               配置文件，一一链接到 $HOME（home.copy：复制而非链接；home.local：原机器专用）
 scripts/restore.sh  撤销一次安装（install.sh --restore）
+lib/plan.sh         安装前系统上的更改列表（install.sh --plan，两种界面中的框）
 config.env          各选项的默认值
 tests/              node --test 'tests/*.test.js'（引擎，每个模块用假命令以 dry-run 运行）
 ```

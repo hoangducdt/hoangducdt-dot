@@ -33,6 +33,6 @@
 
 ## 4. Optimization & pre-release verification
 
-- [ ] `4.22` `HIGH` Real check of the "community-ready" batch on a clean CachyOS virtual machine (pre-install check, removal options, PKGBUILD review, `QS_PIN`, `--uninstall`) → `docs/4.22-community-vm-check.md`
+- [ ] `4.22` `HIGH` Real check of the "community-ready" batch on a clean CachyOS virtual machine (pre-install check, removal options, PKGBUILD review, `QS_PIN`, `QS_BUILD`, `--plan`, `--uninstall`) → `docs/4.22-community-vm-check.md`
 - [ ] `5.9` `LOW` Community release: README screenshots/GIFs, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / round 5 + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*

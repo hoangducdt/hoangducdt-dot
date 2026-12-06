@@ -74,7 +74,7 @@ main() {
         if [ "${pe:-0}" != 0 ]; then warn "fstab sẽ có lỗi cú pháp với $mp (findmnt --verify) — bỏ qua $uuid"; continue; fi
         root_append /etc/fstab "$line" || { warn "Không ghi được /etc/fstab"; return 1; }
         # (a mount point made here is noted: --restore removes it again when empty — 5.5 A3)
-        [ -d "$mp" ] || manifest mkdir "$mp"
+        [ -d "$mp" ] || { plan mkdir "$mp"; manifest mkdir "$mp"; }
         as_root mkdir -p "$mp"
         info "+ $mp"
     done

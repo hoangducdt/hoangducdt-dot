@@ -24,8 +24,8 @@ là có hệ thống hoàn chỉnh.
 - **CachyOS bản "No Desktop"** (kernel `linux-cachyos`, bootloader limine, btrfs + snapper — xem
   `packages/base-reference.txt`). Máy đã có giao diện khác thì bộ cài hỏi lại trước khi cài.
 - Một tài khoản thường có quyền `sudo` (đừng chạy bằng root — bộ cài tự gọi sudo) và có mạng.
-- Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (không dùng
-  `quickshell-git`), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
+- Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (hoặc
+  `quickshell-git` từ AUR nếu bạn chọn, xem [`QS_BUILD`](#bản-quickshell-qs_build)), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
 - Trước khi cài gì, bộ cài kiểm tra máy và liệt kê **mọi** thứ thiếu cùng lúc: dừng khi không phải
   CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB; chỉ cảnh báo khi thiếu
   kernel `linux-cachyos`, limine, btrfs, snapper, RAM dưới 4 GB, chạy pin, khởi động BIOS. Vẫn muốn cài
@@ -73,6 +73,7 @@ trả lời từng tuỳ chọn; Enter = giữ mặc định).
 | `install.sh --dry-run` | chỉ in ra những gì sẽ làm (kết hợp được với các lệnh trên) |
 | `install.sh --lang en` | ngôn ngữ của bộ cài: `vi`, `en`, `zh` (mặc định theo `$LANG`; giao diện đồ hoạ và giao diện chữ cho chọn ở bước đầu) |
 | `install.sh --list` | liệt kê các phần |
+| `install.sh --plan [<id>,…]` | in danh sách mọi tệp, thư mục, dịch vụ, nhóm, tường lửa trên hệ thống mà các phần đó (mặc định: các phần bật sẵn) sẽ đổi; không đổi gì |
 | `install.sh --update` | cập nhật repo và shell, liên kết lại cấu hình (xem [Cập nhật](#cập-nhật)) |
 | `install.sh --rollback` | quay lại bản trước lần `--update` gần nhất (repo, shell, liên kết) |
 | `install.sh --resume` | chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi hoặc bị ngắt), với lựa chọn đã lưu |
@@ -145,11 +146,18 @@ trong `~/.config/niri/cfg/keybinds.kdl`.
 
 ## Những gì thay đổi trên hệ thống
 
+Trước khi cài, cả hai giao diện hiện ô **Thay đổi trên hệ thống**: danh sách đúng các tệp, thư mục, dịch vụ,
+nhóm, shell đăng nhập và luật tường lửa mà lựa chọn của bạn sẽ đổi (giao diện chữ hỏi lại `[y/N]` sau danh
+sách). Xem trước không cần mở giao diện: `~/dotfiles/install.sh --plan` (hoặc `--plan sell,drives`). Mọi thứ
+trong danh sách đó `--restore` trả lại đúng như cũ, đến từng byte và quyền tệp (có test tự động cho cả vòng
+cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ, không tự gỡ.
+
 | Phần | Thay đổi | `--restore` |
 | --- | --- | --- |
 | Hệ thống lõi | thêm `[multilib]` vào `/etc/pacman.conf` (khi chưa có) | trả lại file cũ |
 | Hệ thống lõi | chỉ khi bạn chọn: gỡ alacritty, konsole, foot, wezterm, gnome-terminal, xterm (`REMOVE_TERMINALS`), zsh (`REMOVE_ZSH`: shell đăng nhập đang là zsh thì đổi sang fish trước), yay (`REMOVE_YAY`) | gói không cài lại; shell đăng nhập về shell cũ chỉ khi shell cũ còn |
 | Giao diện & fish | chỉ khi bạn chọn `LOGIN_SHELL=fish`: shell đăng nhập đổi sang fish | về shell cũ |
+| Shell Hoàng Đức Sell | chỉ khi bạn chọn `QS_BUILD=git` / `release` khác bản đang có: đổi giữa gói `quickshell` và `quickshell-git` | gói không đổi lại (`QS_BUILD` lần sau) |
 | Shell Hoàng Đức Sell | chỉ khi bạn chọn `QS_PIN=yes`: thêm `quickshell` vào `IgnorePkg` của `/etc/pacman.conf` | trả lại file cũ |
 | Cấu hình người dùng | file trùng tên trong `$HOME` chuyển sang `~/.dotfiles-backup/<thời-gian>/` | trả lại |
 | Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, helper root `/usr/lib/hoangducdt/sddm-install`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, helper, dịch vụ) |
@@ -177,8 +185,10 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-Muốn tự đọc PKGBUILD trước khi build (mặc định bộ cài không hỏi, để chạy được không cần người ngồi trước
-máy):
+Lần cài đầu tiên bằng giao diện (đồ hoạ hoặc chữ), trước khi mở giao diện bộ cài hỏi trên TTY: "Đọc và duyệt
+PKGBUILD từng gói trước khi build? [Y/n]". Enter là **có**: bộ cài mở ngay phần duyệt bên dưới (gồm cả gói AUR
+của shell) và bật `AUR_REVIEW=yes`; câu trả lời được lưu, lần sau không hỏi lại. Cài không người ngồi
+(`--all`, `--config`) thì không hỏi và `AUR_REVIEW` mặc định `no`. Duyệt lại hoặc duyệt thêm lúc nào cũng được:
 
 ```sh
 ~/dotfiles/install.sh --aur-review            # mọi gói AUR bộ cài sẽ build (kể cả gói AUR chúng cần)
@@ -205,12 +215,22 @@ SELL_REF=<tag-hoặc-commit> ~/dotfiles/install.sh
 Khi ghim, bản clone của shell là một checkout tách (detached HEAD) nên `git pull` thường trong đó sẽ
 lỗi; cập nhật bằng `git -C ~/.local/share/hoangducdt-sell fetch --tags && git -C ~/.local/share/hoangducdt-sell checkout <tag>`.
 
+### Bản Quickshell (`QS_BUILD`)
+
+Tuỳ chọn `QS_BUILD` (phần Shell Hoàng Đức Sell): `auto` (mặc định) giữ bản đang có, chưa có thì cài bản phát
+hành; `release` dùng gói `quickshell` 0.3.2 của repo; `git` dùng `quickshell-git` từ AUR (build theo cách ở
+mục Gói AUR, `AUR_REVIEW` áp dụng). Hai gói xung đột nên bộ cài đổi làm hai bước: gói cũ chỉ bị gỡ khi gói
+mới đã build / tải xong, cài gói mới lỗi thì cài lại gói cũ. Shell kiểm tra trên cả hai bản (CI hằng tuần); bản
+git theo nhánh chính của Quickshell nên có thể đi trước API — gặp lỗi thì quay về `QS_BUILD=release` và
+`install.sh --repair sell`. Với bản git, Qt đổi thì máy không tự build lại (PKGBUILD AUR không chạy khi không
+có người): shell nhắc chạy `scripts/rebuild-quickshell.sh`.
+
 ### Ghim Quickshell (`QS_PIN`)
 
 Shell viết cho **Quickshell 0.3.2**. Mặc định `quickshell` được nâng như mọi gói; khi máy chạy bản khác 0.3,
 shell báo ở **Cài đặt → Giới thiệu → Việc còn lại sau khi cài** (kèm thông báo lúc khởi động) và cách quay
 về 0.3.2. Chọn `QS_PIN=yes` (phần Shell Hoàng Đức Sell) để bộ cài thêm `quickshell` vào `IgnorePkg` của
-`/etc/pacman.conf`: `pacman -Syu` không nâng nó nữa; Qt đổi thì máy tự build lại đúng bản đang có (dịch vụ
+`/etc/pacman.conf` (chỉ với bản phát hành): `pacman -Syu` không nâng nó nữa; Qt đổi thì máy tự build lại đúng bản đang có (dịch vụ
 `hoangducdt-quickshell-rebuild`). Bỏ ghim: xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
 
 ## Phím tắt
@@ -326,6 +346,7 @@ modules/NN-<id>.sh  từng phần: header (# title/desc/warn/default/group/requi
 packages/*.txt      danh sách gói theo nhóm
 home/               file cấu hình, liên kết 1-1 vào $HOME (home.copy: chép thay vì liên kết; home.local: phần riêng của máy gốc)
 scripts/restore.sh  hoàn tác một lần cài (install.sh --restore)
+lib/plan.sh         danh sách thay đổi trên hệ thống trước khi cài (install.sh --plan, ô trong hai giao diện)
 config.env          giá trị mặc định cho các tuỳ chọn
 tests/              node --test 'tests/*.test.js'  (engine, mọi module chạy dry-run với lệnh giả)
 ```

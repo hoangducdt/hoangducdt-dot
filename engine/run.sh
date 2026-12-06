@@ -10,6 +10,10 @@
 #                                  choice:a,b,…, multi:a,b,… (several, comma-joined), drives, iface,
 #                                  dirs (several folders, ";"-joined), packages:<group>; default may use config.env vars)
 #   run.sh --detect               the machine: drive/iface/gpu lines (lib/detect.sh)
+#   run.sh --plan id,id,… [--set KEY=VALUE]…
+#                                 what --run would change on the system, nothing run: one line per change,
+#                                 kind<TAB>what (file, dir, shellfile, svc <unit> enable|disable, group,
+#                                 shell, ufw, nm, mkdir — lib/common.sh plan)
 #   run.sh --run id,id,… [--set KEY=VALUE]… [--dry-run]
 #       runs the chosen modules in file order; required modules always run. Output:
 #         @module <id> start <i> <n> <title>  ·  @module <id> ok|warn|fail <code> <seconds>
@@ -273,6 +277,18 @@ case "${1:-}" in
         setopts
         runmods "$sel"; rc=$?
         rm -f "$OPTKEYS"; exit $rc ;;
+    # what a run would change on the system, before it runs (4.26): the same run as a dry run, its
+    # output dropped (and its log kept out of the install logs), only the changes it noted
+    # (lib/common.sh plan) — "kind<TAB>what…" lines, first seen first, each once
+    --plan)
+        shift
+        pf=$(mktemp) pl=$(mktemp -d)
+        trap 'rm -rf "$pf" "$pl"' EXIT
+        DOT_PLAN="$pf" DOT_LOGS="$pl" bash "$0" --run "$@" --dry-run >/dev/null 2>&1; rc=$?
+        awk -F'\t' '{ k = ($1 == "shellfile" ? "file" : $1) FS $2 FS $3 } !seen[k]++' "$pf"
+        # (a module id or option refused: said, like --run)
+        [ $rc = 2 ] && { t "Không lập được danh sách thay đổi (xem: engine/run.sh --run %1 --dry-run)" "${1:-}" >&2; echo >&2; exit 2; }
+        exit 0 ;;
     # (the comment block at the top, up to its first non-comment line: never drifts when it grows)
     *) awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0"; exit 2 ;;
 esac

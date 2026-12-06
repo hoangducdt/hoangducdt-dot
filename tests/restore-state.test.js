@@ -169,7 +169,7 @@ test("system writes go through the backed-up helpers; a mount point the install 
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8").split("\n").filter(l => !/^\s*#/.test(l)).join("\n");
         assert.doesNotMatch(src, /\b(as_root|sudo)\s+(tee|cp|mv|install|sed\s+-i|ln)\b/, f + ": use root_write / root_append / backup_root");
     }
-    assert.match(fs.readFileSync(path.join(root, "modules/72-drives.sh"), "utf8"), /\[ -d "\$mp" \] \|\| manifest mkdir "\$mp"/);
+    assert.match(fs.readFileSync(path.join(root, "modules/72-drives.sh"), "utf8"), /\[ -d "\$mp" \] \|\| \{ plan mkdir "\$mp"; manifest mkdir "\$mp"; \}/);
     const rs = fs.readFileSync(path.join(root, "scripts/restore.sh"), "utf8");
     assert.match(rs, /mkdir\) if \[\[ "\$path" =~ \^\/\(mnt\|media\)/);
     assert.match(rs, /sudo rmdir --ignore-fail-on-non-empty/);

@@ -33,6 +33,6 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.22` `HIGH` Kiểm thật đợt "sẵn sàng cộng đồng" trên máy ảo CachyOS sạch (preflight, tuỳ chọn gỡ, duyệt PKGBUILD, `QS_PIN`, `--uninstall`) → `docs/4.22-community-vm-check.md`
+- [ ] `4.22` `HIGH` Kiểm thật đợt "sẵn sàng cộng đồng" trên máy ảo CachyOS sạch (preflight, tuỳ chọn gỡ, duyệt PKGBUILD, `QS_PIN`, `QS_BUILD`, `--plan`, `--uninstall`) → `docs/4.22-community-vm-check.md`
 - [ ] `5.9` `LOW` Phát hành cho cộng đồng: ảnh/GIF README, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / lần 5 + reset lịch sử `4.3.1` + việc chung hai repo: `../hoangducdt-sell/ROADMAP.md`)*

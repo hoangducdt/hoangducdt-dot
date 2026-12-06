@@ -120,7 +120,7 @@ test("20-sell: no second rebuild while the background one runs; the comment no l
 test("rebuild --auto: nothing when quickshell already matches Qt; --auto only as root", asUser, () => {
     const { r, calls } = harness({ built: "6.12.1" });
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(calls, /git|makepkg|pacman -[SU]/, "same Qt: nothing built");
+    assert.doesNotMatch(calls, /(^|\s)git |makepkg|pacman -[SU]/m, "same Qt: nothing built");
     const r2 = spawnSync("bash", [path.join(root, "scripts/rebuild-quickshell.sh"), "--auto"], { encoding: "utf8", env: { ...process.env, PATH: "/usr/bin:/bin" } });
     assert.notEqual(r2.status, 0);
 });

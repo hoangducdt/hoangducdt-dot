@@ -130,7 +130,7 @@ kéo bản mới của repo và shell, liên kết lại home/, kiểm tra confi
 hoàn tác một lần cài (mặc định: lần gần nhất) — xem scripts/restore.sh	undoes one run (default: the latest) — see scripts/restore.sh	撤销一次安装（默认：最近一次）——见 scripts/restore.sh
 ngôn ngữ: vi | en | zh (mặc định theo $LANG)	language: vi | en | zh (default from $LANG)	语言：vi | en | zh（默认依据 $LANG）
 Log: %1 (đọc được cả từ USB live nếu máy không vào được)	Log: %1 (readable from a live USB too if the machine does not boot)	日志：%1（无法进入系统时也可从 Live USB 读取）
-Máy đang có %1; shell cần Quickshell bản phát hành (gói quickshell). Gỡ trước: sudo pacman -Rdd %1 — rồi chạy lại install.sh.	This machine has %1; the shell needs the release build of Quickshell (the quickshell package). Remove it first: sudo pacman -Rdd %1 — then run install.sh again.	本机已安装 %1；桌面外壳需要 Quickshell 正式版（quickshell 软件包）。请先移除：sudo pacman -Rdd %1，然后重新运行 install.sh。
+Máy đang có %1 — được giữ nguyên (phần Shell, tuỳ chọn Bản Quickshell: auto); chọn release để về gói quickshell của repo.	This machine has %1 — it is kept (the Shell part, option Quickshell build: auto); pick release to go back to the repo's quickshell package.	本机已安装 %1——将保留（桌面外壳部分，选项 Quickshell 版本：auto）；选择 release 可换回仓库的 quickshell 软件包。
 Giao diện đồ hoạ cần các gói trên (chạy thử không cài gì) — dùng giao diện chữ.	The graphical installer needs the packages above (a trial run installs nothing) — using the text one.	图形安装界面需要上述软件包（试运行不安装任何东西）——改用文本界面。
 Không có bản sao lưu nào có danh sách thay đổi (%1)	No backup with a list of changes (%1)	没有带更改清单的备份（%1）
 Khôi phục lần cài %1	Restoring install run %1	正在还原安装批次 %1
@@ -243,3 +243,23 @@ Gói AUR bộ cài sẽ build: %1	AUR packages the installer will build: %1	安�
 Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua	The login screen uses the Hoàng Đức Sell shell's theme — the shell is not installed (%1), skipped	登录界面使用 Hoàng Đức Sell 外壳的主题——外壳未安装（%1），已跳过
 Đã cập nhật (không có shell Hoàng Đức Sell — chỉ cấu hình).	Updated (no Hoàng Đức Sell shell — the configuration only).	已更新（未安装 Hoàng Đức Sell 外壳——仅更新配置）。
 Không cài shell Hoàng Đức Sell (dùng shell khác) — bỏ qua phần kiểm shell	The Hoàng Đức Sell shell is not installed (another shell in use) — shell checks skipped	未安装 Hoàng Đức Sell 外壳（使用其他外壳）——跳过外壳检查
+tạo thư mục %1	create the folder %1	创建文件夹 %1
+tắt %1	disable %1	禁用 %1
+bật %1	enable %1	启用 %1
+thêm tài khoản của bạn vào nhóm %1	add your account to the group %1	将你的账户加入 %1 组
+đổi shell đăng nhập sang %1	change the login shell to %1	将登录 shell 改为 %1
+bật tường lửa ufw	turn on the ufw firewall	启用 ufw 防火墙
+mở tường lửa: %1	open the firewall: %1	开放防火墙：%1
+tạo hồ sơ mạng %1	create the network profile %1	创建网络配置 %1
+Không sửa tệp hệ thống nào (chỉ cài gói và cấu hình trong thư mục nhà).	No system file is changed (only packages and settings in your home folder).	不修改任何系统文件（仅安装软件包和主目录中的配置）。
+Tệp hệ thống sẽ sửa hoặc tạo (sao lưu trước — install.sh --restore trả lại như cũ):	System files that will be changed or created (backed up first — install.sh --restore puts them back):	将修改或创建的系统文件（先备份——install.sh --restore 可还原）：
+Tệp hệ thống của shell (gỡ bằng scripts/install.sh --uninstall trong thư mục shell):	The shell's system files (removed by scripts/install.sh --uninstall in the shell's folder):	桌面外壳的系统文件（在外壳目录中运行 scripts/install.sh --uninstall 移除）：
+Dịch vụ (--restore trả lại):	Services (--restore puts them back):	服务（--restore 可还原）：
+Thay đổi khác (--restore trả lại):	Other changes (--restore puts them back):	其他更改（--restore 可还原）：
+Không lập được danh sách thay đổi (xem: engine/run.sh --run %1 --dry-run)	Could not list the changes (see: engine/run.sh --run %1 --dry-run)	无法列出更改（参见：engine/run.sh --run %1 --dry-run）
+liệt kê tệp hệ thống, dịch vụ… sẽ bị đổi, không cài gì (mặc định: các phần bật sẵn)	list the system files, services… that would change, installing nothing (default: the parts on by default)	列出将被更改的系统文件、服务等，不安装任何东西（默认：默认启用的部分）
+Thay đổi trên hệ thống:	Changes to the system:	系统上的更改：
+Đang lập danh sách…	Making the list…	正在生成列表…
+Một số phần mềm được build từ AUR — kho do người dùng đóng góp, không ai kiểm duyệt; tệp PKGBUILD của mỗi gói chạy trên máy bạn khi build.	Some software is built from the AUR — a repository of user contributions that nobody vets; each package's PKGBUILD runs on your machine when it is built.	部分软件从 AUR 构建——这是用户贡献的软件库，无人审核；每个软件包的 PKGBUILD 会在构建时于你的机器上运行。
+Đọc và duyệt PKGBUILD từng gói trước khi build? (gói chưa duyệt được bỏ qua và báo tên) [Y/n] 	Read and approve each package's PKGBUILD before it is built? (packages not approved are skipped and named) [Y/n] 	构建前逐个阅读并批准软件包的 PKGBUILD？（未批准的软件包将被跳过并列出）[Y/n] 
+Duyệt chưa xong — gói chưa duyệt sẽ được bỏ qua; duyệt sau: install.sh --aur-review rồi install.sh --repair <phần>	Review not finished — packages not approved will be skipped; review later: install.sh --aur-review then install.sh --repair <part>	审查未完成——未批准的软件包将被跳过；之后审查：install.sh --aur-review，然后 install.sh --repair <部分>

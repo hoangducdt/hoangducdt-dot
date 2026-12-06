@@ -17,12 +17,12 @@
 # hint: LTS_KERNEL | Thêm một kernel bản dài hạn vào menu khởi động: kernel chính lỗi sau một lần cập nhật thì vẫn vào được máy.
 # hint[en]: LTS_KERNEL | Adds a long-term kernel to the boot menu: if the main kernel breaks after an update, the machine still starts.
 # hint[zh]: LTS_KERNEL | 在启动菜单中添加长期支持内核：主内核在更新后出错时，仍可进入系统。
-# option: AUR_REVIEW | choice:no,yes | no | Duyệt PKGBUILD trước khi build gói AUR
+# option: AUR_REVIEW | choice:no,yes | $AUR_REVIEW | Duyệt PKGBUILD trước khi build gói AUR
 # label[en]: AUR_REVIEW | Review PKGBUILDs before building AUR packages
 # label[zh]: AUR_REVIEW | 构建 AUR 软件包前审查 PKGBUILD
-# hint: AUR_REVIEW | "yes" = chỉ build gói AUR đã đọc và duyệt trước bằng install.sh --aur-review (trên TTY); gói chưa duyệt hoặc PKGBUILD đã đổi thì bỏ qua và báo tên.
-# hint[en]: AUR_REVIEW | "yes" = build only the AUR packages read and approved beforehand with install.sh --aur-review (on a TTY); one not approved, or whose PKGBUILD changed, is skipped and named.
-# hint[zh]: AUR_REVIEW | "yes" = 只构建事先用 install.sh --aur-review（在 TTY 上）阅读并批准的 AUR 软件包；未批准或 PKGBUILD 已变更的软件包会被跳过并列出。
+# hint: AUR_REVIEW | "yes" = chỉ build gói AUR đã đọc và duyệt (bộ cài hỏi ở TTY trước khi mở giao diện, hoặc install.sh --aur-review); gói chưa duyệt hoặc PKGBUILD đã đổi thì bỏ qua và báo tên.
+# hint[en]: AUR_REVIEW | "yes" = build only the AUR packages read and approved (the installer asks on the TTY before its window opens, or install.sh --aur-review); one not approved, or whose PKGBUILD changed, is skipped and named.
+# hint[zh]: AUR_REVIEW | "yes" = 只构建已阅读并批准的 AUR 软件包（安装程序在打开界面前于 TTY 上询问，或使用 install.sh --aur-review）；未批准或 PKGBUILD 已变更的软件包会被跳过并列出。
 # option: REMOVE_TERMINALS | choice:keep,remove | keep | Terminal khác (konsole, alacritty, foot…)
 # label[en]: REMOVE_TERMINALS | Other terminals (konsole, alacritty, foot…)
 # label[zh]: REMOVE_TERMINALS | 其他终端（konsole、alacritty、foot…）

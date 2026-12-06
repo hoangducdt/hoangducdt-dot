@@ -19,7 +19,8 @@ mindmap
       cage + installer/ or lib/tui.sh
       --update – lib/update.sh: preview, try the shell, roll back automatically · --rollback · --restore · --doctor – lib/doctor.sh, read-only
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash
+      --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash · asked on the first install
+      --plan – lib/plan.sh: list of changes to the system, changes nothing
     installer/
       shell.qml · Ui.qml · I18n
       OptionField dir/dirs · FolderPicker
@@ -30,14 +31,14 @@ mindmap
       snapper snapshot · packages before/after · last-run · per-part timing
       lines @log @module @progress @status @done
     lib/
-      common.sh run · backup · link_home · manifest
+      common.sh run · backup · link_home · manifest · plan
       preflight.sh – network, machine, target system CachyOS, niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh
       detect.sh GPU · machine
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
-      08 language · 10 core · 15 GPU · 20 sell
+      08 language · 10 core · 15 GPU · 20 sell – QS_BUILD release / quickshell-git
       30 home · 35 style · 40 login – root helper /usr/lib/hoangducdt · 45 input method
       50 apps · 55 games · 60 dev
       70 network · 71 kdeconnect · 72 drives · 75 steam · 76 onedrive · 77 backup
@@ -60,12 +61,15 @@ flowchart TD
     A["User runs install.sh on a TTY"] --> B["sudo -v, keep the sudo session"]
     B --> PF["lib/preflight.sh: network? machine, target system (CachyOS, niri ≥ 26.04)? machine already has a desktop?"]
     PF -->|"any ✗ line"| STOP["stop, nothing installed"]
-    PF --> C["pacman -Syu + the minimum: cage, quickshell, fonts"]
+    PF --> AQ["first time: review AUR PKGBUILDs? → aur-review.sh"]
+    AQ --> C["pacman -Syu + the minimum: cage, quickshell, fonts"]
     C --> D{"UI up within 15 s?"}
     D -->|yes| E["installer/ in cage: choose modules + options"]
     BR["install.sh temporarily mounts unmounted drives (read-only, $RUN/drives)"] -->|"drives.list"| E
     E -->|"drives.js: temp location ≠ mounted; folder on an unmounted drive → Install blocked"| E
     D -->|no| F["lib/tui.sh: text-based choice"]
+    PLAN["engine/run.sh --plan → lib/plan.sh: files, services, groups… that will change"] -->|"box: Changes to the system"| E
+    PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
     F --> G
     CFG["config.env + lib/config.sh"] --> G

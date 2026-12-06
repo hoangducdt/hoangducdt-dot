@@ -27,10 +27,16 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - Module mới: KDE Connect (tắt sẵn) — nối điện thoại; cổng 1714–1764 chỉ mở cho mạng riêng.
 - fastfetch: logo chọn ngẫu nhiên giữa ảnh của bạn trong `~/.config/fastfetch/logo` và logo động shell
   sinh theo màu theme (GIF chuyển động trong kitty); hàm nằm ở `~/.config/fish/functions/fastfetch.fish`.
+- `install.sh --plan` và ô "Thay đổi trên hệ thống" trong hai giao diện: liệt kê mọi tệp, thư mục, dịch vụ,
+  nhóm, shell đăng nhập, luật tường lửa sẽ đổi trước khi cài.
+- Tuỳ chọn `QS_BUILD`: chọn Quickshell bản phát hành 0.3.2 hoặc `quickshell-git` (AUR); máy có sẵn
+  `quickshell-git` không còn bị dừng.
 
 ### Đổi
 
 - Giấy phép đổi từ AGPL-3.0 sang MIT; bỏ ảnh logo fastfetch không phải của dự án.
+- Lần cài đầu hỏi có duyệt PKGBUILD gói AUR trước khi build không (Enter = có); giao diện chữ luôn hỏi lại
+  `[y/N]` sau danh sách thay đổi.
 
 ### Sửa
 
@@ -38,6 +44,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - Log che mật khẩu / token, giữ 10 bản mới nhất; danh sách gói trước / sau mỗi lần cài.
 - Mirror được xếp lại khi danh sách cũ; lô gói rớt mạng được thử lại.
 - fstab: kiểm cú pháp trước khi ghi, ổ phụ không giữ khởi động quá 10 giây.
+- `--restore` xoá cả thư mục cha rỗng mà lần cài tạo ra cho tệp mới (vd `/etc/sddm.conf.d`).
 - `--update` không để dấu xung đột trong tệp khi có sửa đổi cục bộ; nhóm gói tuỳ chọn mới của shell
   được cài; Qt lệch với quickshell được báo ngay.
 - Sao lưu trong `~/.dotfiles-backup` thuộc người dùng; `--update` / `--restore` thu hồi vé sudo.

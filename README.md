@@ -273,7 +273,7 @@ packages/*.txt      danh sách gói theo nhóm
 home/               file cấu hình, liên kết 1-1 vào $HOME (home.copy: chép thay vì liên kết; home.local: phần riêng của máy gốc)
 scripts/restore.sh  hoàn tác một lần cài (install.sh --restore)
 config.env          giá trị mặc định cho các tuỳ chọn
-tests/              node --test tests/  (engine, mọi module chạy dry-run với lệnh giả)
+tests/              node --test 'tests/*.test.js'  (engine, mọi module chạy dry-run với lệnh giả)
 ```
 
 Thêm một phần: tạo `modules/NN-<id>.sh` với header (`# option: KEY | kind | mặc định | nhãn` cho

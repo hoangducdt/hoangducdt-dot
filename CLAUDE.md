@@ -59,7 +59,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 
 ## Riêng dự án: quy tắc
 
-1. **Test:** `node --test tests/` (engine + mọi module chạy `--dry-run` với lệnh hệ thống giả, HOME cô lập). Không bao giờ chạy module thật trên máy đang dùng; thử bộ cài thật trên máy ảo/máy mới. **Mỗi việc xong:** test → commit → nhật ký `docs/X.Y-*.md`, `[x]`, chuyển dòng sang `docs/DONE.md`.
+1. **Test:** `node --test 'tests/*.test.js'` (engine + mọi module chạy `--dry-run` với lệnh hệ thống giả, HOME cô lập). Không bao giờ chạy module thật trên máy đang dùng; thử bộ cài thật trên máy ảo/máy mới. **Mỗi việc xong:** test → commit → nhật ký `docs/X.Y-*.md`, `[x]`, chuyển dòng sang `docs/DONE.md`.
 2. **Mọi thay đổi hệ thống trong module đi qua `lib/common.sh`** (`as_root`, `run`, `pkg_install`, `pkg_remove_present`, `backup`, `link_home`) để `--dry-run` không đụng gì. Gỡ gói: so **đúng tên** (một gói `-bin` có thể "provides" tên khác).
 3. AUR helper là **paru** (không dùng yay); terminal duy nhất **kitty**; shell **fish**.
 4. Giao diện cài đặt theo style của shell (`installer/Ui.qml`); chuỗi hiển thị viết tiếng Việt qua `I18n.tr("…")` (QML) / `t "…"` (bash) + một dòng Việt⇥Anh⇥Trung trong `lib/i18n.tsv`; header module mới cần `# title[en]/[zh]`, `# desc[en]/[zh]`, `# label[en]/[zh]` (test báo nếu thiếu).

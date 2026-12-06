@@ -260,7 +260,7 @@ packages/*.txt      按组划分的软件包列表
 home/               配置文件，一一链接到 $HOME（home.copy：复制而非链接；home.local：原机器专用）
 scripts/restore.sh  撤销一次安装（install.sh --restore）
 config.env          各选项的默认值
-tests/              node --test tests/（引擎，每个模块用假命令以 dry-run 运行）
+tests/              node --test 'tests/*.test.js'（引擎，每个模块用假命令以 dry-run 运行）
 ```
 
 添加一个部分：创建 `modules/NN-<id>.sh`，写好头部（选项用 `# option: KEY | kind | 默认值 | 标签`）和 `main()`，

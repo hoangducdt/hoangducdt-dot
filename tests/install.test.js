@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 
 // install.sh with a fake graphical front-end (`qs`), fake modules, dry-run, isolated HOME/runtime dir
@@ -16,7 +17,7 @@ function sandbox(qsBody) {
     return { d, run, go };
 }
 
-test("install.sh: a front-end that dies before choosing doesn't leave the installer waiting forever", () => {
+test("install.sh: a front-end that dies before choosing doesn't leave the installer waiting forever", asUser, () => {
     const s = sandbox('touch "$R/ready"; exit 1');
     try {
         const r = s.go();
@@ -26,7 +27,7 @@ test("install.sh: a front-end that dies before choosing doesn't leave the instal
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-test("install.sh: the install finishes even if the front-end dies mid-way; the result is printed on the TTY", () => {
+test("install.sh: the install finishes even if the front-end dies mid-way; the result is printed on the TTY", asUser, () => {
     const s = sandbox('touch "$R/ready"; printf "base\\n@end\\n" > "$R/select"; head -n 2 "$R/events" > /dev/null; exit 0');
     try {
         const r = s.go();
@@ -38,7 +39,7 @@ test("install.sh: the install finishes even if the front-end dies mid-way; the r
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-test("install.sh: 'Thử lại phần lỗi' — after the run the window can send the failed parts again; the second run's result counts", () => {
+test("install.sh: 'Thử lại phần lỗi' — after the run the window can send the failed parts again; the second run's result counts", asUser, () => {
     const s = sandbox('touch "$R/ready"; printf "base,flaky\\n@end\\n" > "$R/select"; cat "$R/events" > "$R/ev1"; printf "flaky\\n@end\\n" > "$R/select"; cat "$R/events" > "$R/ev2"; cp "$R/ev1" "$R/ev2" "$HOME/"; exit 0');
     try {
         fs.writeFileSync(path.join(s.d, "modules/20-flaky.sh"), '# title: Flaky\n# desc: d\n# default: on\n# group: G\nmain() { [ -e "$HOME/tried" ] && { echo second-ok; return 0; }; touch "$HOME/tried"; echo first-fail; return 1; }\n');
@@ -82,7 +83,7 @@ test("preflight: quickshell-git already installed is named before anything is in
 
 // 4.7 R4: `install.sh --dry-run` on a fresh machine (no quickshell/cage yet: dry-run installs nothing)
 // says the graphical installer needs them and goes to the text one — no "could not open" error
-test("install.sh --dry-run without quickshell/cage: the text installer, no front-end error", () => {
+test("install.sh --dry-run without quickshell/cage: the text installer, no front-end error", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ins-"));
     try {
         // a PATH with everything this machine has except the front-end's programs

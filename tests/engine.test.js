@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
 
 function fakeMods() {
@@ -369,7 +370,9 @@ test("--set: only an option the modules / config.env know; a bad or system name 
         assert.equal(eng(s.env, "--run", "od", "--set", "OD_OTHER=y").status, 0);
         // a line written by hand / an older version: never run, never PATH
         fs.appendFileSync(state, "A$(touch " + path.join(s.d, "PWNED2") + ")=1\nPATH=/nonexistent\n");
-        const out = spawnSync("bash", ["-c", `DOT="${root}"; . "${root}/lib/config.sh"; printf '%s|%s' "$OD_OTHER" "$PATH"`], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d } }).stdout;
+        const out = spawnSync("bash", ["-c", `DOT="${root}"; . "${root}/lib/config.sh"; printf '%s|%s' "$OD_OTHER" "$PATH"`], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d }, stdio: ["ignore", "pipe", "pipe"] }).stdout;
+        // (stdin not a socket: Debian/Ubuntu bash run with a socket on stdin takes itself for an
+        // rsh/ssh command and reads /etc/bash.bashrc, which may change PATH — not what is tested here)
         assert.equal(out, "y|" + process.env.PATH);
         assert.ok(!fs.existsSync(path.join(s.d, "PWNED")) && !fs.existsSync(path.join(s.d, "PWNED2")));
     } finally { s.done ? s.done() : fs.rmSync(s.d, { recursive: true, force: true }); }
@@ -464,7 +467,7 @@ test("--resume: the parts of the last install not done — failed or never reach
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-test("install.sh --config FILE: an install without a question — the modules and the options from the file; a bad file is refused (5.6 B3)", () => {
+test("install.sh --config FILE: an install without a question — the modules and the options from the file; a bad file is refused (5.6 B3)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-cfg-"));
     try {
         const f = path.join(d, "my.conf");
@@ -526,7 +529,7 @@ test("installer: the finished screen is kept as a picture beside the logs (grim,
     assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /command -v grim >\/dev\/null \|\| need\+=\(grim\)/);
 });
 
-test("install.sh --repair ID: that part alone again (no required parts), with the saved picks; an unknown id or none refused (5.7 C2)", () => {
+test("install.sh --repair ID: that part alone again (no required parts), with the saved picks; an unknown id or none refused (5.7 C2)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rep-"));
     try {
         const env = { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LOGS: path.join(d, "logs"), DOT_LANG: "vi" };

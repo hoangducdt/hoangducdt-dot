@@ -1,0 +1,13 @@
+// ────────────── Startup Applications ──────────────
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Miscellaneous#spawn-sh-at-startup
+
+    // Biến của environment {} (misc.kdl) chỉ có trong tiến trình niri tự chạy; app khởi chạy qua systemd/D-Bus
+    // cần cùng giá trị: XDG_CURRENT_DESKTOP "niri:GNOME" (niri tự đẩy "niri") để dùng kho khoá, biến bộ gõ /
+    // Qt để gõ được và đúng giao diện. Thêm biến vào misc.kdl thì thêm cả ở đây (test kiểm).
+    spawn-sh-at-startup "dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP XDG_SESSION_TYPE ELECTRON_OZONE_PLATFORM_HINT QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_WAYLAND_DISABLE_WINDOWDECORATION TERMINAL AVALONIA_IM_MODULE XMODIFIERS QT_IM_MODULE SDL_IM_MODULE GLFW_IM_MODULE"
+
+    // the shell itself starts from sell-autostart.kdl (hoangducdt-sell scripts/install.sh)
+    // Bộ gõ fcitx5: tự chạy qua XDG autostart (org.fcitx.Fcitx5.desktop) — không spawn thêm ở đây.
+    // xwayland-satellite do niri tự khởi động.
+    // Ứng dụng riêng của máy (Discord, Steam, OneDrive…): module cài nó ghi vào
+    // cfg/autostart.local.kdl (không nằm trong repo), chạy sau khi khay của shell sẵn sàng.

@@ -1,0 +1,82 @@
+# Thay đổi — hoangducdt-dot
+
+<!-- mỗi phiên bản có cùng các mục Thêm / Đổi / Sửa: tên mục chỉ cần khác trong cùng một phiên bản -->
+<!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
+
+Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản = tag phát hành (gắn cùng tên ở repo shell,
+`CONTRIBUTING.md` → Phát hành); `install.sh --version` cho biết bản đang dùng.
+
+## Chưa phát hành
+
+### Thêm
+
+- `install.sh --aur-review [<gói>…]`: đọc và duyệt PKGBUILD các gói AUR trước khi build; tuỳ chọn
+  `AUR_REVIEW=yes` chỉ build gói đã duyệt.
+- `install.sh --plan` và ô "Thay đổi trên hệ thống" trong hai giao diện: liệt kê mọi tệp, thư mục, dịch vụ,
+  nhóm, shell đăng nhập, luật tường lửa sẽ đổi trước khi cài.
+- Tuỳ chọn `QS_BUILD`: chọn Quickshell bản phát hành 0.3.2 hoặc `quickshell-git` (AUR); máy có sẵn
+  `quickshell-git` không còn bị dừng.
+- Tuỳ chọn `QS_PIN`: ghim Quickshell (`IgnorePkg`) để `pacman -Syu` không thay bản shell đang dùng.
+- SDDM chết nhiều lần liền lúc khởi động → tty1 tự mở đăng nhập chữ (không còn màn hình đen).
+- Dùng bộ cài với shell khác (bỏ phần shell Hoàng Đức Sell).
+- Module mới: KDE Connect (tắt sẵn) — nối điện thoại; cổng 1714–1764 chỉ mở cho mạng riêng.
+- fastfetch: logo chọn ngẫu nhiên giữa ảnh của bạn trong `~/.config/fastfetch/logo` và logo động shell
+  sinh theo màu theme (GIF chuyển động trong kitty); hàm nằm ở `~/.config/fish/functions/fastfetch.fish`.
+
+### Đổi
+
+- Giấy phép đổi từ AGPL-3.0 sang MIT; bỏ ảnh logo fastfetch không phải của dự án.
+- Lần cài đầu hỏi có duyệt PKGBUILD gói AUR trước khi build không (Enter = có); giao diện chữ luôn hỏi lại
+  `[y/N]` sau danh sách thay đổi.
+- Mọi thông báo của các phần cài (khung Log, `install-events-latest.log`, dòng "!!") theo ngôn ngữ đã chọn.
+- Build lại quickshell ở nền nhẹ hơn: chỉ dùng CPU rảnh, giới hạn RAM, số job theo RAM; tự bỏ sau 2 giờ,
+  không chờ mãi khoá pacman bị bỏ lại.
+
+### Sửa
+
+- `--restore` xoá cả thư mục cha rỗng mà lần cài tạo ra cho tệp mới (vd `/etc/sddm.conf.d`).
+- Màn hình đăng nhập: root chạy bản helper `sddm-install` trong `/usr/lib/hoangducdt` (gỡ được bằng
+  `--restore`), không chạy script trong thư mục shell của người dùng.
+- Máy đã cài trước đây: `config.fish` chép từ bản cũ không còn giữ hàm fastfetch cũ (trước đó mất logo);
+  bản cũ vẫn trong thư mục sao lưu.
+- `--update` cập nhật được shell cài từ một bản phát hành (tag); `--repair` / `--resume` dùng lựa chọn đã lưu
+  và không làm `--resume` quên các phần lỗi khác.
+- Sao lưu (restic): kho có sẵn mà khoá không mở được → báo rõ, không bật timer hỏng.
+- Hình nền kiểm chỗ trống trước khi tải; Game không có NVIDIA không kéo `mesa-git`; mọi lệnh pacman chờ
+  khoá khi một pacman khác đang chạy.
+
+## v1.0.0 — 2026-12-06
+
+### Thêm
+
+- Bộ cài đồ hoạ (`--gui`, trong cage) và bản chữ (`--tui`); `--all` (không hỏi, theo `config.env`),
+  `--list`, `--lang vi|en|zh`, `--dry-run` (chỉ in ra những gì sẽ làm).
+- `install.sh --resume`: chạy tiếp các phần chưa xong của lần cài gần nhất.
+- `install.sh --config <tệp>`: cài không hỏi gì theo tệp (`MODULES=…` + tuỳ chọn).
+- `install.sh --report`: tệp báo cáo để gửi khi báo lỗi, đã che thông tin riêng.
+- `install.sh --version`.
+- Snapshot snapper trước khi cài (máy btrfs).
+- Kiểm máy trước khi cài: dung lượng, RAM, pin, UEFI.
+- `--update` cho xem trước các thay đổi và hỏi trước khi cập nhật.
+- `--doctor` và cuối lần cài: bảng kiểm SDDM, mạng, unit lỗi, fstab, tệp `.pacnew`.
+- Module mới: Máy in (CUPS), Ngôn ngữ / giờ / bàn phím, Laptop: nắp máy.
+- Dịch vụ hệ thống: TRIM SSD, theo dõi SMART, kiểm firmware (fwupd), chống treo khi hết RAM, zram khi
+  chưa có swap — chỉ khi máy còn thiếu.
+- Microcode theo CPU, firmware âm thanh Intel, công cụ khách khi chạy trong máy ảo.
+- NVIDIA: dịch vụ giữ hình ảnh qua suspend / hibernate.
+- Thời gian từng phần: cạnh mỗi phần (giao diện và bản chữ) và tóm tắt cuối lần cài; ảnh màn hình bộ cài lúc xong cạnh log.
+- `install.sh --repair <id>`, `install.sh --uninstall` (hoàn tác mọi lần cài, liệt kê gói đã thêm).
+- `install.sh --rollback`: quay lại bản trước lần `--update` gần nhất (repo, shell, liên kết).
+- Hook pacman: Qt cập nhật mà quickshell còn build trên Qt cũ → máy tự build lại quickshell ở nền.
+- Module mới: Sao lưu định kỳ (restic), Secure Boot khoá riêng (sbctl, chỉ ở Setup Mode); tuỳ chọn kernel
+  LTS dự phòng.
+
+### Sửa
+
+- Một bộ cài tại một thời điểm (chạy song song bị từ chối).
+- Log che mật khẩu / token, giữ 10 bản mới nhất; danh sách gói trước / sau mỗi lần cài.
+- Mirror được xếp lại khi danh sách cũ; lô gói rớt mạng được thử lại.
+- fstab: kiểm cú pháp trước khi ghi, ổ phụ không giữ khởi động quá 10 giây.
+- `--update` không để dấu xung đột trong tệp khi có sửa đổi cục bộ; nhóm gói tuỳ chọn mới của shell
+  được cài; Qt lệch với quickshell được báo ngay.
+- Sao lưu trong `~/.dotfiles-backup` thuộc người dùng; `--update` / `--restore` thu hồi vé sudo.

@@ -1,0 +1,10 @@
+// ────────────── Màn hình ──────────────
+// niri tự nhận màn hình; chỉnh độ phân giải / tần số / vị trí ở Settings → Màn hình (shell ghi
+// sell-outputs.kdl). File này dành cho cấu hình tay riêng của máy (không được liên kết từ repo —
+// xem home.local). Ví dụ (`niri msg outputs` để xem tên):
+//
+// output "DP-1" {
+//     mode "2560x1440@144"
+//     scale 1
+//     position x=0 y=0
+// }

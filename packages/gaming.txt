@@ -1,0 +1,4 @@
+# Game
+cachyos-gaming-meta
+cachyos-gaming-applications
+proton-ge-custom-bin

@@ -73,3 +73,5 @@
 - [x] `4.22` 在干净的 CachyOS 虚拟机上真实检查“社区就绪”这一批改动，包括图形界面 — 发现并修复 11 个错误，干净重装 9/9 个部分用时 625 秒（2026-12-06）→ `docs/4.22-community-vm-check.md`
 - [x] `4.28` 第 5 轮审计修复——安装器：10 个 HIGH（未推送的私有 `.pyc`、`--restore`、AUR 审阅、更新、壁纸、游戏、pacman 锁、后台构建、doctor、备份）（2026-12-07）→ `docs/4.28-audit5-fixes.md`
 - [x] `4.28.1` 第 5 轮审计修复——安装器：16 个 MEDIUM/LOW（last-run、pacman 锁、测试虚拟机、按所选语言显示的消息、Ollama、OneDrive、Qt hook、重新构建的软件包、试运行日志、README/CHANGELOG、窄窗口）（2026-12-07）→ `docs/4.28.1-audit5-medium-low.md`
+- [x] `4.29` 在安装界面中审阅 AUR 的 PKGBUILD — 基础部分：`aur-review.sh --gui-*`，用窗口安装时不在 TTY 上询问（2026-12-07）→ `docs/4.29-aur-review-gui.md`
+- [x] `4.29.1` 在安装界面中审阅 AUR 的 PKGBUILD — “摘要”页上的框：阅读 / 批准 / 不批准（2026-12-07）→ `docs/4.29.1-aur-review-gui-ui.md`

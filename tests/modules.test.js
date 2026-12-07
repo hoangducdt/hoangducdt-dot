@@ -1973,3 +1973,81 @@ test("home: the old fastfetch function is taken out of a copied config.fish (kep
         assert.match(fs.readFileSync(path.join(root, "home/.config/fish/functions/fastfetch.fish"), "utf8"), /kitty-icat/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// 4.29: the graphical installer reads the PKGBUILDs in its window (summary page) — no [Y/n] on the
+// TTY before it opens. aur-review.sh answers it without a TTY: which AUR packages the parts picked
+// would build, each fetched (+ the AUR packages it needs), shown as the TTY review shows it, approved
+// only while the folder still hashes to what was shown.
+test("aur-review.sh --gui-list: the AUR packages of the parts picked only, with the programs picked (4.29)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurgl-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        // nothing installed; the AUR (not in the repos): these names
+        fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/bash
+case "$1" in
+  -T) shift; [ "$1" = -- ] && shift; printf '%s\\n' "$@"; exit 127 ;;
+  -Qq) exit 1 ;;
+  -Sp) case "\${!#}" in fcitx5-lotus-bin|quickshell-git|brave-bin|shellaurpkg) exit 1 ;; esac; echo "\${!#}"; exit 0 ;;
+esac; exit 0`, { mode: 0o755 });
+        const sell = path.join(d, "sell"); fs.mkdirSync(path.join(sell, "packages"), { recursive: true });
+        fs.writeFileSync(path.join(sell, "packages/required.txt"), "shellaurpkg\nqt6-base\n");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, SELL_DIR: sell, SELL_REPO: "", DOT_LANG: "vi" };
+        const list = (...a) => {
+            const r = spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), "--gui-list", ...a], { encoding: "utf8", env });
+            assert.equal(r.status, 0, r.stderr);
+            return r.stdout.trim().split("\n").filter(x => x);
+        };
+        assert.deepEqual(list("base,input"), ["fcitx5-lotus-bin"]);
+        assert.ok(list("apps").includes("brave-bin"), "apps: all by default");
+        assert.ok(!list("apps", "--set", "PKGS_APPS=").includes("brave-bin"), "none picked");
+        assert.ok(!list("apps", "--set", "PKGS_APPS=discord").includes("brave-bin"), "another picked");
+        assert.ok(list("apps", "--set", "PKGS_APPS=discord brave-bin").includes("brave-bin"));
+        assert.deepEqual(list("sell"), ["shellaurpkg"], "the shell's own lists");
+        assert.deepEqual(list("sell", "--set", "QS_BUILD=git"), ["quickshell-git", "shellaurpkg"], "quickshell-git only when picked");
+        assert.deepEqual(list("nosuch,../x"), []);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("aur-review.sh --gui-fetch / --gui-show / --gui-approve: no TTY; control bytes visible; approved only as shown; a change shows as a diff (4.29)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurgf-"));
+    try {
+        const { bin } = aurBed(d);
+        const ver = path.join(d, "ver"); fs.writeFileSync(ver, "1");
+        // aurpkg needs auraux (AUR) and rdep (repos)
+        fs.writeFileSync(path.join(bin, "paru"), `#!/bin/bash
+[ "$1" = -G ] || exit 3
+n="\${!#}"; [ "$n" = missing ] && exit 1
+mkdir -p "$n"; printf 'pkgbase = %s\\n\\tdepends = rdep>=1\\n' "$n" > "$n/.SRCINFO"
+[ "$n" = aurpkg ] && printf '\\tdepends = auraux\\n' >> "$n/.SRCINFO"
+printf '# Contributor: Jos\\303\\251 \\342\\200\\256x\\r\\000\\377\\npkgname=%s\\nbuild() { true \\033[30mHIDDEN-v%s; }\\n' "$n" "$(cat "${ver}")" > "$n/PKGBUILD"
+exit 0`, { mode: 0o755 });
+        const appr = path.join(d, "state/approved.tsv"), base = path.join(d, "run/aur");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), AUR_APPROVED: appr, AUR_REVIEW_TTY: "/nonexistent", DOT_LANG: "vi" };
+        const sh = (...a) => spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), ...a], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
+        const fetch = () => { const r = sh("--gui-fetch", base, "aurpkg", "missing"); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split("\n").map(l => l.split("\t")); };
+        let rows = fetch();
+        assert.deepEqual(rows.map(r => [r[0], r[2]]), [["aurpkg", "new"], ["auraux", "new"], ["missing", "failed"]], "its AUR dependency too; one not fetched said");
+        const [name, hash, , dir] = rows[0];
+        let r = sh("--gui-show", name, dir);
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /PKGBUILD \(\d+ B\)[\s\S]*==> PKGBUILD[\s\S]*true \^\[\[30mHIDDEN-v1/);
+        assert.ok(!r.stdout.includes("\x1b"), "no raw ESC");
+        // UTF-8 readable; the bidi override, CR, NUL, a byte that is not UTF-8: visible
+        assert.match(r.stdout, /# Contributor: José <U\+202E>x\^M\^@\uFFFD\n/);
+        assert.ok(!/[\x00\r\u202e]/.test(r.stdout));
+        assert.equal(sh("--gui-show", "../x", dir).status, 2);
+        assert.equal(sh("--gui-approve", name, "0".repeat(64), dir).status, 1, "not the hash shown → not approved");
+        assert.ok(!fs.existsSync(appr) || !/^aurpkg/m.test(fs.readFileSync(appr, "utf8")));
+        assert.equal(sh("--gui-approve", name, hash, dir).status, 0);
+        assert.equal(fs.readFileSync(appr, "utf8").trim(), `aurpkg\t${hash}`);
+        rows = fetch();
+        assert.equal(rows[0][2], "approved");
+        assert.match(sh("--gui-show", "aurpkg", rows[0][3]).stdout, /==> PKGBUILD/, "approved and unchanged, read again: every file, not an empty diff");
+        assert.equal(fs.readdirSync(base).filter(f => f.startsWith("fetch.")).length, 1, "the older fetch removed");
+        fs.writeFileSync(ver, "2");
+        rows = fetch();
+        assert.equal(rows[0][2], "changed");
+        r = sh("--gui-show", "aurpkg", rows[0][3]);
+        assert.match(r.stdout, /^\+build\(\) \{ true \^\[\[30mHIDDEN-v2; \}/m, r.stdout);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

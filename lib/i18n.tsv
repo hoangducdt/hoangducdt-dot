@@ -460,3 +460,20 @@ Tab AI của shell cần ít nhất một model: %1	The shell's AI tab needs at 
 Chạy thử xong — không cài gì.	Dry run done — nothing installed.	试运行完成——未安装任何内容。
 Chạy thử xong — không cài gì	Dry run done — nothing installed	试运行完成——未安装任何内容
 Không có gì thay đổi trên máy. Bỏ --dry-run để cài thật.	Nothing changed on this machine. Leave out --dry-run to install for real.	本机没有任何更改。去掉 --dry-run 即可正式安装。
+Đã duyệt	Approved	已批准
+Đã đổi từ lần duyệt trước	Changed since the last approval	自上次批准后已变更
+Chưa duyệt	Not reviewed	未审查
+Không tải được	Could not be fetched	无法获取
+Không duyệt — bỏ qua	Not approved — skipped	未批准——跳过
+Đang tìm gói AUR sẽ build…	Finding the AUR packages to build…	正在查找需要构建的 AUR 软件包…
+Gói AUR sẽ build (%1): %2	AUR packages to build (%1): %2	将构建的 AUR 软件包（%1）：%2
+AUR là kho do người dùng đóng góp, không ai kiểm duyệt; tệp PKGBUILD của mỗi gói chạy trên máy bạn khi build.	The AUR is a user-contributed repository nobody vets; each package's PKGBUILD runs on your machine when it is built.	AUR 是用户贡献的软件仓库，无人审核；每个软件包的 PKGBUILD 在构建时会在你的电脑上运行。
+Build luôn, không đọc	Build without reading	直接构建，不阅读
+Đọc và duyệt PKGBUILD trước	Read and approve the PKGBUILDs first	先阅读并批准 PKGBUILD
+Đang tải PKGBUILD…	Fetching the PKGBUILDs…	正在获取 PKGBUILD…
+Đọc	Read	阅读
+%1 gói chưa duyệt sẽ được bỏ qua khi cài (báo tên); duyệt sau: install.sh --aur-review rồi install.sh --repair <phần>	%1 packages not approved will be skipped by the install (named); review later: install.sh --aur-review, then install.sh --repair <part>	%1 个未批准的软件包将在安装时跳过（会列出名称）；稍后审查：install.sh --aur-review，然后 install.sh --repair <部分>
+Đang đọc…	Reading…	正在读取…
+Duyệt	Approve	批准
+Không duyệt	Don't approve	不批准
+AUR: %1 — tệp đã đổi từ lúc hiện, chưa duyệt	AUR: %1 — its files changed since they were shown; not approved	AUR：%1——文件在显示后已变更，未批准

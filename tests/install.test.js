@@ -189,7 +189,7 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("AUR review is asked, not left to be found (4.27): once, on the TTY before the window opens; yes = read now + the option's default; no = kept; answered once → never again", () => {
+test("AUR review is asked, not left to be found (4.27): once, on the TTY of the text install (the window reads them itself, 4.29); yes = read now + the option's default; no = kept; answered once → never again", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-aurq-"));
     try {
         const tty = path.join(d, "tty"), mark = path.join(d, "reviewed");
@@ -220,10 +220,13 @@ test("AUR review is asked, not left to be found (4.27): once, on the TTY before 
             .split("\n").find(l => l.split("\t")[1] === "AUR_REVIEW").split("\t")[3];
         assert.equal(def({ AUR_REVIEW: "yes" }), "yes");
         assert.equal(def({ AUR_REVIEW: "" }), "no");
-        // asked in the interactive installs only, before the front-end starts
+        // asked in the interactive text install only (the graphical one reads them on its summary page,
+        // 4.29 — no [Y/n] on the TTY before its window opens); a window that fails lands in tui() and asks
         const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
-        assert.match(src, /case "\$MODE" in auto\|gui\|tui\) aur_review_ask ;; esac/);
-        assert.ok(src.indexOf("aur_review_ask ;;") < src.indexOf('qs -p "$DOT/installer"'));
+        const tui = /\ntui\(\) \{\n([\s\S]*?)\n\}\n/.exec(src);
+        assert.ok(tui, "tui() found");
+        assert.match(tui[1], /\[ -n "\$DRY" \] \|\| case "\$MODE" in auto\|gui\|tui\) aur_review_ask ;; esac/);
+        assert.equal(src.split("aur_review_ask").length, 2, "asked nowhere else");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

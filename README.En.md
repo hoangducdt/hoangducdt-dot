@@ -198,9 +198,12 @@ repos, the packages that come from the AUR are:
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-On the first install through an interface (graphical or text), before opening the interface the installer asks on the TTY: "Read and approve each
-package's PKGBUILD before it is built? [Y/n]". Enter means **yes**: the installer opens the review below right away (including the shell's
-AUR packages) and turns on `AUR_REVIEW=yes`; the answer is saved and not asked again. An unattended install
+Installing with the graphical interface: the **Summary** page has an "AUR packages to build" box — exactly the AUR packages of the
+chosen parts and software (including the shell's). Choose **Read and approve the PKGBUILDs first** (turns on `AUR_REVIEW=yes`), then
+press **Read** on each package: the file list, the PKGBUILD and the other files (next time only what changed) appear right in the
+window, then press **Approve** or **Don't approve**. Installing with the text interface: on the first install the installer asks on the TTY
+"Read and approve each package's PKGBUILD before it is built? [Y/n]"; Enter means **yes**: it opens the review below right away (including
+the shell's AUR packages) and turns on `AUR_REVIEW=yes`; the answer is saved and not asked again. An unattended install
 (`--all`, `--config`) does not ask and `AUR_REVIEW` defaults to `no`. You can review again or review more at any time:
 
 ```sh

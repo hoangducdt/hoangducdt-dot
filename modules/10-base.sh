@@ -20,9 +20,9 @@
 # option: AUR_REVIEW | choice:no,yes | $AUR_REVIEW | Duyệt PKGBUILD trước khi build gói AUR
 # label[en]: AUR_REVIEW | Review PKGBUILDs before building AUR packages
 # label[zh]: AUR_REVIEW | 构建 AUR 软件包前审查 PKGBUILD
-# hint: AUR_REVIEW | "yes" = chỉ build gói AUR đã đọc và duyệt (bộ cài hỏi ở TTY trước khi mở giao diện, hoặc install.sh --aur-review); gói chưa duyệt hoặc PKGBUILD đã đổi thì bỏ qua và báo tên.
-# hint[en]: AUR_REVIEW | "yes" = build only the AUR packages read and approved (the installer asks on the TTY before its window opens, or install.sh --aur-review); one not approved, or whose PKGBUILD changed, is skipped and named.
-# hint[zh]: AUR_REVIEW | "yes" = 只构建已阅读并批准的 AUR 软件包（安装程序在打开界面前于 TTY 上询问，或使用 install.sh --aur-review）；未批准或 PKGBUILD 已变更的软件包会被跳过并列出。
+# hint: AUR_REVIEW | "yes" = chỉ build gói AUR đã đọc và duyệt (giao diện đồ hoạ: đọc và duyệt ở trang Tóm tắt; giao diện chữ: hỏi ở TTY; hoặc install.sh --aur-review); gói chưa duyệt hoặc PKGBUILD đã đổi thì bỏ qua và báo tên.
+# hint[en]: AUR_REVIEW | "yes" = build only the AUR packages read and approved (graphical installer: read and approved on its summary page; text installer: asked on the TTY; or install.sh --aur-review); one not approved, or whose PKGBUILD changed, is skipped and named.
+# hint[zh]: AUR_REVIEW | "yes" = 只构建已阅读并批准的 AUR 软件包（图形安装程序：在摘要页阅读并批准；文本安装程序：在 TTY 上询问；或使用 install.sh --aur-review）；未批准或 PKGBUILD 已变更的软件包会被跳过并列出。
 # option: REMOVE_TERMINALS | choice:keep,remove | keep | Terminal khác (konsole, alacritty, foot…)
 # label[en]: REMOVE_TERMINALS | Other terminals (konsole, alacritty, foot…)
 # label[zh]: REMOVE_TERMINALS | 其他终端（konsole、alacritty、foot…）

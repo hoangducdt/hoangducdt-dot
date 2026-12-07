@@ -73,3 +73,5 @@
 - [x] `4.22` Kiểm thật đợt "sẵn sàng cộng đồng" trên máy ảo CachyOS sạch, cả giao diện đồ hoạ — 11 lỗi tìm ra đã sửa, cài lại sạch 9/9 phần trong 625 s (2026-12-06) → `docs/4.22-community-vm-check.md`
 - [x] `4.28` Sửa lỗi audit lần 5 — bộ cài: 10 HIGH (`.pyc` riêng tư chưa push, `--restore`, duyệt AUR, cập nhật, hình nền, game, khoá pacman, build nền, doctor, sao lưu) (2026-12-07) → `docs/4.28-audit5-fixes.md`
 - [x] `4.28.1` Sửa lỗi audit lần 5 — bộ cài: 16 MEDIUM/LOW (last-run, khoá pacman, máy ảo thử, thông báo theo ngôn ngữ, Ollama, OneDrive, hook Qt, gói build lại, log chạy thử, README/CHANGELOG, cửa sổ hẹp) (2026-12-07) → `docs/4.28.1-audit5-medium-low.md`
+- [x] `4.29` Duyệt PKGBUILD AUR trong giao diện cài — phần nền: `aur-review.sh --gui-*`, không hỏi TTY khi cài bằng cửa sổ (2026-12-07) → `docs/4.29-aur-review-gui.md`
+- [x] `4.29.1` Duyệt PKGBUILD AUR trong giao diện cài — ô ở trang Tóm tắt: Đọc / Duyệt / Không duyệt (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`

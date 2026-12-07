@@ -166,7 +166,7 @@ aur_build() {
 }
 # PKGBUILD review (AUR_REVIEW=yes — 4.20): an AUR package is built only when its files, exactly as
 # fetched (PKGBUILD, .install, patches…), were read and approved first — scripts/aur-review.sh
-# (install.sh --aur-review), on a TTY: the graphical installer has none to ask on. The approval is
+# (install.sh --aur-review), on a TTY, or on the graphical installer's summary page (4.29). The approval is
 # the files' hash, so a PKGBUILD changed since then is refused until it is read again.
 #   $AUR_APPROVED: "name<TAB>sha256" lines
 AUR_APPROVED="${AUR_APPROVED:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/aur-approved.tsv}"

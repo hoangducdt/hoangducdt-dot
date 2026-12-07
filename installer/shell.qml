@@ -561,6 +561,17 @@ ShellRoot {
                             }
                         }
                     }
+                    // the AUR packages it would build: read and approved here, not on the TTY (4.29)
+                    AurReview {
+                        Layout.fillWidth: true
+                        dot: app.dot
+                        base: (app.runDir || (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hoangducdt-dot-demo") + "/aur"
+                        active: app.page === "wizard" && app.onSummary
+                        mods: active ? app.selected().map(m => m.id).join(",") : ""
+                        sets: active ? app.chosenOpts().map(o => o.key + "=" + String(app.values[o.key] ?? o.def).replace(/[\r\n]/g, " ")) : []
+                        reviewOn: String(app.values["AUR_REVIEW"] ?? app.opts.find(o => o.key === "AUR_REVIEW")?.def ?? "no") === "yes"
+                        onReviewChanged: on => { const v = Object.assign({}, app.values); v["AUR_REVIEW"] = on ? "yes" : "no"; app.values = v; }
+                    }
                     // the system files, services… the install will change (lib/plan.sh): read before Install
                     Rectangle {
                         Layout.fillWidth: true

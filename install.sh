@@ -177,10 +177,6 @@ if [ -z "$DRY" ]; then
     # for the release package when "release" is picked (modules/20-sell.sh qs_build)
     qsdev="$(qs_git)"
     [ -z "$qsdev" ] || say "Máy đang có %1 — được giữ nguyên (phần Shell, tuỳ chọn Bản Quickshell: auto); chọn release để về gói quickshell của repo." "$qsdev"
-    # AUR packages: read their PKGBUILDs first? Asked once (4.27) — in the interactive installs only
-    # (--all / --config ask nothing: AUR_REVIEW from the file, else no); "yes" reads them now, here
-    # on the TTY, and sets the option the install then follows (gói chưa duyệt: bỏ qua, báo tên)
-    case "$MODE" in auto|gui|tui) aur_review_ask ;; esac
     have="$(existing_desktop)"
     if [ -n "$have" ]; then
         say "Máy này đã có giao diện khác: %1" "$have"
@@ -193,8 +189,14 @@ if [ -z "$DRY" ]; then
 fi
 
 defaults() { bash "$DOT/engine/run.sh" --list | awk -F'\t' '$4=="on" {printf "%s%s", (n++ ? "," : ""), $1}'; }
-# the text installer (not exec: this script's exit trap must still run afterwards)
-tui() { bash "$DOT/lib/tui.sh" "$@" $DRY; exit $?; }
+# the text installer (not exec: this script's exit trap must still run afterwards). AUR packages:
+# read their PKGBUILDs first? Asked once (4.27), on the TTY, in the interactive text install only
+# (--all / --config ask nothing: AUR_REVIEW from the file, else no) — the graphical one reads them
+# in its window, on the summary page (4.29); a window that doesn't open lands here and asks
+tui() {
+    [ -n "$DRY" ] || case "$MODE" in auto|gui|tui) aur_review_ask ;; esac
+    bash "$DOT/lib/tui.sh" "$@" $DRY; exit $?
+}
 
 case "$MODE" in
     all) DOT_TUI_DEFAULTS=1 tui --run "$(defaults)" ;;
@@ -223,6 +225,7 @@ esac
 need=()
 command -v cage >/dev/null || need+=(cage)
 command -v grim >/dev/null || need+=(grim)          # (the finished screen kept as a picture: 5.7 C9)
+command -v paru >/dev/null || need+=(paru)          # (PKGBUILDs fetched for the summary page's review: 4.29)
 command -v qs >/dev/null || need+=(quickshell qt6-svg qt6-5compat)
 fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd" || need+=(ttf-jetbrains-mono-nerd)
 fc-list 2>/dev/null | grep -qi "Material Symbols" || need+=(ttf-material-symbols-variable)

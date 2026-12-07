@@ -190,10 +190,13 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 
-Lần cài đầu tiên bằng giao diện (đồ hoạ hoặc chữ), trước khi mở giao diện bộ cài hỏi trên TTY: "Đọc và duyệt
-PKGBUILD từng gói trước khi build? [Y/n]". Enter là **có**: bộ cài mở ngay phần duyệt bên dưới (gồm cả gói AUR
-của shell) và bật `AUR_REVIEW=yes`; câu trả lời được lưu, lần sau không hỏi lại. Cài không người ngồi
-(`--all`, `--config`) thì không hỏi và `AUR_REVIEW` mặc định `no`. Duyệt lại hoặc duyệt thêm lúc nào cũng được:
+Cài bằng giao diện đồ hoạ: trang **Tóm tắt** có ô "Gói AUR sẽ build" — đúng các gói AUR của những phần và phần
+mềm đã chọn (kể cả của shell). Chọn **Đọc và duyệt PKGBUILD trước** (bật `AUR_REVIEW=yes`), rồi bấm **Đọc** từng
+gói: danh sách tệp, PKGBUILD và các tệp khác (lần sau chỉ phần đã đổi) hiện ngay trong cửa sổ, bấm **Duyệt** hoặc
+**Không duyệt**. Cài bằng giao diện chữ: lần đầu bộ cài hỏi trên TTY "Đọc và duyệt PKGBUILD từng gói trước khi
+build? [Y/n]"; Enter là **có**: mở ngay phần duyệt bên dưới (gồm cả gói AUR của shell) và bật `AUR_REVIEW=yes`;
+câu trả lời được lưu, lần sau không hỏi lại. Cài không người ngồi (`--all`, `--config`) thì không hỏi và
+`AUR_REVIEW` mặc định `no`. Duyệt lại hoặc duyệt thêm lúc nào cũng được:
 
 ```sh
 ~/dotfiles/install.sh --aur-review            # mọi gói AUR bộ cài sẽ build (kể cả gói AUR chúng cần)

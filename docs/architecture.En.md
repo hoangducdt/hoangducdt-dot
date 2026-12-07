@@ -19,10 +19,10 @@ mindmap
       cage + installer/ or lib/tui.sh
       --update – lib/update.sh: preview, try the shell, roll back automatically · --rollback · --restore · --doctor – lib/doctor.sh, read-only
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash · asked on the first install
+      --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash · text: asked on the first install · --gui-*: Summary page
       --plan – lib/plan.sh: list of changes to the system, changes nothing
     installer/
-      shell.qml · Ui.qml · I18n
+      shell.qml · Ui.qml · I18n · AurReview reviews PKGBUILDs
       OptionField dir/dirs · FolderPicker
       drives.js temporary drives · valid folders · appicons.js software chip icons
       events.js reads @… lines · state
@@ -61,13 +61,14 @@ flowchart TD
     A["User runs install.sh on a TTY"] --> B["sudo -v, keep the sudo session"]
     B --> PF["lib/preflight.sh: network? machine, target system (CachyOS, niri ≥ 26.04)? machine already has a desktop?"]
     PF -->|"any ✗ line"| STOP["stop, nothing installed"]
-    PF --> AQ["first time: review AUR PKGBUILDs? → aur-review.sh"]
-    AQ --> C["pacman -Syu + the minimum: cage, quickshell, fonts"]
+    PF --> C["pacman -Syu + the minimum: cage, quickshell, fonts, paru"]
     C --> D{"UI up within 15 s?"}
     D -->|yes| E["installer/ in cage: choose modules + options"]
     BR["install.sh temporarily mounts unmounted drives (read-only, $RUN/drives)"] -->|"drives.list"| E
     E -->|"drives.js: temp location ≠ mounted; folder on an unmounted drive → Install blocked"| E
     D -->|no| F["lib/tui.sh: text-based choice"]
+    AQ["first time: review AUR PKGBUILDs? (TTY) → aur-review.sh"] --> F
+    AR["AurReview.qml (Summary): aur-review.sh --gui-list/fetch/show/approve"] -->|"Read · Approve"| E
     PLAN["engine/run.sh --plan → lib/plan.sh: files, services, groups… that will change"] -->|"box: Changes to the system"| E
     PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
@@ -77,7 +78,7 @@ flowchart TD
     G --> H["modules/NN-*.sh in numeric order"]
     H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
     PK["packages/*.txt"] --> COM
-    REV["install.sh --aur-review: aur-approved.tsv"] -->|"AUR_REVIEW=yes: build only reviewed packages"| COM
+    REV["install.sh --aur-review / Summary page: aur-approved.tsv"] -->|"AUR_REVIEW=yes: build only reviewed packages"| COM
     COM -->|"--dry-run: print only"| LOG
     COM --> SYS["System: pacman/paru packages, systemd services, SDDM, fstab, DNS"]
     COM --> HOME["~ : symlinks from home/ (home.copy: copied), old versions backed up"]

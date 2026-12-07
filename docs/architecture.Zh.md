@@ -19,10 +19,10 @@ mindmap
       cage + installer/ 或 lib/tui.sh
       --update – lib/update.sh：预览、试运行 shell、自动回滚 · --rollback · --restore · --doctor – lib/doctor.sh，只读
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希 · 首次安装时询问
+      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希 · 文字：首次安装时询问 · --gui-*：“摘要”页
       --plan – lib/plan.sh：系统上的更改列表，不更改任何东西
     installer/
-      shell.qml · Ui.qml · I18n
+      shell.qml · Ui.qml · I18n · AurReview 审阅 PKGBUILD
       OptionField dir/dirs · FolderPicker
       drives.js 临时磁盘 · 有效文件夹 · appicons.js 软件标签图标
       events.js 读取 @… 行 · 状态
@@ -61,13 +61,14 @@ flowchart TD
     A["用户在 TTY 上运行 install.sh"] --> B["sudo -v，保持 sudo 会话"]
     B --> PF["lib/preflight.sh：有网络？机器、目标系统（CachyOS、niri ≥ 26.04）？机器已有桌面？"]
     PF -->|"有 ✗ 行"| STOP["停止，尚未安装任何东西"]
-    PF --> AQ["首次：审阅 AUR 的 PKGBUILD？→ aur-review.sh"]
-    AQ --> C["pacman -Syu + 最小组件：cage、quickshell、字体"]
+    PF --> C["pacman -Syu + 最小组件：cage、quickshell、字体、paru"]
     C --> D{"界面在 15 秒内启动？"}
     D -->|是| E["cage 中的 installer/：选择模块 + 选项"]
     BR["install.sh 临时挂载未挂载的磁盘（只读，$RUN/drives）"] -->|"drives.list"| E
     E -->|"drives.js：临时位置 ≠ 已挂载；位于未挂载磁盘上的文件夹 → 禁止安装"| E
     D -->|否| F["lib/tui.sh：文字选择"]
+    AQ["首次：审阅 AUR 的 PKGBUILD？（TTY）→ aur-review.sh"] --> F
+    AR["AurReview.qml（摘要）：aur-review.sh --gui-list/fetch/show/approve"] -->|"阅读 · 批准"| E
     PLAN["engine/run.sh --plan → lib/plan.sh：将更改的文件、服务、用户组…"] -->|"框：系统上的更改"| E
     PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
@@ -77,7 +78,7 @@ flowchart TD
     G --> H["modules/NN-*.sh 按数字顺序"]
     H --> COM["lib/common.sh：as_root、pkg_install、backup、link_home"]
     PK["packages/*.txt"] --> COM
-    REV["install.sh --aur-review：aur-approved.tsv"] -->|"AUR_REVIEW=yes：只构建已审阅的软件包"| COM
+    REV["install.sh --aur-review / “摘要”页：aur-approved.tsv"] -->|"AUR_REVIEW=yes：只构建已审阅的软件包"| COM
     COM -->|"--dry-run：只打印"| LOG
     COM --> SYS["系统：pacman/paru 软件包、systemd 服务、SDDM、fstab、DNS"]
     COM --> HOME["~ ：来自 home/ 的符号链接（home.copy：复制），旧版本已备份"]

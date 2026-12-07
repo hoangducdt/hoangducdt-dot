@@ -73,3 +73,5 @@
 - [x] `4.22` Real check of the "community-ready" batch on a clean CachyOS VM, the graphical interface included — 11 bugs found and fixed, a clean reinstall of 9/9 parts in 625 s (2026-12-06) → `docs/4.22-community-vm-check.md`
 - [x] `4.28` Audit round 5 fixes — installer: 10 HIGH (unpushed private `.pyc`, `--restore`, AUR review, update, wallpapers, games, pacman lock, background build, doctor, backup) (2026-12-07) → `docs/4.28-audit5-fixes.md`
 - [x] `4.28.1` Audit round 5 fixes — installer: 16 MEDIUM/LOW (last-run, pacman lock, test VM, messages in the chosen language, Ollama, OneDrive, Qt hook, rebuilt package, dry-run logs, README/CHANGELOG, narrow window) (2026-12-07) → `docs/4.28.1-audit5-medium-low.md`
+- [x] `4.29` Reviewing AUR PKGBUILDs in the installer UI — the groundwork: `aur-review.sh --gui-*`, no TTY question when installing with the window (2026-12-07) → `docs/4.29-aur-review-gui.md`
+- [x] `4.29.1` Reviewing AUR PKGBUILDs in the installer UI — the box on the Summary page: Read / Approve / Don't approve (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`

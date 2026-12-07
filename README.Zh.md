@@ -181,9 +181,11 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 | 编程 | `visual-studio-code-bin`、`rider`、`playwright-cli`、`powershell-bin` |
 | OneDrive | `onedrive-abraunegg`、`onedrivegui` |
 
-通过界面（图形或文字）进行的首次安装，在打开界面之前，安装程序会在 TTY 上询问：“构建前逐个阅读并批准软件包的 PKGBUILD？[Y/n]”。
-回车表示**是**：安装程序立即打开下面的审阅流程（包括外壳的 AUR 软件包）并开启 `AUR_REVIEW=yes`；
-答案会被保存，以后不再询问。无人值守安装（`--all`、`--config`）不询问，`AUR_REVIEW` 默认为 `no`。
+用图形界面安装：“摘要”页有一个“将构建的 AUR 软件包”框 — 正是所选部分和软件的 AUR 软件包（包括外壳的）。选择
+**先阅读并批准 PKGBUILD**（开启 `AUR_REVIEW=yes`），然后逐个软件包点击 **阅读**：文件列表、PKGBUILD 和其他文件
+（下次只显示有变化的部分）直接显示在窗口中，再点击 **批准** 或 **不批准**。用文字界面安装：首次安装时，安装程序会在 TTY 上询问
+“构建前逐个阅读并批准软件包的 PKGBUILD？[Y/n]”；回车表示**是**：立即打开下面的审阅流程（包括外壳的 AUR 软件包）并开启
+`AUR_REVIEW=yes`；答案会被保存，以后不再询问。无人值守安装（`--all`、`--config`）不询问，`AUR_REVIEW` 默认为 `no`。
 随时都可以重新审阅或追加审阅：
 
 ```sh

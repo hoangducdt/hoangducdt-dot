@@ -19,10 +19,10 @@ mindmap
       cage + installer/ hoặc lib/tui.sh
       --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm · hỏi ở lần cài đầu
+      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm · chữ: hỏi lần đầu · --gui-*: trang Tóm tắt
       --plan – lib/plan.sh: danh sách thay đổi trên hệ thống, không đổi gì
     installer/
-      shell.qml · Ui.qml · I18n
+      shell.qml · Ui.qml · I18n · AurReview duyệt PKGBUILD
       OptionField dir/dirs · FolderPicker
       drives.js ổ tạm · thư mục hợp lệ · appicons.js icon chip phần mềm
       events.js đọc dòng @… · trạng thái
@@ -61,13 +61,14 @@ flowchart TD
     A["Người dùng chạy install.sh trên TTY"] --> B["sudo -v, giữ phiên sudo"]
     B --> PF["lib/preflight.sh: có mạng? máy, hệ đích (CachyOS, niri ≥ 26.04)? máy đã có desktop?"]
     PF -->|"có dòng ✗"| STOP["dừng, chưa cài gì"]
-    PF --> AQ["lần đầu: hỏi duyệt PKGBUILD AUR? → aur-review.sh"]
-    AQ --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông"]
+    PF --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông, paru"]
     C --> D{"Giao diện lên trong 15 s?"}
     D -->|có| E["installer/ trong cage: chọn module + tuỳ chọn"]
     BR["install.sh gắn tạm ổ chưa gắn (chỉ đọc, $RUN/drives)"] -->|"drives.list"| E
     E -->|"drives.js: chỗ tạm ≠ đã gắn; thư mục trên ổ không gắn → chặn Cài"| E
     D -->|không| F["lib/tui.sh: chọn bằng văn bản"]
+    AQ["lần đầu: hỏi duyệt PKGBUILD AUR? (TTY) → aur-review.sh"] --> F
+    AR["AurReview.qml (Tóm tắt): aur-review.sh --gui-list/fetch/show/approve"] -->|"Đọc · Duyệt"| E
     PLAN["engine/run.sh --plan → lib/plan.sh: tệp, dịch vụ, nhóm… sẽ đổi"] -->|"ô Thay đổi trên hệ thống"| E
     PLAN --> F
     E -->|FIFO select| G["engine/run.sh --run ids"]
@@ -77,7 +78,7 @@ flowchart TD
     G --> H["modules/NN-*.sh theo thứ tự số"]
     H --> COM["lib/common.sh: as_root, pkg_install, backup, link_home"]
     PK["packages/*.txt"] --> COM
-    REV["install.sh --aur-review: aur-approved.tsv"] -->|"AUR_REVIEW=yes: chỉ build gói đã duyệt"| COM
+    REV["install.sh --aur-review / trang Tóm tắt: aur-approved.tsv"] -->|"AUR_REVIEW=yes: chỉ build gói đã duyệt"| COM
     COM -->|"--dry-run: chỉ in"| LOG
     COM --> SYS["Hệ thống: gói pacman/paru, dịch vụ systemd, SDDM, fstab, DNS"]
     COM --> HOME["~ : symlink từ home/ (home.copy: chép), bản cũ sao lưu"]

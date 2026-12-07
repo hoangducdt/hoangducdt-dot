@@ -10,6 +10,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Thêm
 
+- Giao diện cài đồ hoạ: đọc và duyệt PKGBUILD các gói AUR ngay ở trang Tóm tắt (Đọc / Duyệt / Không duyệt) —
+  không còn câu hỏi `[Y/n]` trên TTY trước khi cửa sổ mở và không phải đọc trong `less`; giao diện chữ vẫn hỏi.
 - `install.sh --aur-review [<gói>…]`: đọc và duyệt PKGBUILD các gói AUR trước khi build; tuỳ chọn
   `AUR_REVIEW=yes` chỉ build gói đã duyệt.
 - `install.sh --plan` và ô "Thay đổi trên hệ thống" trong hai giao diện: liệt kê mọi tệp, thư mục, dịch vụ,

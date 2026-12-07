@@ -23,9 +23,10 @@ GPUs by itself. Once it is done, reboot into a complete system.
 
 ## Requirements
 
-- **CachyOS "No Desktop"** (kernel `linux-cachyos`, limine bootloader, btrfs + snapper — see
-  `packages/base-reference.txt`). On a machine that already has another desktop the installer asks
-  again before going on.
+- **CachyOS**; the tested edition is **"No Desktop"** (`packages/base-reference.txt`). The kernel `linux-cachyos`,
+  limine bootloader, btrfs + snapper are **recommended, not required**: if missing, the installer only warns
+  and skips the parts that depend on them (the snapshot before installing, the snapshot entries in the boot
+  menu). On a machine that already has another desktop the installer asks again before going on.
 - A normal account with `sudo` rights (do not run it as root — the installer calls sudo itself) and a
   network connection.
 - The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (or
@@ -38,8 +39,10 @@ GPUs by itself. Once it is done, reboot into a complete system.
 ## Before installing: take a snapshot
 
 The installer changes many system files (see [What changes on the system](#what-changes-on-the-system)).
-`--restore` undoes most of it, but the surest way back is a btrfs snapshot. On CachyOS installed with
-btrfs + snapper:
+`--restore` undoes most of it, but the surest way back is a btrfs snapshot. On a machine with btrfs + snapper
+(a `root` config, present on CachyOS installed with btrfs) **the installer takes a snapshot itself** before every
+real install and records the snapshot number next to the backup; without them it says so once and installs
+anyway. To take one more snapshot yourself:
 
 ```sh
 sudo snapper -c root create -d "before hoangducdt-dot"

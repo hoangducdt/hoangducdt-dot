@@ -21,8 +21,9 @@
 
 ## 系统要求
 
-- **CachyOS "No Desktop" 版**（内核 `linux-cachyos`、引导程序 limine、btrfs + snapper——见
-  `packages/base-reference.txt`）。如果机器上已有其他桌面，安装程序会在继续之前再次询问。
+- **CachyOS**，经测试的版本是 **"No Desktop"**（`packages/base-reference.txt`）。内核 `linux-cachyos`、
+  引导程序 limine、btrfs + snapper **建议使用，但不是必需**：缺少时安装程序只发出警告，并跳过依赖它们的部分
+  （安装前的快照、启动菜单中的快照条目）。如果机器上已有其他桌面，安装程序会在继续之前再次询问。
 - 一个具有 `sudo` 权限的普通账户（不要以 root 运行——安装程序会自行调用 sudo），并且已联网。
 - 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（若你选择，也可用
   AUR 的 `quickshell-git`，见 [`QS_BUILD`](#quickshell-版本qs_build)）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
@@ -33,7 +34,9 @@
 ## 安装前：创建快照
 
 安装程序会修改许多系统文件（见[系统上的改动](#系统上的改动)）。`--restore` 可以撤销其中大部分，但最可靠的
-回退方式是 btrfs 快照。在使用 btrfs + snapper 安装的 CachyOS 上：
+回退方式是 btrfs 快照。有 btrfs + snapper 的机器（需有 `root` 配置，用 btrfs 安装的 CachyOS 自带）上，
+**安装程序会在每次正式安装前自动创建快照**，并把快照编号记在备份旁边；没有的话它只说明一次，然后继续安装。
+想自己再创建一个快照：
 
 ```sh
 sudo snapper -c root create -d "before hoangducdt-dot"

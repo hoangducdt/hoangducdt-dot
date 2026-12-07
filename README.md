@@ -23,8 +23,10 @@ là có hệ thống hoàn chỉnh.
 
 ## Yêu cầu
 
-- **CachyOS bản "No Desktop"** (kernel `linux-cachyos`, bootloader limine, btrfs + snapper — xem
-  `packages/base-reference.txt`). Máy đã có giao diện khác thì bộ cài hỏi lại trước khi cài.
+- **CachyOS**, bản được thử là **"No Desktop"** (`packages/base-reference.txt`). Kernel `linux-cachyos`,
+  bootloader limine, btrfs + snapper được **khuyên dùng, không bắt buộc**: thiếu thì bộ cài chỉ cảnh báo và
+  bỏ phần dựa vào chúng (snapshot trước khi cài, mục snapshot trong menu khởi động). Máy đã có giao diện
+  khác thì bộ cài hỏi lại trước khi cài.
 - Một tài khoản thường có quyền `sudo` (đừng chạy bằng root — bộ cài tự gọi sudo) và có mạng.
 - Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (hoặc
   `quickshell-git` từ AUR nếu bạn chọn, xem [`QS_BUILD`](#bản-quickshell-qs_build)), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
@@ -36,8 +38,9 @@ là có hệ thống hoàn chỉnh.
 ## Trước khi cài: tạo snapshot
 
 Bộ cài sửa nhiều file hệ thống (xem [Những gì thay đổi trên hệ thống](#những-gì-thay-đổi-trên-hệ-thống)).
-`--restore` hoàn tác phần lớn, nhưng cách chắc nhất để quay lại là một snapshot btrfs. Máy cài CachyOS
-với btrfs + snapper:
+`--restore` hoàn tác phần lớn, nhưng cách chắc nhất để quay lại là một snapshot btrfs. Máy có btrfs + snapper
+(cấu hình `root`, có sẵn trên CachyOS cài btrfs) thì **bộ cài tự tạo snapshot** trước mỗi lần cài thật và ghi số
+snapshot cạnh bản sao lưu; không có thì nó nói ra một lần rồi cài tiếp. Muốn tự tạo thêm một snapshot:
 
 ```sh
 sudo snapper -c root create -d "trước hoangducdt-dot"

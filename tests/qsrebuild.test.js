@@ -34,9 +34,10 @@ esac`);
     fake("makepkg", `echo "makepkg $* HOME=$HOME" >> "${log}"
 p="$PWD/quickshell-0.3.2-1.3-x86_64.pkg.tar.zst"
 case "$*" in
+  *--verifysource*) ${opts.srcFail ? `grep -q quickshell-mirror PKGBUILD || exit 1` : ":"} ;;
   *--printsrcinfo*) cat "${d}/srcinfo" ;;
   *--packagelist*) echo "${opts.pkgPath ?? "$p"}" ;;
-  *) touch "$p"; ${opts.lockDuringBuild ? `touch "${lock}"; (sleep 0.6; rm -f "${lock}") &` : ":"} ;;
+  *) cp PKGBUILD "${d}/built.PKGBUILD"; touch "$p"; ${opts.lockDuringBuild ? `touch "${lock}"; (sleep 0.6; rm -f "${lock}") &` : ":"} ;;
 esac`);
     fake("bsdtar", `f="\${@: -1}"; [ "$1" = -xOf ] && { f="$2"; cat "${d}/info"; exit 0; }
 case "$1" in -tvf) awk '{ print $1 "  0 root root 0 Jan 1 2026 " $2 }' "${d}/list" ;; -tf) awk '{ print $2 }' "${d}/list" ;; esac`);
@@ -50,8 +51,9 @@ esac; true`);
     const r = spawnSync("bash", [path.join(root, "scripts/rebuild-quickshell.sh"), "--auto", "--user", "tester"], {
         encoding: "utf8", timeout: 60000, env: { ...process.env, PATH: bin + ":/usr/bin:/bin", QS_BIN: qs, QS_PACMAN_LOCK: lock, QS_LOCK_POLL: opts.poll ?? "0.1", TMPDIR: d } });
     const calls = fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
+    const built = path.join(d, "built.PKGBUILD"), pkgbuild = fs.existsSync(built) ? fs.readFileSync(built, "utf8") : "";
     fs.rmSync(d, { recursive: true, force: true });
-    return { r, calls, home: path.join(d, "home") };
+    return { r, calls, pkgbuild, home: path.join(d, "home") };
 }
 
 test("rebuild --auto: git and makepkg run as nobody in a fresh HOME — never as the login user, never with its HOME", () => {
@@ -159,4 +161,28 @@ test("README troubleshooting: a Qt mismatch points to the rebuild (scripts/rebui
         assert.match(trouble, /scripts\/rebuild-quickshell\.sh/, f);
         assert.match(trouble, /journalctl -u hoangducdt-quickshell-rebuild/, f);
     }
+});
+
+test("rebuild --auto: upstream's archive server down (HTTP 500, clean install 2026-12-07) → the sources from its GitHub mirror at the commit pinned for the version", () => {
+    const ok = harness();
+    assert.equal(ok.r.status, 0, ok.r.stderr + ok.calls);
+    assert.doesNotMatch(ok.pkgbuild, /quickshell-mirror/);   // upstream reachable: its own archive, its sha256
+    const { r, calls, pkgbuild } = harness({ srcFail: true });
+    assert.equal(r.status, 0, r.stderr + calls);
+    assert.match(pkgbuild, /^source=\("quickshell::git\+https:\/\/github\.com\/quickshell-mirror\/quickshell\.git#commit=4f508be500dea6e5732cc3d50382a0048b17e7b1"\)\nsha256sums=\(SKIP\)\n$/m);
+    assert.match(calls, /makepkg --verifysource[\s\S]*makepkg --verifysource[\s\S]*makepkg --noconfirm --cleanbuild/);
+    assert.match(calls, /pacman -U/);
+    // a version without a pinned commit: no build from an unverified mirror
+    const sh = path.join(root, "scripts/rebuild-quickshell.sh");
+    assert.equal(spawnSync("bash", [sh, "--mirror-commit", "0.3.2"], { encoding: "utf8" }).stdout.trim(), "4f508be500dea6e5732cc3d50382a0048b17e7b1");
+    assert.equal(spawnSync("bash", [sh, "--mirror-commit", "9.9.9"], { encoding: "utf8" }).stdout, "");
+    assert.match(fs.readFileSync(sh, "utf8"), /\[ -n "\$commit" \] \|\| \{ echo [^\n]*no mirror commit pinned[^\n]*exit 1; \}/);
+});
+
+test("rebuild --auto: a setuid file early in a big package is refused — grep -q stopping early never turns the check around (SIGPIPE under pipefail, SC2337)", () => {
+    const many = Array.from({ length: 200000 }, (_, i) => `-rw-r--r-- usr/lib/qt6/qml/Quickshell/f${i}.qml\n`).join("");
+    const { r, calls } = harness({ list: "drwxr-xr-x usr\n-rwsr-xr-x usr/bin/quickshell\n" + many + "-rw-r--r-- .PKGINFO\n" });
+    assert.notEqual(r.status, 0, calls);
+    assert.match(r.stderr, /setuid/);
+    assert.doesNotMatch(calls, /pacman -U/);
 });

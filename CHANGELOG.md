@@ -34,6 +34,9 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Build lại Quickshell cho khớp Qt: máy chủ mã nguồn thượng nguồn lỗi (HTTP 500) thì lấy từ mirror GitHub
+  chính thức, ghim đúng commit của bản phát hành — trước đây build hỏng, shell chạy trên bản build Qt cũ.
+- Build lại Quickshell: kiểm tệp setuid trong gói lớn không còn bị bỏ qua (`grep -q` thoát sớm dưới `pipefail`).
 - `--restore` xoá cả thư mục cha rỗng mà lần cài tạo ra cho tệp mới (vd `/etc/sddm.conf.d`).
 - Màn hình đăng nhập: root chạy bản helper `sddm-install` trong `/usr/lib/hoangducdt` (gỡ được bằng
   `--restore`), không chạy script trong thư mục shell của người dùng.

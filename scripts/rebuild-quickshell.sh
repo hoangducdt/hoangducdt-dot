@@ -43,6 +43,16 @@ build_jobs() {
     echo "$j"
 }
 [ "${1:-}" = --jobs ] && { build_jobs "$2" "$3"; exit 0; }   # (tests)
+# Upstream's archive server down (HTTP 500 on a clean install, 2026-12-07): the sources from its GitHub
+# mirror instead, at the commit pinned here for that version — the PKGBUILD's sha256 is for upstream's
+# own archive, so a mirror is only trusted at a commit written down in this repo. A new quickshell
+# version: add its line (git ls-remote https://github.com/quickshell-mirror/quickshell.git 'refs/tags/v<ver>^{}')
+mirror_commit() {
+    case "$1" in
+        0.3.2) echo 4f508be500dea6e5732cc3d50382a0048b17e7b1 ;;
+    esac
+}
+[ "${1:-}" = --mirror-commit ] && { mirror_commit "$2"; exit 0; }   # (tests)
 # quickshell-git (QS_BUILD=git): built again from the AUR the installer's way (scripts/aur-build.sh:
 # AUR_REVIEW honoured) — as the user, never by the root service: an AUR PKGBUILD doesn't run unattended
 if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then
@@ -131,6 +141,15 @@ if [ ${#deps[@]} -gt 0 ]; then
     pac -S --needed --asdeps --noconfirm -- "${deps[@]}"
     for m in "${missing[@]}"; do [ -n "$m" ] && rmdeps+=("${m%%[<>=]*}"); done
 fi
+# the sources first (makepkg's curl retries 3 times); upstream unreachable → the mirror (above)
+if ! as_user makepkg --verifysource --noconfirm; then
+    ver="$(sed -n 's/^pkgver=//p' PKGBUILD)"; commit="$(mirror_commit "$ver")"
+    [ -n "$commit" ] || { echo "quickshell $ver: upstream's sources unreachable and no mirror commit pinned for it (mirror_commit in $0) — try again later" >&2; exit 1; }
+    echo "quickshell $ver: upstream's sources unreachable — from its GitHub mirror at $commit"
+    # later assignments win: the git checkout is named quickshell, the folder build() enters
+    printf '%s\n' "source=(\"quickshell::git+https://github.com/quickshell-mirror/quickshell.git#commit=$commit\")" 'sha256sums=(SKIP)' | as_user tee -a PKGBUILD >/dev/null
+    as_user makepkg --verifysource --noconfirm
+fi
 # (makepkg.conf's MAKEFLAGS is read after the environment's: CMAKE_BUILD_PARALLEL_LEVEL is what
 # `cmake --build` — the packaging's ninja — follows)
 jobs="$(build_jobs)"
@@ -150,6 +169,6 @@ ok_path='^(\.PKGINFO|\.BUILDINFO|\.MTREE|usr/?|usr/(bin|lib|lib/qt6|lib/qt6/qml|
 # (through the environment: awk -v would read "\." as an escape and match any character)
 bad="$(bsdtar -tf "$pkg" | OK="$ok_path" awk '$0 !~ ENVIRON["OK"] || $0 ~ /(^|\/)\.\.(\/|$)/')"
 [ -z "$bad" ] || { echo "Package holds files it should not: $bad" >&2; exit 1; }
-! bsdtar -tvf "$pkg" | awk '{ print $1 }' | grep -q '^...[sS]\|^......[sS]' || { echo "Package holds a setuid/setgid file" >&2; exit 1; }
+! grep -q '^...[sS]\|^......[sS]' < <(bsdtar -tvf "$pkg" | awk '{ print $1 }') || { echo "Package holds a setuid/setgid file" >&2; exit 1; }
 pac -U --noconfirm "$pkg"
 echo "quickshell rebuilt on Qt $(pacman -Q qt6-base | awk '{ print $2 }') — the shell uses it from its next start."

@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
+const { escRe } = require("./lib/escre.js");
 const root = path.join(__dirname, "..");
 const LANGS = ["en", "zh"];
 
@@ -109,7 +110,7 @@ test("i18n: every module's title, description and option labels exist in English
         assert.equal(rows.length, vi.length);
         // (a translation may equal the Vietnamese one — a list of names — so look for the header itself)
         const file = id => fs.readFileSync(path.join(root, "modules", fs.readdirSync(path.join(root, "modules")).find(f => f.replace(/^\d+-|\.sh$/g, "") === id)), "utf8");
-        const hdr = (id, h) => (file(id).match(new RegExp("^# " + h.replace(/[[\]]/g, "\\$&") + ":[ \t]*(.*)$", "m")) || [])[1];
+        const hdr = (id, h) => (file(id).match(new RegExp("^# " + escRe(h) + ":[ \t]*(.*)$", "m")) || [])[1];
         rows.forEach((r, i) => {
             assert.ok(hdr(r[0], `title[${lang}]`), lang + " title of " + r[0]);
             assert.ok(hdr(r[0], `desc[${lang}]`), lang + " desc of " + r[0]);
@@ -130,7 +131,7 @@ test("i18n: every module's title, description and option labels exist in English
 
 test("i18n: the language follows DOT_LANG, else LANG; unknown → Vietnamese; Chinese on a bare console → English", () => {
     const lib = path.join(root, "lib/i18n.sh");
-    const sh = (e, code) => spawnSync("bash", ["-c", `. "${lib}"; ${code}`], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", DOT: root, ...e } }).stdout;
+    const sh = (e, code) => spawnSync("bash", ["-c", `. "$T_LIB"; ${code}`], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", DOT: root, T_LIB: lib, ...e } }).stdout;
     assert.equal(sh({ LANG: "zh_CN.UTF-8", TERM: "xterm" }, "echo $DOT_TLANG"), "zh\n");
     assert.equal(sh({ LANG: "en_US.UTF-8", DOT_LANG: "vi" }, "echo $DOT_TLANG"), "vi\n");
     assert.equal(sh({ LANG: "C" }, "echo $DOT_TLANG"), "vi\n");
@@ -141,7 +142,7 @@ test("i18n: the language follows DOT_LANG, else LANG; unknown → Vietnamese; Ch
     assert.equal(sh({ DOT_LANG: "en" }, 't "Không có module: %1" "x&y"'), "No such module: x&y");
     // one pass: an argument holding "%2" stays as it is; t "" says nothing on stderr
     assert.equal(sh({ DOT_LANG: "en" }, 't "Log: %1 (tiến trình: %2)" "/a%2b" "/c"'), "Log: /a%2b (progress: /c)");
-    const empty = spawnSync("bash", ["-c", `. "${lib}"; t ""`], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", DOT: root, DOT_LANG: "en" } });
+    const empty = spawnSync("bash", ["-c", '. "$T_LIB"; t ""'], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", DOT: root, T_LIB: lib, DOT_LANG: "en" } });
     assert.equal(empty.stdout + empty.stderr, "");
 });
 

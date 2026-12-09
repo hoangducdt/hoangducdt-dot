@@ -2,7 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
+const { escRe } = require("./lib/escre.js");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 function fakeMods() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-eng-"));
@@ -246,8 +250,8 @@ test("engine --run: the options picked are kept (and logged) so scripts run late
         // a later run with other picks adds to them, keeps the earlier ones
         eng(s.env, "--run", "od", "--set", "OD_OTHER=y");
         // lib/config.sh: saved pick over config.env; what the caller sets over both
-        const cfg = (k, extra = {}) => spawnSync("bash", ["-c", `DOT="${root}"; . "${root}/lib/config.sh"; printf %s "$${k}"`],
-            { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, ...extra } }).stdout;
+        const cfg = (k, extra = {}) => spawnSync("bash", ["-c", `DOT="$T_ROOT"; . "$T_ROOT/lib/config.sh"; printf %s "$${k}"`],
+            { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, T_ROOT: root, ...extra } }).stdout;
         assert.equal(cfg("ONEDRIVE_SYNC_DIR"), "/mnt/data/My Sync");
         assert.equal(cfg("OD_OTHER"), "y");
         assert.equal(cfg("ONEDRIVE_SYNC_DIR", { ONEDRIVE_SYNC_DIR: "/cli" }), "/cli");
@@ -370,7 +374,7 @@ test("--set: only an option the modules / config.env know; a bad or system name 
         assert.equal(eng(s.env, "--run", "od", "--set", "OD_OTHER=y").status, 0);
         // a line written by hand / an older version: never run, never PATH
         fs.appendFileSync(state, "A$(touch " + path.join(s.d, "PWNED2") + ")=1\nPATH=/nonexistent\n");
-        const out = spawnSync("bash", ["-c", `DOT="${root}"; . "${root}/lib/config.sh"; printf '%s|%s' "$OD_OTHER" "$PATH"`], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d }, stdio: ["ignore", "pipe", "pipe"] }).stdout;
+        const out = spawnSync("bash", ["-c", `DOT="$T_ROOT"; . "$T_ROOT/lib/config.sh"; printf '%s|%s' "$OD_OTHER" "$PATH"`], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, T_ROOT: root }, stdio: ["ignore", "pipe", "pipe"] }).stdout;
         // (stdin not a socket: Debian/Ubuntu bash run with a socket on stdin takes itself for an
         // rsh/ssh command and reads /etc/bash.bashrc, which may change PATH — not what is tested here)
         assert.equal(out, "y|" + process.env.PATH);
@@ -535,7 +539,7 @@ test("install.sh --version: the installer's version (tag or commit, date) and th
 test("CHANGELOG: every released tag has its section (no tagged change left under \"Chưa phát hành\"); every install.sh command of the README is in it (audit 5 R4#8)", () => {
     const log = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
     const tags = spawnSync("git", ["-C", root, "tag", "--list", "v*"], { encoding: "utf8" }).stdout.trim().split("\n").filter(Boolean);
-    for (const t of tags) assert.match(log, new RegExp("^## " + t.replace(/\./g, "\\.") + " — \\d{4}-\\d{2}-\\d{2}$", "m"), t);
+    for (const t of tags) assert.match(log, new RegExp("^## " + escRe(t) + " — \\d{4}-\\d{2}-\\d{2}$", "m"), t);
     const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
     const flags = [...new Set([...readme.matchAll(/^\| `install\.sh (--[a-z-]+)/gm)].map(m => m[1]))];
     assert.ok(flags.length > 10, "the README's command table");
@@ -585,7 +589,7 @@ test("another shell: the shell part can be left out — --update then never inst
         assert.match(out, /Cấu hình người dùng/);
         const bin = path.join(d, "bin"); fs.mkdirSync(bin);
         for (const c of ["qs", "niri"]) fs.writeFileSync(path.join(bin, c), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-        const doc = spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/doctor.sh"; doctor_main`], { encoding: "utf8", env: { ...env, PATH: bin + ":" + process.env.PATH, DOT: root } });
+        const doc = spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; doctor_main`], { encoding: "utf8", env: { ...env, PATH: bin + ":" + process.env.PATH, DOT: root } });
         assert.match(doc.stdout, /Không cài shell Hoàng Đức Sell/);
         assert.doesNotMatch(doc.stdout, /Shell không chạy/);
         const mod = fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8");

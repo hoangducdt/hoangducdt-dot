@@ -521,7 +521,7 @@ test("engine --run: how long each part took — seconds on each part's result li
 });
 
 test("lib/dur.sh: a duration as people read it (5.7 C7)", () => {
-    const d = n => spawnSync("bash", ["-c", '. "$1"; dur "$2"', "_", path.join(root, "lib/dur.sh"), String(n)], { encoding: "utf8" }).stdout;
+    const d = n => spawnSync("bash", ["-c", '. "$T_ROOT/lib/dur.sh"; dur "$1"', "_", String(n)], { encoding: "utf8" }).stdout;
     assert.deepEqual([0, 45, 59, 60, 192, 3599, 3600, 3725, 90061].map(d), ["0s", "45s", "59s", "1m00s", "3m12s", "59m59s", "1h00m", "1h02m", "25h01m"]);
     assert.equal(d("x"), "0s");
 });

@@ -35,7 +35,10 @@ main() {
     # the Game HUD's Vulkan FPS layer (sell docs/5.72-game-hud.md), built per user from the shell
     local sell="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}"
     if [ ${#list[@]} -gt 0 ] && { dry || [ -x "$sell/scripts/fps-layer-build.sh" ]; }; then
-        run "$sell/scripts/fps-layer-build.sh" || soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$sell/scripts/fps-layer-build.sh"
+        # the script says why when it fails (missing headers / compiler, the compiler's last lines)
+        local out
+        if out="$(run "$sell/scripts/fps-layer-build.sh" 2>&1)"; then [ -n "$out" ] && printf '%s\n' "$out"
+        else soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$out"; fi
     fi
     # Steam in the tray at login (when it is installed — cachyos-gaming-meta brings it)
     if dry || command -v steam >/dev/null; then autostart_add steam "exec steam -silent"; fi

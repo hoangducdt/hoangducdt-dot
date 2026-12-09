@@ -2055,3 +2055,17 @@ exit 0`, { mode: 0o755 });
         assert.match(r.stdout, /^\+build\(\) \{ true \^\[\[30mHIDDEN-v2; \}/m, r.stdout);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// sell 5.72: the shell's own Game HUD replaces MangoHud — the gaming meta's applications are listed
+// one by one without mangohud / lib32-mangohud / goverlay, and the HUD's Vulkan FPS layer is built
+// from the shell (vulkan-headers first)
+test("gaming: no MangoHud / goverlay; the shell's FPS layer is built after the packages (sell 5.72)", () => {
+    const out = runMod("gaming", { GPU: "nvidia" }, { ufw: "exit 0" });
+    assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
+    assert.doesNotMatch(out, /mangohud|goverlay|cachyos-gaming-applications/i);
+    assert.match(out, /\[dry-run\] \S*\/sell\/scripts\/fps-layer-build\.sh\n/, out);
+    // nothing picked: nothing installed, nothing built
+    const none = runMod("gaming", { GPU: "nvidia", PKGS_GAMING: "" }, { ufw: "exit 0" });
+    assert.doesNotMatch(none, /pkg_install [^\n]*(cachyos-gaming|vulkan-headers)|fps-layer-build/);
+    assert.ok(!fs.existsSync(path.join(root, "home", ".config", "MangoHud")), "MangoHud's config templates are gone");
+});

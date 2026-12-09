@@ -27,6 +27,10 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Đổi
 
+- Nhóm Game: bỏ MangoHud và goverlay — FPS, 1 % / 0.1 % low, frametime và thông số máy trong game giờ do
+  Game HUD của shell hiện (Cài đặt → Game HUD, `Mod+Shift+F12`); cài thêm `vulkan-headers` và build Vulkan
+  layer đo FPS của shell cho người dùng. `cachyos-gaming-applications` được thay bằng từng gói của nó
+  (Steam, gamescope, Lutris, Heroic, Faugus) trừ MangoHud / goverlay; cấu hình MangoHud không còn được cài.
 - Giấy phép đổi từ AGPL-3.0 sang MIT; bỏ ảnh logo fastfetch không phải của dự án.
 - Lần cài đầu hỏi có duyệt PKGBUILD gói AUR trước khi build không (Enter = có); giao diện chữ luôn hỏi lại
   `[y/N]` sau danh sách thay đổi.

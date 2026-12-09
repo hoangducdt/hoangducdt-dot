@@ -477,3 +477,4 @@ Build luôn, không đọc	Build without reading	直接构建，不阅读
 Duyệt	Approve	批准
 Không duyệt	Don't approve	不批准
 AUR: %1 — tệp đã đổi từ lúc hiện, chưa duyệt	AUR: %1 — its files changed since they were shown; not approved	AUR：%1——文件在显示后已变更，未批准
+Không build được Vulkan layer đo FPS của Game HUD: %1	Could not build the Game HUD's Vulkan FPS layer: %1	无法构建 Game HUD 的 Vulkan FPS layer：%1

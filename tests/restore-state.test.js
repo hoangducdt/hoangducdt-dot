@@ -7,6 +7,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 function sandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rst-"));
@@ -20,7 +23,8 @@ function sandbox() {
     fake("id", 'echo "u wheel"');
     fake("nmcli", 'case "$*" in *FILENAME*) echo "Wired:/etc/NetworkManager/system-connections/Wired.nmconnection";; *connection.uuid*) echo "11111111-2222-3333-4444-555555555555";; esac; exit 0');
     const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi" };
-    const sh = (code) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; ${code}`], { encoding: "utf8", env });
+    // code: constant shell; paths go in `extra` (env) and are read there as "$T_…", never spliced in
+    const sh = (code, extra) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...env, ...extra } });
     const calls = () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
     const manifest = () => fs.readFileSync(path.join(B, "manifest.tsv"), "utf8");
     const restore = () => { fs.rmSync(log, { force: true }); return spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env }); };
@@ -122,7 +126,7 @@ test("restore twice: the original put back by the first run stays where it is", 
         const home = path.dirname(path.dirname(s.B)), rel = ".config/kitty/kitty.conf", p = path.join(home, rel);
         fs.mkdirSync(path.dirname(p), { recursive: true });
         fs.writeFileSync(p, "MY OWN CONFIG\n");
-        const r = s.sh(`backup "${p}" && cp "${root}/home/${rel}" "${p}" && manifest copy "${p}"`);
+        const r = s.sh('backup "$T_P" && cp "$T_ROOT/home/$T_REL" "$T_P" && manifest copy "$T_P"', { T_P: p, T_REL: rel });
         assert.equal(r.status, 0, r.stderr);
         let x = s.restore();
         assert.equal(x.status, 0, x.stdout + x.stderr);
@@ -148,7 +152,7 @@ test("root_dir_note: the copy of a system folder in ~/.dotfiles-backup belongs t
         const bin = path.join(d, "bin"), log = path.join(d, "sudo.log"), B = path.join(d, "backup"), src = path.join(d, "sys/theme");
         fs.mkdirSync(bin); fs.mkdirSync(src, { recursive: true }); fs.writeFileSync(path.join(src, "f"), "x");
         fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\necho "$*" >> "${log}"\nexec "$@"\n`, { mode: 0o755 });
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; BACKUP="${B}"; root_dir_note "${src}"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0" } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; BACKUP="$T_B"; root_dir_note "$T_SRC"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0", T_B: B, T_SRC: src } });
         assert.equal(r.status, 0, r.stderr);
         assert.ok(fs.existsSync(path.join(B, "root" + src, "f")));
         // the user's own copy, unpacked by the user — root never chowns in HOME (audit 4 R2#5)
@@ -233,11 +237,11 @@ test("restore: every system path a module writes is one restore.sh accepts (root
         "/usr/lib/hoangducdt/sddm-install"]) paths.add(p);
     assert.ok(paths.size > 15);
     for (const p of paths) {
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; root_path_ok "$1"`, "x", p], { encoding: "utf8" });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; root_path_ok "$1"`, "x", p], { encoding: "utf8" });
         assert.equal(r.status, 0, p);
     }
     for (const p of ["/etc/passwd", "/etc/sudoers.d/x", "/etc/sddm.conf.d/../shadow", "/usr/bin/sudo", "etc/fstab"]) {
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; root_path_ok "$1"`, "x", p], { encoding: "utf8" });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; root_path_ok "$1"`, "x", p], { encoding: "utf8" });
         assert.notEqual(r.status, 0, p);
     }
 });
@@ -336,7 +340,7 @@ test("backup_root: root records the saved file's sha256 and mode in a folder of 
     const s = rootSandbox();
     try {
         const f = path.join(s.d, "sys.conf"); fs.writeFileSync(f, "orig\n"); fs.chmodSync(f, 0o640);
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; backup_root "${f}"; backup_root "${f}"`], { encoding: "utf8", env: { ...s.env, DOT_DRY: "0", BACKUP: s.B } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; backup_root "$T_F"; backup_root "$T_F"`], { encoding: "utf8", env: { ...s.env, DOT_DRY: "0", BACKUP: s.B, T_F: f } });
         assert.equal(r.status, 0, r.stderr);
         const sum = require("node:crypto").createHash("sha256").update("orig\n").digest("hex");
         assert.equal(fs.readFileSync(path.join(s.L, s.run + ".sums"), "utf8"), `${sum}\t640\t${f}\n`, "once per run");

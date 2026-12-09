@@ -2,6 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 const E = "\x1b";
 
 // a shell log as `qs log` prints it: colours, the same warning many times
@@ -32,7 +35,7 @@ function sandbox({ niri = true, qs = true, sell = true, log = LOG, built = "6.12
         const p = spawnSync("bash", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim();
         if (p) fs.symlinkSync(p, path.join(bin, c));
     }
-    const call = fn => spawnSync(path.join(bin, "bash"), ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/doctor.sh"; ${fn}`], { encoding: "utf8", env: { PATH: bin, HOME: d, DOT: root, DOT_LANG: "vi", DOCTOR_QS_BIN: path.join(d, "quickshell"), DOCTOR_ROOT: path.join(d, "sysroot") } });
+    const call = fn => spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; ${fn}`], { encoding: "utf8", env: { PATH: bin, HOME: d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOCTOR_QS_BIN: path.join(d, "quickshell"), DOCTOR_ROOT: path.join(d, "sysroot") } });
     return { d, call, done: () => fs.rmSync(d, { recursive: true, force: true }) };
 }
 
@@ -114,7 +117,7 @@ test("--doctor: the system rows — login screen, network, failed units, fstab (
         fs.writeFileSync(path.join(s.d, "fstab"), "x\n");
         fs.mkdirSync(path.join(s.d, "etc/pacman.d"), { recursive: true }); fs.writeFileSync(path.join(s.d, "etc/pacman.d/mirrorlist.pacnew"), "");
         for (const c of ["find"]) { const p = spawnSync("bash", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim(); if (p && !fs.existsSync(path.join(bin, c))) fs.symlinkSync(p, path.join(bin, c)); }
-        const r = spawnSync(path.join(bin, "bash"), ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, DOT_LANG: "vi", DOCTOR_FSTAB: path.join(s.d, "fstab"), DOCTOR_ETC: path.join(s.d, "etc") } });
+        const r = spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOCTOR_FSTAB: path.join(s.d, "fstab"), DOCTOR_ETC: path.join(s.d, "etc") } });
         const out = r.stdout;
         assert.match(out, /^no SDDM chưa bật/m);
         assert.match(out, /^ok Mạng: NetworkManager bật/m);
@@ -127,7 +130,7 @@ test("--doctor: the system rows — login screen, network, failed units, fstab (
 
 test("--report: host, user, home path, IP / MAC addresses and secrets masked; project names kept (5.6 B4)", () => {
     const text = "desk-7 user alice at /home/alice/x 192.168.1.20 aa:bb:cc:dd:ee:ff password hunter2 alice-dot alice@desk-7\n";
-    const r = spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; DOT="${root}"; . "${root}/lib/report.sh"; report_mask`], { input: text, encoding: "utf8", env: { ...process.env, HOME: "/home/alice", DOT_REPORT_HOST: "desk-7", DOT_REPORT_USER: "alice" } });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; DOT="$T_ROOT"; . "$T_ROOT/lib/report.sh"; report_mask`], { input: text, encoding: "utf8", env: { ...process.env, HOME: "/home/alice", DOT_REPORT_HOST: "desk-7", DOT_REPORT_USER: "alice" } });
     const out = r.stdout;
     for (const leak of ["desk-7 ", "/home/alice", "192.168.1.20", "aa:bb:cc", "hunter2", " alice "]) assert.ok(!out.includes(leak), leak + " in: " + out);
     assert.match(out, /alice-dot/, "a name with the user's word inside stays");
@@ -140,7 +143,7 @@ test("--report: host, user, home path, IP / MAC addresses and secrets masked; pr
 test("--report masks machine-id, UUIDs, IPv6 and 0x serials", () => {
     const text = "initrd /boot/0123456789abcdef0123456789abcdef/6.18/initramfs\nUUID=3f2c8a1e-9b7d-4e21-8c3a-5d6f7e8a9b0c /mnt/x\n" +
         "inet6 fe80::aaaa:bbbb:cccc:dddd/64 and 2001:db8::42\nMonitor serial 0x0000A1B2\nproject hoangducdt-sell 4.19 v6.12.1 ok at 2026-12-05 15:30:45\n";
-    const r = spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; DOT="${root}"; . "${root}/lib/report.sh"; report_mask`], { input: text, encoding: "utf8", env: { ...process.env, HOME: "/home/alice", DOT_REPORT_HOST: "desk-7", DOT_REPORT_USER: "alice" } });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; DOT="$T_ROOT"; . "$T_ROOT/lib/report.sh"; report_mask`], { input: text, encoding: "utf8", env: { ...process.env, HOME: "/home/alice", DOT_REPORT_HOST: "desk-7", DOT_REPORT_USER: "alice" } });
     for (const secret of ["0123456789abcdef0123456789abcdef", "3f2c8a1e-9b7d", "fe80::aaaa", "2001:db8::42", "0x0000A1B2"]) assert.ok(!r.stdout.includes(secret), secret + "\n" + r.stdout);
     assert.match(r.stdout, /hoangducdt-sell 4\.19 v6\.12\.1 ok at 2026-12-05 15:30:45/);
 });
@@ -156,11 +159,11 @@ test("--doctor: the Qt hook's root copies older than this checkout → hint --up
         const fresh = () => {
             fs.writeFileSync(path.join(lib, "rebuild-quickshell.sh"), fs.readFileSync(path.join(root, "scripts/rebuild-quickshell.sh")));
             fs.writeFileSync(path.join(lib, "quickshell-qt-check.sh"), fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, root));
-            const gen = f => spawnSync("bash", ["-c", `. "${root}/lib/qshook.sh"; ${f}`], { encoding: "utf8" }).stdout;
+            const gen = f => spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; ${f}`], { encoding: "utf8" }).stdout;
             fs.writeFileSync(path.join(units, "hoangducdt-quickshell-rebuild.service"), gen("qsh_unit_text"));
             fs.writeFileSync(path.join(hooks, "hoangducdt-quickshell-qt.hook"), gen("qsh_hook_text"));
         };
-        const call = () => spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; DOT="${root}"; . "${root}/lib/doctor.sh"; qs_hook_stale`], { encoding: "utf8", env: { ...process.env, DOCTOR_ROOT: d } }).stdout.trim();
+        const call = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; DOT="$T_ROOT"; . "$T_ROOT/lib/doctor.sh"; qs_hook_stale`], { encoding: "utf8", env: { ...process.env, DOCTOR_ROOT: d } }).stdout.trim();
         fresh(); assert.equal(call(), "");
         fs.writeFileSync(path.join(lib, "rebuild-quickshell.sh"), "# old\n"); assert.match(call(), /rebuild-quickshell\.sh/);
         fresh(); fs.rmSync(path.join(units, "hoangducdt-quickshell-rebuild.service")); assert.match(call(), /hoangducdt-quickshell-rebuild\.service/);

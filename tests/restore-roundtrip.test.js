@@ -9,6 +9,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 // every file and folder under d: path, mode, content hash (a symlink: its target)
 function snapshot(d) {
@@ -79,7 +82,7 @@ esac
 exit 0`);
     // (root's record of the saved files — /var/lib/hoangducdt-dot — beside the system folder: audit 5 R2#2)
     const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi", DOT_ROOT_LEDGER: path.join(d, "ledger") };
-    const sh = (code) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; ${code}`], { encoding: "utf8", env });
+    const sh = (code) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env });
     const restore = () => spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env });
     return { d, R, B, sh, restore };
 }

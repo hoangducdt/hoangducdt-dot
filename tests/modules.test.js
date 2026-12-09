@@ -2,7 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
+const { escRe } = require("./lib/escre.js");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 // the modules' messages are checked in Vietnamese, whatever the machine's LANG (info / warn / soft_fail
 // say them in the installer's language); a test of another language sets DOT_LANG itself
 process.env.DOT_LANG = "vi";
@@ -52,7 +56,7 @@ test("removals match exact package names (a -bin package providing the name is k
         const bin = path.join(d, "bin"); fs.mkdirSync(bin);
         // installed: fcitx5-lotus-bin (provides fcitx5-lotus) and zsh
         fs.writeFileSync(path.join(bin, "pacman"), '#!/bin/sh\n[ "$1" = -Qq ] && [ $# -eq 1 ] && { printf "fcitx5-lotus-bin\\nzsh\\n"; exit 0; }\n[ "$1" = -Qq ] && { echo fcitx5-lotus-bin; exit 0; }\nexit 0\n', { mode: 0o755 });
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; pkg_remove_present fcitx5-lotus zsh yay`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "1", HOME: d } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; pkg_remove_present fcitx5-lotus zsh yay`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "1", HOME: d } });
         assert.match(r.stdout, /\[dry-run\] sudo pacman -Rns --noconfirm zsh$/m);
         assert.doesNotMatch(r.stdout, /lotus/);
     } finally { fs.rmSync(d, { recursive: true }); }
@@ -103,7 +107,7 @@ test("network: the picked card, DHCP or static, DNS and DNS-over-TLS", () => {
 test("app groups: the whole list, or only the picked programs", () => {
     let out = runMod("apps", { PKGS_APPS: "all" });
     const all = fs.readFileSync(path.join(root, "packages/apps.txt"), "utf8").replace(/#.*/g, "").split("\n").map(l => l.trim().split(/\s+/)[0]).filter(Boolean);
-    assert.match(out, new RegExp("pkg_install " + all.join(" ").replace(/[+.]/g, "\\$&")));
+    assert.match(out, new RegExp("pkg_install " + escRe(all.join(" "))));
     out = runMod("apps", { PKGS_APPS: all[1] + " " + all[0] + " not-a-package" });
     assert.match(out, new RegExp("pkg_install " + all[0] + " " + all[1] + "$", "m"));   // file order, unknown names dropped
 });
@@ -135,7 +139,7 @@ test("ollama: no model is downloaded by the install — the description says so 
     assert.doesNotMatch(out, /next_step ollama-model/);
     const mod = fs.readFileSync(path.join(root, "modules/80-ollama.sh"), "utf8");
     assert.doesNotMatch(mod, /dùng được ngay|uses it right away|可直接使用/);
-    for (const h of ["detail", "detail[en]", "detail[zh]"]) assert.match(mod, new RegExp("^# " + h.replace(/[[\]]/g, "\\$&") + ":.*ollama pull", "m"), h);
+    for (const h of ["detail", "detail[en]", "detail[zh]"]) assert.match(mod, new RegExp("^# " + escRe(h) + ":.*ollama pull", "m"), h);
 });
 
 test("folders picked for Ollama models and OneDrive are created when missing", () => {
@@ -287,19 +291,19 @@ echo "pacman $*" >> "${log}"`, { mode: 0o755 });
         const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, DOT_DRY: "0", PACMAN_LOCK: lock, PACMAN_LOCK_POLL: "0.2", DOT_LANG: "vi" };
         // the lock held for ~1 s
         fs.writeFileSync(lock, "");
-        let r = spawnSync("bash", ["-c", `(sleep 1; rm -f "${lock}") & . "${root}/lib/common.sh"; repo_install a b; rc=$?; wait; exit $rc`], { encoding: "utf8", env });
+        let r = spawnSync("bash", ["-c", `(sleep 1; rm -f "$T_LOCK") & . "$T_ROOT/lib/common.sh"; repo_install a b; rc=$?; wait; exit $rc`], { encoding: "utf8", env: { ...env, T_LOCK: lock } });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(log, "utf8"), "pacman -S --needed --noconfirm -- a b\n", "one batch, never one by one");
         assert.equal(fs.readFileSync(n, "utf8").trim(), "1", "waited before running, didn't hammer the lock");
         // refused on a lock let go before the check: tried again (the message names db.lck)
         fs.rmSync(log); fs.rmSync(n);
-        r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; repo_install a b`], { encoding: "utf8", env: { ...env, FAIL_ONCE: "1" } });
+        r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; repo_install a b`], { encoding: "utf8", env: { ...env, FAIL_ONCE: "1" } });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(log, "utf8"), "pacman -S --needed --noconfirm -- a b\n");
         assert.match(r.stderr, /unable to lock database/, "pacman's own message still shown");
         // a real failure (no lock): returned as it was, not retried forever
         fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/bash\necho "error: target not found: zz" >&2; exit 1`, { mode: 0o755 });
-        r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; as_root pacman -S --noconfirm zz`], { encoding: "utf8", env, timeout: 10000 });
+        r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; as_root pacman -S --noconfirm zz`], { encoding: "utf8", env, timeout: 10000 });
         assert.equal(r.status, 1);
         assert.match(r.stderr, /target not found: zz/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -400,7 +404,7 @@ test("AUR_REVIEW=yes: an AUR package is built only with its files approved (hash
         assert.doesNotMatch(calls, /makepkg|pacman -U|--asdeps/, "nothing of it runs, no dependency installed");
         // approved: the hash of the files exactly as paru -G fetches them
         const f = path.join(d, "f"); fs.mkdirSync(f);
-        const h = spawnSync("bash", ["-c", `cd "${f}" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "${f}/aurpkg"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d } }).stdout.trim();
+        const h = spawnSync("bash", ["-c", `cd "$T_F" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "$T_F/aurpkg"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, T_F: f } }).stdout.trim();
         assert.match(h, /^[0-9a-f]{64}$/);
         fs.writeFileSync(appr, `other\t${h}\naurpkg\t${h}\n`); fs.writeFileSync(log, "");
         r = go();
@@ -443,7 +447,7 @@ test("aur-review.sh: shows the PKGBUILD, notes the approved files' hash (the one
         const line = fs.readFileSync(appr, "utf8").trim().split("\t");
         assert.equal(line[0], "aurpkg");
         const f = path.join(d, "f"); fs.mkdirSync(f);
-        const h = spawnSync("bash", ["-c", `cd "${f}" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "${f}/aurpkg"`], { encoding: "utf8", env }).stdout.trim();
+        const h = spawnSync("bash", ["-c", `cd "$T_F" && paru -G -- aurpkg >/dev/null; . "$DOT/lib/common.sh"; aur_hash "$T_F/aurpkg"`], { encoding: "utf8", env: { ...env, T_F: f } }).stdout.trim();
         assert.equal(line[1], h, "the same hash aur_build checks");
         assert.ok(fs.existsSync(path.join(d, "state/aur-reviewed/aurpkg/.SRCINFO")), "the approved files kept for the next diff");
         fs.writeFileSync(ans, "");
@@ -594,7 +598,7 @@ test("every option says what it is for (# hint:, in all three languages)", () =>
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
         for (const [, key] of src.matchAll(/^# option: *([A-Z0-9_]+) *\|/gm))
             for (const h of ["hint", "hint[en]", "hint[zh]"])
-                assert.match(src, new RegExp("^# " + h.replace(/[[\]]/g, "\\$&") + ": *" + key + " *\\|", "m"), f + " " + key + " " + h);
+                assert.match(src, new RegExp("^# " + escRe(h) + ": *" + key + " *\\|", "m"), f + " " + key + " " + h);
     }
 });
 
@@ -766,8 +770,8 @@ test("login: root runs the root-owned sddm helper, never a script in the user's 
 test("login: SDDM failing for good falls back to a text login on tty1 (drop-in, in the manifest)", () => {
     const out = runMod("login", {}, {}, {});
     const f = "/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf";
-    assert.match(out, new RegExp("sao lưu " + f.replace(/[./]/g, "\\$&")), out);
-    assert.match(out, new RegExp("ghi " + f.replace(/[./]/g, "\\$&")));
+    assert.match(out, new RegExp("sao lưu " + escRe(f)), out);
+    assert.match(out, new RegExp("ghi " + escRe(f)));
     assert.match(out, /OnFailure=getty@tty1\.service/);
     assert.match(out, /sudo systemctl daemon-reload/);
 });
@@ -797,7 +801,7 @@ test("sell QS_PIN=yes: quickshell added to pacman.conf's IgnorePkg (existing lin
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-pin-"));
     try {
         const conf = path.join(d, "pacman.conf");
-        const add = () => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; . "$DOT/modules/20-sell.sh"; ignorepkg_add "${conf}"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d } }).stdout;
+        const add = () => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; . "$DOT/modules/20-sell.sh"; ignorepkg_add "$T_CONF"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d, T_CONF: conf } }).stdout;
         fs.writeFileSync(conf, "[options]\n#IgnorePkg   =\nArchitecture = auto\n\n[core]\nInclude = x\n");
         assert.equal(add(), "[options]\nIgnorePkg = quickshell\n#IgnorePkg   =\nArchitecture = auto\n\n[core]\nInclude = x\n");
         fs.writeFileSync(conf, "[options]\nIgnorePkg = linux  \n#IgnorePkg = x\n");
@@ -862,7 +866,7 @@ test("downloaded code never runs on the TTY's sudo ticket: fisher pinned + check
     assert.match(style, /sha256sum -c/);
     assert.match(style, /untrusted /);
     assert.match(fs.readFileSync(path.join(root, "modules/81-claude.sh"), "utf8"), /untrusted bash -c/);
-    const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; untrusted sh -c 'tty >/dev/null 2>&1 && echo HAS_TTY || echo NO_TTY'`], { encoding: "utf8", env: { ...process.env, DOT_DRY: "0" } });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; untrusted sh -c 'tty >/dev/null 2>&1 && echo HAS_TTY || echo NO_TTY'`], { encoding: "utf8", env: { ...process.env, DOT_DRY: "0" } });
     assert.match(r.stdout, /NO_TTY/);
     assert.match(fs.readFileSync(path.join(root, "engine/run.sh"), "utf8"), /GIT_TERMINAL_PROMPT=0/);
 });
@@ -895,7 +899,7 @@ test("restore: a program autostart_add put in niri's autostart file is taken out
     try {
         const home = path.join(d, "home"), B = path.join(home, ".dotfiles-backup", "20260101-000000"), f = path.join(home, ".config/niri/cfg/autostart.local.kdl");
         fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'spawn-at-startup "mine" // old\n');
-        const add = id => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; BACKUP="${B}"; autostart_add ${id} "exec x"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: home, DOT_DRY: "0" } });
+        const add = id => spawnSync("bash", ["-c", '. "$DOT/lib/common.sh"; BACKUP="$T_B"; autostart_add "$1" "exec x"', "x", id], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: home, DOT_DRY: "0", T_B: B } });
         add("kdeconnect"); add("kdeconnect"); add("old");
         const man = fs.readFileSync(path.join(B, "manifest.tsv"), "utf8");
         assert.equal(man, "autostart\tkdeconnect\n", "noted once; one there from before not noted");
@@ -921,7 +925,7 @@ test("home: an include of config.kdl with no file gets an empty one (niri would 
         fs.mkdirSync(path.join(niri, "cfg"), { recursive: true });
         fs.writeFileSync(path.join(niri, "config.kdl"), 'include "./cfg/new.kdl"\ninclude "sell-x.kdl"\n');
         fs.symlinkSync(path.join(root, "home/.config/niri/cfg/gone.kdl"), path.join(niri, "cfg/gone.kdl"));
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; niri_fill_includes; drop_dead_links`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0" } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; niri_fill_includes; drop_dead_links`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0" } });
         assert.ok(fs.existsSync(path.join(niri, "cfg/new.kdl")), r.stderr);
         assert.ok(fs.existsSync(path.join(niri, "sell-x.kdl")));
         assert.ok(!fs.existsSync(path.join(niri, "cfg/gone.kdl")) && !(() => { try { fs.lstatSync(path.join(niri, "cfg/gone.kdl")); return true; } catch { return false; } })());
@@ -936,7 +940,7 @@ test("autostart: personal apps are not in the shared config; a module adds its a
     assert.match(out, /autostart\.local\.kdl \+= discord: .*StatusNotifierWatcher.*exec discord --start-minimized/);
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-as-"));
     try {
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; autostart_add discord "exec discord --start-minimized"; autostart_add discord "exec discord"; cat "$HOME/.config/niri/cfg/autostart.local.kdl"`], { encoding: "utf8", env: { ...process.env, HOME: d, DOT_DRY: "0" } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; autostart_add discord "exec discord --start-minimized"; autostart_add discord "exec discord"; cat "$HOME/.config/niri/cfg/autostart.local.kdl"`], { encoding: "utf8", env: { ...process.env, HOME: d, DOT_DRY: "0" } });
         assert.equal((r.stdout.match(/\/\/ discord$/gm) || []).length, 1, r.stdout + r.stderr);
         assert.match(r.stdout, /exec discord" \/\/ discord/);
     } finally { fs.rmSync(d, { recursive: true }); }
@@ -973,7 +977,7 @@ test("home: files the shell / apps change are copied, not linked — the repo st
         fs.writeFileSync(path.join(home, ".config/fish/config.fish"), "# from before\n");      // not ours: backed up, replaced
         fs.mkdirSync(path.join(home, ".config/kitty"), { recursive: true });
         fs.symlinkSync(path.join(root, "home/.config/kitty/kitty.conf"), path.join(home, ".config/kitty/kitty.conf"));  // an old link: becomes a copy
-        const link = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; link_home`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0", BACKUP: path.join(d, "bk") } });
+        const link = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; link_home`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0", BACKUP: path.join(d, "bk") } });
         let r = link();
         const kitty = path.join(home, ".config/kitty/kitty.conf"), fish = path.join(home, ".config/fish/config.fish");
         assert.ok(!fs.lstatSync(kitty).isSymbolicLink(), r.stderr);
@@ -998,7 +1002,7 @@ test("backup_root: the backup folders belong to the user (only the copy runs as 
         const f = path.join(d, "etc.conf"); fs.writeFileSync(f, "x");
         const B = path.join(d, "bk");
         // (root's own record of the copy: in a folder of root's — audit 5 R2#2)
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; backup_root "${f}"; backup_root "${f}"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, BACKUP: B, DOT_DRY: "0", DOT_ROOT_LEDGER: path.join(d, "ledger") } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; backup_root "$T_F"; backup_root "$T_F"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, BACKUP: B, DOT_DRY: "0", DOT_ROOT_LEDGER: path.join(d, "ledger"), T_F: f } });
         assert.doesNotMatch(fs.readFileSync(path.join(d, "sudo.log"), "utf8").replaceAll(path.join(d, "ledger"), "<ledger>"), /SUDO mkdir (?!-p -m 0755 -- <ledger>$)/m, r.stderr);
         assert.equal((fs.readFileSync(path.join(B, "manifest.tsv"), "utf8").match(/^root\t/gm) || []).length, 1);   // once per run
         assert.equal(fs.readFileSync(path.join(B, "root" + f), "utf8"), "x");
@@ -1007,7 +1011,7 @@ test("backup_root: the backup folders belong to the user (only the copy runs as 
         assert.doesNotMatch(fs.readFileSync(path.join(d, "sudo.log"), "utf8"), /SUDO (cp|chown|tar -x|install|mv)\b/);
         // a folder too (root_dir_note): read by root, unpacked by the user
         const sd = path.join(d, "theme"); fs.mkdirSync(sd); fs.writeFileSync(path.join(sd, "a.qml"), "y");
-        spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; root_dir_note "${sd}"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, BACKUP: B, DOT_DRY: "0" } });
+        spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; root_dir_note "$T_SD"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, BACKUP: B, DOT_DRY: "0", T_SD: sd } });
         assert.equal(fs.readFileSync(path.join(B, "root" + sd, "a.qml"), "utf8"), "y");
         assert.doesNotMatch(fs.readFileSync(path.join(d, "sudo.log"), "utf8"), /SUDO (cp|chown)\b/);
     } finally { fs.rmSync(d, { recursive: true }); }
@@ -1094,7 +1098,7 @@ test("login: zz-… comes last; the effective DisplayServer is the last one SDDM
         const w = (n, t) => { fs.writeFileSync(path.join(d, n), t); return path.join(d, n); };
         const a = w("a.conf", "[General]\nDisplayServer=x11\n"), b = w("b.conf", "[Theme]\nDisplayServer=x11\n[General]\nDisplayServer = wayland\n");
         const c = w("c.conf", "[Users]\nMaximumUid=6000\n"), e = w("e.conf", "[General]\nDisplayServer=x11\n");
-        const ds = (...f) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/40-login.sh"; sddm_display_server "$@"`, "x", ...f], { encoding: "utf8" });
+        const ds = (...f) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/40-login.sh"; sddm_display_server "$@"`, "x", ...f], { encoding: "utf8" });
         assert.equal(ds(a, b, c).stdout.trim(), "wayland");
         assert.equal(ds(a, b, c, e).stdout.trim(), "x11 " + e);
         assert.equal(ds(c).stdout.trim(), "");
@@ -1109,7 +1113,7 @@ test("services: pkgfile's database is kept fresh (pkgfile-update.timer), not onl
 
 test("gaming: Steam's LAN ports (Remote Play, local transfers) are open to private networks only", () => {
     const out = runMod("gaming", { PKGS_GAMING: "" }, { ufw: "exit 0" });
-    for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"]) assert.match(out, new RegExp(`sudo ufw allow from ${net.replace(/[./]/g, "\\$&")} to any app Steam`));
+    for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"]) assert.match(out, new RegExp(`sudo ufw allow from ${escRe(net)} to any app Steam`));
     assert.doesNotMatch(out, /ufw allow (to any )?app Steam|ufw allow 270/);
 });
 
@@ -1137,7 +1141,7 @@ test("gpu: the VRAM profile leaves out what the driver's own profiles already co
         const pkg = path.join(d, "limit-vram-usage"), ours = path.join(d, "50-ours.json");
         fs.writeFileSync(pkg, '{"rules":[{"pattern":{"op":"or","sub":[{ "feature": "procname", "matches": "firefox" },{ "feature": "procname", "matches": "niri" }]},"profile":"No VidMem Reuse"}]}');
         fs.writeFileSync(ours, '{"rules":[{"pattern":{"feature":"procname","matches":"niri"}}]}');
-        const procs = (...f) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/15-gpu.sh"; nvidia_vram_procs "$@"`, "x", ...f], { encoding: "utf8" }).stdout.trim().split(/\s+/).filter(Boolean);
+        const procs = (...f) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/15-gpu.sh"; nvidia_vram_procs "$@"`, "x", ...f], { encoding: "utf8" }).stdout.trim().split(/\s+/).filter(Boolean);
         assert.deepEqual(procs(ours, ours, pkg), ["qs", "quickshell"]);
         assert.deepEqual(procs(ours, ours), ["niri", "qs", "quickshell"], "our own file doesn't count");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -1169,7 +1173,7 @@ test("niri: every variable of niri's environment {} also goes to systemd --user 
 test("home: the Firefox .desktop copy (GTK_IM_MODULE=wayland) follows the system one (a path unit), and goes with Firefox", () => {
     const h = fs.mkdtempSync(path.join(os.tmpdir(), "hd-fx-"));
     try {
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/30-home.sh"; firefox_im_units`], { encoding: "utf8", env: { ...process.env, HOME: h, DOT_DRY: "0", PATH: "/nonexistent:" + process.env.PATH } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/30-home.sh"; firefox_im_units`], { encoding: "utf8", env: { ...process.env, HOME: h, DOT_DRY: "0", PATH: "/nonexistent:" + process.env.PATH } });
         const u = path.join(h, ".config/systemd/user");
         const p = fs.readFileSync(path.join(u, "hoangducdt-firefox-im.path"), "utf8"), s = fs.readFileSync(path.join(u, "hoangducdt-firefox-im.service"), "utf8");
         assert.match(p, /^PathChanged=\/usr\/share\/applications\/firefox\.desktop$/m);
@@ -1180,10 +1184,10 @@ test("home: the Firefox .desktop copy (GTK_IM_MODULE=wayland) follows the system
         assert.match(txt, /rm -f/, "Firefox removed: the copy goes too");
         // run against a fake system file: the copy follows it
         const fake = path.join(h, "firefox.desktop"); fs.writeFileSync(fake, "[Desktop Entry]\nExec=/usr/lib/firefox/firefox %u\n");
-        spawnSync("sh", ["-c", `sed 's|/usr/share/applications/firefox.desktop|${fake}|' "${sh}" | sh`], { env: { ...process.env, HOME: h } });
+        spawnSync("sh", ["-c", 'sed "s|/usr/share/applications/firefox.desktop|$T_FAKE|" "$T_SH" | sh'], { env: { ...process.env, HOME: h, T_FAKE: fake, T_SH: sh } });
         assert.match(fs.readFileSync(path.join(h, ".local/share/applications/firefox.desktop"), "utf8"), /^Exec=env GTK_IM_MODULE=wayland \/usr\/lib\/firefox\/firefox %u$/m);
         fs.rmSync(fake);
-        spawnSync("sh", ["-c", `sed 's|/usr/share/applications/firefox.desktop|${fake}|' "${sh}" | sh`], { env: { ...process.env, HOME: h } });
+        spawnSync("sh", ["-c", 'sed "s|/usr/share/applications/firefox.desktop|$T_FAKE|" "$T_SH" | sh'], { env: { ...process.env, HOME: h, T_FAKE: fake, T_SH: sh } });
         assert.ok(!fs.existsSync(path.join(h, ".local/share/applications/firefox.desktop")));
         assert.equal(r.status, 0, r.stderr);
     } finally { fs.rmSync(h, { recursive: true, force: true }); }
@@ -1226,7 +1230,7 @@ test("wallpapers: too little free space → no clone, a warning with the GB; a f
         // df: AVAIL kB free; git: clone writes half a checkout then fails (exit 128)
         fs.writeFileSync(path.join(bin, "df"), `#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/x 100000000 1 $AVAIL 1% /"\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "git"), `#!/bin/bash\necho "git $*" >> "${log}"\n[ "$1" = clone ] || exit 0\nt="\${@: -1}"; mkdir -p "$t/.git" "$t/anime"; echo x > "$t/anime/a.jpg"\necho "fatal: write error: No space left on device" >&2; exit 128\n`, { mode: 0o755 });
-        const go = (avail) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; WALLPAPER_REPO="https://example.invalid/wp"; . "${root}/modules/85-wallpapers.sh"; main`],
+        const go = (avail) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="https://example.invalid/wp"; . "$T_ROOT/modules/85-wallpapers.sh"; main`],
             { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), DOT_WARNFILE: warn, AVAIL: String(avail), WALLPAPER_NEED_GB: "40", DOT_LANG: "vi" } });
         // 5 GB free
         let r = go(5 * 1048576);
@@ -1261,7 +1265,7 @@ test("wallpapers: no .git kept (half the space); update only when the repo chang
         git("init", "-q", "-b", "main");
         fs.writeFileSync(path.join(repo, "anime/a.jpg"), "A"); fs.writeFileSync(path.join(repo, "old.jpg"), "O");
         git("add", "-A"); git("commit", "-qm", "1");
-        const go = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; WALLPAPER_REPO="file://${repo}"; . "${root}/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
         let r = go();
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(path.join(pic, "anime/a.jpg"), "utf8"), "A");
@@ -1289,7 +1293,7 @@ test("wallpapers: a clone made before (with .git) becomes plain files when it ha
         const git = (dir, ...a) => spawnSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
         git(repo, "init", "-q", "-b", "main"); fs.writeFileSync(path.join(repo, "a.jpg"), "A"); git(repo, "add", "-A"); git(repo, "commit", "-qm", "1");
         spawnSync("git", ["clone", "-q", "--depth", "1", "file://" + repo, pic]);
-        const go = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; WALLPAPER_REPO="file://${repo}"; . "${root}/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
         let r = go();
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.ok(!fs.existsSync(path.join(pic, ".git")));
@@ -1326,7 +1330,7 @@ test("niri layout: the focus ring is thin by default (2 px)", () => {
 test("next_step: the id once in the state folder; onedrive leaves its two steps; not in a dry run", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ns-"));
     try {
-        const sh = (code, dry) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...process.env, HOME: d, XDG_STATE_HOME: "", DOT_DRY: dry ? "1" : "0" } });
+        const sh = (code, dry) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...process.env, HOME: d, XDG_STATE_HOME: "", DOT_DRY: dry ? "1" : "0" } });
         const f = path.join(d, ".local/state/hoangducdt-dot/next-steps");
         sh("next_step onedrive-login", true);
         assert.ok(!fs.existsSync(f));
@@ -1345,7 +1349,7 @@ test("wallpapers: an update whose copy fails is tried again next time (the new c
         fs.mkdirSync(repo); fs.mkdirSync(home); fs.mkdirSync(bin);
         const git = (...a) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
         git("init", "-q", "-b", "main"); fs.writeFileSync(path.join(repo, "a.jpg"), "A"); git("add", "-A"); git("commit", "-qm", "1");
-        const go = (extraPath) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; WALLPAPER_REPO="file://${repo}"; . "${root}/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, PATH: (extraPath ? bin + ":" : "") + process.env.PATH, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), DOT_WARNFILE: warn, WALLPAPER_NEED_GB: "0" } });
+        const go = (extraPath) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, PATH: (extraPath ? bin + ":" : "") + process.env.PATH, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), DOT_WARNFILE: warn, WALLPAPER_NEED_GB: "0" } });
         assert.equal(go().status, 0);
         fs.writeFileSync(path.join(repo, "b.jpg"), "B"); git("add", "-A"); git("commit", "-qm", "2");
         fs.writeFileSync(path.join(bin, "cp"), '#!/bin/sh\ncase "$*" in *-al*) exit 1 ;; esac\nexec /usr/bin/cp "$@"\n', { mode: 0o755 });
@@ -1369,7 +1373,7 @@ test("sell --update: optional groups added to the shell since the last install a
         const g = (...a) => spawnSync("git", ["-C", sell, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
         const inst = groups => fs.writeFileSync(path.join(sell, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`);
         inst(["record", "input"]); g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "1");
-        const go = env => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"; quickshell_qt_hook() { :; }; git() { [ "$1" = -C ] && [ "$3" = pull ] && return 0; command git "$@"; }; main`], { encoding: "utf8", env: { ...process.env, HOME: d, SELL_DIR: sell, DOT_STATE: state, DOT_DRY: "0", ...env } });
+        const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; git() { [ "$1" = -C ] && [ "$3" = pull ] && return 0; command git "$@"; }; main`], { encoding: "utf8", env: { ...process.env, HOME: d, SELL_DIR: sell, DOT_STATE: state, DOT_DRY: "0", ...env } });
         let r = go({});                                   // the install: every group
         assert.equal(r.status, 0, r.stdout + r.stderr);
         inst(["record", "input", "codes"]);               // a group added later
@@ -1393,7 +1397,7 @@ test("sell: the background rebuild already running (a oneshot is \"activating\" 
         // systemd's answers for a oneshot service while it runs
         fs.writeFileSync(path.join(d, "systemctl"), '#!/bin/sh\ncase "$*" in *is-active*) echo activating; exit 3 ;; *show*ActiveState*) echo activating ;; esac\n', { mode: 0o755 });
         fs.writeFileSync(rb, `touch "${ran}"\n`);
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"; root_write() { cat > /dev/null; }; as_root() { :; }; qs_rebuild_now() { bash "$DOT_QS_REBUILD"; }; quickshell_qt_hook`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, DOT: root, SELL_QS_BIN: qs, DOT_QS_REBUILD: rb, DOT_DRY: "0", XDG_STATE_HOME: path.join(d, "state") } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; root_write() { cat > /dev/null; }; as_root() { :; }; qs_rebuild_now() { bash "$DOT_QS_REBUILD"; }; quickshell_qt_hook`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, DOT: root, SELL_QS_BIN: qs, DOT_QS_REBUILD: rb, DOT_DRY: "0", XDG_STATE_HOME: path.join(d, "state") } });
         assert.equal(r.status, 0, r.stderr);
         assert.match(r.stdout, /đang được build lại ở nền/);
         assert.ok(!fs.existsSync(ran), "no second rebuild");
@@ -1406,7 +1410,7 @@ test("sell: quickshell built on another Qt at install time → rebuilt then and 
         const qs = path.join(d, "quickshell"), warn = path.join(d, "warn"), state = path.join(d, "state"), rb = path.join(d, "rebuild.sh");
         const built = v => fs.writeFileSync(qs, Buffer.concat([Buffer.from([0x7f, 0x45, 0, 1]), Buffer.from("x\0" + v + "\0Qt\0")]));
         fs.writeFileSync(path.join(d, "pacman"), '#!/bin/sh\necho "qt6-base 6.12.1-1.1"\n', { mode: 0o755 });
-        const go = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"; root_write() { cat > /dev/null; }; as_root() { :; }; qs_rebuild_now() { bash "$DOT_QS_REBUILD"; }; quickshell_qt_hook`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, DOT: root, SELL_QS_BIN: qs, DOT_QS_REBUILD: rb, DOT_DRY: "0", DOT_WARNFILE: warn, XDG_STATE_HOME: state } });
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; root_write() { cat > /dev/null; }; as_root() { :; }; qs_rebuild_now() { bash "$DOT_QS_REBUILD"; }; quickshell_qt_hook`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, DOT: root, SELL_QS_BIN: qs, DOT_QS_REBUILD: rb, DOT_DRY: "0", DOT_WARNFILE: warn, XDG_STATE_HOME: state } });
         const steps = path.join(state, "hoangducdt-dot/next-steps");
         // the rebuild works: the binary now matches → no warning, no step left
         built("6.12.0");
@@ -1445,7 +1449,7 @@ test("sell: this installer checked out at a release tag installs the shell at th
         fs.mkdirSync(dot);
         const g = (...a) => spawnSync("git", ["-C", dot, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
         g("init", "-q", "-b", "main"); fs.writeFileSync(path.join(dot, "f"), "1"); g("add", "-A"); g("commit", "-qm", "1");
-        const go = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, HOME: d, DOT: dot, SELL_DIR: path.join(d, "sell"), SELL_REF: "", DOT_DRY: "1" } });
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, HOME: d, DOT: dot, SELL_DIR: path.join(d, "sell"), SELL_REF: "", DOT_DRY: "1" } });
         assert.doesNotMatch(go().stdout, /checkout -q --detach/);
         g("tag", "v1.2.0");
         assert.match(go().stdout, /checkout -q --detach v1\.2\.0/);
@@ -1466,7 +1470,7 @@ test("sell: installed from a tag, then updated from the branch → the shell bac
         g(dir, "checkout", "-q", "--detach", "v1.0.0");
         fs.writeFileSync(path.join(up, "f"), "2"); g(up, "commit", "-qam", "2");
         const want = g(up, "rev-parse", "HEAD").stdout.trim();
-        const go = (ref) => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"; sell_update "$1" "$2"`, "x", dir, ref],
+        const go = (ref) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; sell_update "$1" "$2"`, "x", dir, ref],
             { encoding: "utf8", env: { ...process.env, HOME: d, DOT_DRY: "0", DOT_WARNFILE: path.join(d, "warn") } });
         let r = go("");
         assert.equal(r.status, 0, r.stderr);
@@ -1492,7 +1496,7 @@ test("ui_scale: the installer window and the login screen follow the screen's pi
             fs.writeFileSync(path.join(c, "status"), st + "\n"); fs.writeFileSync(path.join(c, "modes"), mode ? mode + "\n" : "");
             const e = Buffer.alloc(128); e[21] = wcm; e[22] = hcm; fs.writeFileSync(path.join(c, "edid"), e);
         };
-        const scale = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; ui_scale "${d}"`], { encoding: "utf8" }).stdout.trim();
+        const scale = () => spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; ui_scale "$T_D"'], { encoding: "utf8", env: { ...process.env, T_D: d } }).stdout.trim();
         con("card1-DP-1", "connected", "2560x1080", 67, 28);
         assert.equal(scale(), "1");
         con("card1-eDP-1", "connected", "2880x1800", 30, 19);          // a 13.3" 3K laptop panel: ~244 dpi
@@ -1526,7 +1530,7 @@ test("login: on a HiDPI panel the greeter gets Qt's scale (weston kiosk scales n
 test("Quickshell rebuild: the root unit limits memory/CPU; the build's job count follows the RAM (audit 5 R3#5)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-qsres-"));
     try {
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/20-sell.sh"
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"
 root_write() { cat > "${d}/$(basename "$1")"; }; as_root() { :; }
 quickshell_qt_hook`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d, DOT_DRY: "0", SELL_QS_BIN: path.join(d, "none") } });
         assert.equal(r.status, 0, r.stderr);
@@ -1658,13 +1662,13 @@ test("pkg_install: a batch that fails while the network is down is tried again w
         // curl: down the first time, then up
         fs.writeFileSync(path.join(bin, "curl"), `#!/bin/sh\n[ -f "${d}/up" ] && exit 0\ntouch "${d}/up"; exit 7\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "sleep"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; pkg_install a b`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0" } });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; pkg_install a b`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0" } });
         assert.equal(r.status, 0, r.stderr);
         assert.deepEqual(fs.readFileSync(log, "utf8").trim().split("\n").map(l => l.split(" ").slice(-2).join(" ")), ["a b", "a b"], "the batch again, not one by one");
         // the network fine all along: a failed batch is not the network — no second try of it
         fs.rmSync(n); fs.writeFileSync(log, ""); fs.writeFileSync(path.join(bin, "curl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/sh\n[ "$1" = -Sp ] && exit 0\n[ "$1" = -S ] && echo "$*" >> "${log}"\nexit 1\n`, { mode: 0o755 });
-        spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; pkg_install a b`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0" } });
+        spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; pkg_install a b`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0" } });
         assert.equal(fs.readFileSync(log, "utf8").split("\n").filter(l => / a b$/.test(l)).length, 1);
         assert.match(fs.readFileSync(path.join(root, "modules/10-base.sh"), "utf8"), /find "\$ml" -mtime -14[\s\S]*cachyos-rate-mirrors[\s\S]*reflector --latest 20/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -1677,7 +1681,7 @@ test("base: the CPU's microcode and Intel Smart Sound firmware only on the hardw
         const hw = (cpu, lspci) => {
             fs.writeFileSync(path.join(d, "cpuinfo"), `processor\t: 0\nvendor_id\t: ${cpu}\n`);
             fs.writeFileSync(path.join(bin, "lspci"), `#!/bin/sh\necho '${lspci}'\n`, { mode: 0o755 });
-            return spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/10-base.sh"; hw_pkgs`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_CPUINFO: path.join(d, "cpuinfo") } }).stdout.trim().split("\n").filter(x => x);
+            return spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/10-base.sh"; hw_pkgs`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_CPUINFO: path.join(d, "cpuinfo") } }).stdout.trim().split("\n").filter(x => x);
         };
         assert.deepEqual(hw("AuthenticAMD", "00:1f.3 Audio device: Advanced Micro Devices Family 17h HD Audio"), ["amd-ucode"]);
         assert.deepEqual(hw("GenuineIntel", "00:1f.3 Multimedia audio controller: Intel Corporation Cannon Lake PCH cAVS"), ["intel-ucode", "sof-firmware"]);
@@ -1710,7 +1714,7 @@ test("kdeconnect: off by default; ports 1714-1764 tcp+udp only from private netw
     assert.match(out, /kdeconnect/);
     for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"])
         for (const proto of ["tcp", "udp"])
-            assert.match(out, new RegExp("ufw allow from " + net.replace(/\./g, "\\.") + " to any port 1714:1764 proto " + proto));
+            assert.match(out, new RegExp("ufw allow from " + escRe(net) + " to any port 1714:1764 proto " + proto));
     assert.doesNotMatch(out, /ufw allow (?!from )[^\n]*1714/, "never open to everyone");
     assert.match(out, /autostart\.local\.kdl \+= kdeconnect: .*kdeconnectd/);
     const src = fs.readFileSync(path.join(root, "modules/71-kdeconnect.sh"), "utf8");
@@ -1749,7 +1753,7 @@ test("laptop: lid actions written for logind; hibernate only when logind says it
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lid-"));
     try {
         const sys = path.join(d, "sys"); fs.mkdirSync(path.join(sys, "class/power_supply"), { recursive: true });
-        const det = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/93-laptop.sh"; detect && echo on || echo off`], { encoding: "utf8", env: { ...process.env, DOT_SYS: sys } }).stdout.trim();
+        const det = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/93-laptop.sh"; detect && echo on || echo off`], { encoding: "utf8", env: { ...process.env, DOT_SYS: sys } }).stdout.trim();
         assert.equal(det(), "off");
         fs.mkdirSync(path.join(sys, "class/power_supply/BAT0"));
         assert.equal(det(), "on");
@@ -1777,7 +1781,7 @@ test("base: in a virtual machine its guest tools and services; nothing on real h
     try {
         const bin = path.join(d, "bin"); fs.mkdirSync(bin);
         const vm = kind => { fs.writeFileSync(path.join(bin, "systemd-detect-virt"), kind ? `#!/bin/sh\necho ${kind}\n` : "#!/bin/sh\necho none; exit 1\n", { mode: 0o755 });
-            return spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/10-base.sh"; vm_guest`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } }).stdout.trim(); };
+            return spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/10-base.sh"; vm_guest`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } }).stdout.trim(); };
         assert.equal(vm(""), "");
         assert.equal(vm("kvm"), "qemu-guest-agent spice-vdagent|qemu-guest-agent.service");
         assert.match(vm("oracle"), /^virtualbox-guest-utils\|vboxservice\.service$/);
@@ -1792,7 +1796,7 @@ test("base: the fallback LTS kernel only when asked — CachyOS's (with its preb
     try {
         const bin = path.join(d, "bin"); fs.mkdirSync(bin);
         const lts = installed => { fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/sh\n[ "$1" = -Qq ] && printf '${installed.join("\\n")}\\n'\nexit 0\n`, { mode: 0o755 });
-            return spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/10-base.sh"; lts_pkgs`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } }).stdout.trim().split(/\s+/); };
+            return spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/10-base.sh"; lts_pkgs`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } }).stdout.trim().split(/\s+/); };
         assert.deepEqual(lts(["linux-cachyos", "linux-cachyos-nvidia-open"]), ["linux-cachyos-lts", "linux-cachyos-lts-headers", "linux-cachyos-lts-nvidia-open"]);
         assert.deepEqual(lts(["linux-cachyos"]), ["linux-cachyos-lts", "linux-cachyos-lts-headers"]);
         assert.deepEqual(lts(["linux"]), ["linux-lts", "linux-lts-headers"]);
@@ -1821,7 +1825,7 @@ esac
 exit 0`, { mode: 0o755 });
         for (const c of ["systemctl", "paru", "pacman"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Qq" ] && exit 1\nexit 0\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
-        const run = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/77-backup.sh"; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: "0", BACKUP_REPO: repo, DOT_WARNFILE: warn, DOT_LANG: "vi" } });
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/77-backup.sh"; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: "0", BACKUP_REPO: repo, DOT_WARNFILE: warn, DOT_LANG: "vi" } });
         const key = path.join(home, ".config/hoangducdt-dot/backup.key"), unit = path.join(home, ".config/systemd/user/hoangducdt-backup.timer");
         // a repository from before, its key gone (a reinstall): no new key made, no timer
         fs.writeFileSync(path.join(repo, "config"), ""); fs.writeFileSync(path.join(repo, "pw"), "OLD\n");
@@ -1860,7 +1864,7 @@ test("backup: a restic repository with a random key (0600), a daily user timer w
         const bin = path.join(d, "bin"), home = path.join(d, "home"), repo = path.join(d, "drive/backup"), log = path.join(d, "calls"); fs.mkdirSync(bin); fs.mkdirSync(home);
         for (const c of ["restic", "systemctl", "paru", "pacman"]) fs.writeFileSync(path.join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n[ "${c} $1" = "pacman -Qq" ] && exit 1\n[ "${c}" = restic ] && case "$*" in *init*) touch "${repo}/config" ;; esac\nexit 0\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
-        const run = r => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/77-backup.sh"; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: "0", BACKUP_REPO: r, DOT_WARNFILE: path.join(d, "warn") } });
+        const run = r => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/77-backup.sh"; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: "0", BACKUP_REPO: r, DOT_WARNFILE: path.join(d, "warn") } });
         let r = run(repo);
         assert.equal(r.status, 0, r.stdout + r.stderr);
         const key = path.join(home, ".config/hoangducdt-dot/backup.key");
@@ -1923,7 +1927,7 @@ test("OneDrive: a folder under a system folder is refused, no sudo", () => {
 // audit 4 R4#F8 (seen on a real install): the folders were typed as `"Data/Game Localization"; "Data/ProjectTemp"`
 // — sync_list got the quotes and a leading space, which the client takes as part of the name
 test("OneDrive sync list: each folder trimmed, its quotes taken off, empty ones dropped", () => {
-    const r = spawnSync("bash", ["-c", `. "${root}/lib/config.sh"; sync_list_lines "$1"`, "x", '"Data/Game Localization"; "Data/ProjectTemp" ;; Documents ; \'Pictures/Phone\''], { encoding: "utf8" });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/config.sh"; sync_list_lines "$1"`, "x", '"Data/Game Localization"; "Data/ProjectTemp" ;; Documents ; \'Pictures/Phone\''], { encoding: "utf8" });
     assert.equal(r.stdout, "Data/Game Localization\nData/ProjectTemp\nDocuments\nPictures/Phone\n");
     for (const f of ["scripts/onedrive.sh", "scripts/onedrive-profile.sh"]) assert.match(fs.readFileSync(path.join(root, f), "utf8"), /sync_list_lines/, f);
 });
@@ -1936,7 +1940,7 @@ test("wallpapers: only the repo's folders stay in ~/Pictures; the user's own fil
         const repo = ["README.md", "LICENSE", "copy-mlw.sh", ".gitattributes", ".github/workflows/x.yml", "Wallpapers/a/1.jpg", "Live Wallpapers/b.mp4"];
         for (const f of [...repo, "mine.txt"]) { fs.mkdirSync(path.dirname(path.join(pic, f)), { recursive: true }); fs.writeFileSync(path.join(pic, f), "x"); }
         fs.writeFileSync(list, repo.join("\0") + "\0");
-        const r = spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/85-wallpapers.sh"; wp_media_only "$1" "$2"`, "x", pic, list], { encoding: "utf8" });
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/85-wallpapers.sh"; wp_media_only "$1" "$2"`, "x", pic, list], { encoding: "utf8" });
         assert.equal(r.status, 0, r.stderr);
         const left = fs.readdirSync(pic).sort();
         assert.deepEqual(left, ["Live Wallpapers", "Wallpapers", "mine.txt"]);

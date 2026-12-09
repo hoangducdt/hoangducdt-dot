@@ -6,6 +6,9 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 const { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 function sandbox(files) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lh-"));
@@ -126,7 +129,7 @@ test("Claude Code settings: the file before the merge is kept and put back by --
         fs.mkdirSync(path.dirname(real), { recursive: true }); fs.mkdirSync(path.dirname(dst), { recursive: true });
         fs.writeFileSync(real, '{"mine": 1}\n'); fs.symlinkSync(real, dst);
         const B = path.join(h, ".dotfiles-backup/20991231-235959");
-        const run = () => spawnSync("bash", ["-c", `. "${root}/lib/common.sh"; . "${root}/modules/30-home.sh"; claude_settings`], { encoding: "utf8", env: { ...process.env, HOME: h, BACKUP: B, DOT_DRY: "0" } });
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/30-home.sh"; claude_settings`], { encoding: "utf8", env: { ...process.env, HOME: h, BACKUP: B, DOT_DRY: "0" } });
         let r = run(); r = run();
         assert.equal(r.status, 0, r.stderr);
         assert.ok(fs.lstatSync(dst).isSymbolicLink(), "still a link");

@@ -3,6 +3,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 // install.sh with a fake graphical front-end (`qs`), fake modules, dry-run, isolated HOME/runtime dir
 function sandbox(qsBody) {
@@ -70,7 +73,7 @@ test("preflight: no network is said plainly; a desktop already installed is foun
     try {
         fs.writeFileSync(path.join(d, "pacman"), "#!/bin/sh\necho gnome-shell\n", { mode: 0o755 });
         fs.symlinkSync("/usr/lib/systemd/system/gdm.service", path.join(d, "dm"));
-        const run = (cmd, env) => spawnSync("bash", ["-c", `. "${root}/lib/preflight.sh"; ${cmd}`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, ...env } });
+        const run = (cmd, env) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; ${cmd}`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, ...env } });
         assert.equal(run("existing_desktop", { DOT_DM_LINK: path.join(d, "dm") }).stdout.trim(), "gdm.service · gnome-shell");
         assert.equal(run("net_ok && echo up || echo down", { DOT_NET_HOSTS: "http://127.0.0.1:9" }).stdout.trim(), "down");
         const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
@@ -85,7 +88,7 @@ test("preflight: quickshell-git already installed is named before anything is in
     try {
         const run = (pkgs) => {
             fs.writeFileSync(path.join(d, "pacman"), `#!/bin/sh\nfor p in ${pkgs}; do for a in "$@"; do [ "$a" = "$p" ] && echo "$p"; done; done\nexit 0\n`, { mode: 0o755 });
-            return spawnSync("bash", ["-c", `. "${root}/lib/preflight.sh"; qs_git`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH } }).stdout.trim();
+            return spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; qs_git`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH } }).stdout.trim();
         };
         assert.equal(run("quickshell-git"), "quickshell-git");
         assert.equal(run("quickshell"), "");
@@ -152,7 +155,7 @@ test("preflight system_check: not CachyOS / niri too old stop; no linux-cachyos,
             w("findmnt", `echo ${fst}`);
             w("vercmp", `[ "$1" = "$2" ] && { echo 0; exit; }; [ "$(printf '%s\\n%s\\n' "$1" "$2" | sort -V | head -n1)" = "$1" ] && echo -1 || echo 1`);
         };
-        const run = () => spawnSync("bash", ["-c", `. "${root}/lib/preflight.sh"; system_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_OS_RELEASE: osr } }).stdout.trim();
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; system_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_OS_RELEASE: osr } }).stdout.trim();
         set({});
         assert.equal(run(), "", "CachyOS No Desktop as expected: nothing");
         set({ id: "arch", pkgs: "", fs: "ext4", niri: "25.08-1" });
@@ -173,7 +176,7 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
         const bin = path.join(d, "bin"), proc = path.join(d, "proc"), sys = path.join(d, "sys");
         for (const x of [bin, proc, path.join(sys, "class/power_supply/BAT0"), path.join(sys, "firmware/efi")]) fs.mkdirSync(x, { recursive: true });
         const df = kb => fs.writeFileSync(path.join(bin, "df"), `#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted"\necho "/dev/x 100 1 ${kb} 1% /"\n`, { mode: 0o755 });
-        const run = () => spawnSync("bash", ["-c", `. "${root}/lib/preflight.sh"; machine_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_PROC: proc, DOT_SYS: sys } }).stdout;
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; machine_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_PROC: proc, DOT_SYS: sys } }).stdout;
         fs.writeFileSync(path.join(proc, "meminfo"), "MemTotal: 32000000 kB\n");
         fs.writeFileSync(path.join(sys, "class/power_supply/BAT0/status"), "Charging\n"); fs.writeFileSync(path.join(sys, "class/power_supply/BAT0/capacity"), "20\n");
         df(200 * 1048576);
@@ -195,7 +198,7 @@ test("AUR review is asked, not left to be found (4.27): once, on the TTY of the 
         const tty = path.join(d, "tty"), mark = path.join(d, "reviewed");
         const ask = (answer, extra = {}) => {
             fs.writeFileSync(tty, answer);
-            return spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/preflight.sh"; aur_review_ask; echo "AUR_REVIEW=\${AUR_REVIEW-unset}"`],
+            return spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/preflight.sh"; aur_review_ask; echo "AUR_REVIEW=\${AUR_REVIEW-unset}"`],
                 { encoding: "utf8", env: { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LANG: "en", TERM: "xterm", DOT_TTY: tty, AUR_REVIEW_CMD: `touch ${mark}`, ...extra } });
         };
         let r = ask("\n");

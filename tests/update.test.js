@@ -2,6 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync, spawn } = require("node:child_process");
 const root = path.join(__dirname, "..");
+// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
+// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 
 // lib/update.sh (install.sh --update / --rollback) on throwaway repos: a dot repo and a shell clone,
 // each one commit behind its origin; fake qs / niri / sudo; the real installer's update code.
@@ -42,7 +45,7 @@ function sandbox({ newShell = "ok-2" } = {}) {
     const env = { ...process.env, ...GIT, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT: dot, SELL_DIR: sell, NIRI_SOCKET: path.join(d, "niri.sock"), UPD_WAIT: "8", DOT_LANG: "vi" };
     // the shell already running, as in a desktop session
     const running = () => { const p = spawn("sleep", ["60"], { detached: true, stdio: "ignore" }); p.unref(); fs.writeFileSync(path.join(d, "qs.pid"), String(p.pid)); };
-    const call = (fn, extra = {}) => spawnSync("bash", ["-c", `. "${root}/lib/i18n.sh"; . "${root}/lib/update.sh"; ${fn}`], { encoding: "utf8", env: { ...env, ...extra }, timeout: 60000 });
+    const call = (fn, extra = {}) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/update.sh"; ${fn}`], { encoding: "utf8", env: { ...env, ...extra }, timeout: 60000 });
     const heads = () => ({ shell: git(sell, "rev-parse", "HEAD"), dot: git(dot, "rev-parse", "HEAD") });
     const read = f => { try { return fs.readFileSync(path.join(d, f), "utf8"); } catch { return ""; } };
     const done = () => { const pid = Number(read("qs.pid")); if (pid > 1) try { process.kill(pid); } catch { /* gone */ } fs.rmSync(d, { recursive: true, force: true }); };

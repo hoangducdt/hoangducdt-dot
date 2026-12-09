@@ -1,0 +1,26 @@
+# shellcheck shell=bash
+# title: Claude Code
+# desc: Trợ lý lập trình Claude Code trong terminal; trang Trợ lý AI của shell dùng được nó.
+# desc[en]: The Claude Code coding assistant in the terminal; the shell's AI assistant can use it.
+# desc[zh]: 终端中的 Claude Code 编程助手；外壳的 AI 助手可以使用它。
+# detail: CLI Claude Code bản native (tự cập nhật, ~/.local/bin/claude) — tab AI của shell dùng làm nhà cung cấp
+# title[en]: Claude Code
+# detail[en]: Native Claude Code CLI (self-updating, ~/.local/bin/claude) — the shell's AI tab uses it as a provider
+# title[zh]: Claude Code
+# detail[zh]: 原生 Claude Code 命令行（自动更新，~/.local/bin/claude）——外壳的 AI 标签页将其用作提供方
+# default: off
+# group: AI
+main() {
+    if [ -x "$HOME/.local/bin/claude" ] && "$HOME/.local/bin/claude" --version >/dev/null 2>&1; then
+        info "Claude Code đã có: %1" "$("$HOME/.local/bin/claude" --version)"
+        return 0
+    fi
+    if dry; then echo "[dry-run] curl -fsSL https://claude.ai/install.sh | bash"; return 0; fi
+    # the official installer, run detached from the TTY (it needs no sudo, and gets none). No hash
+    # pinned (unlike fisher): it changes with every release; it checks the binary it downloads
+    # against its manifest's checksum itself (5.6 B10)
+    untrusted bash -c 'curl -fsSL https://claude.ai/install.sh | bash' || { warn "Không cài được Claude Code (cần mạng)"; return 1; }
+    # an old npm install would shadow the native one in PATH
+    if command -v npm >/dev/null && npm ls -g @anthropic-ai/claude-code >/dev/null 2>&1; then npm uninstall -g @anthropic-ai/claude-code >/dev/null 2>&1 || true; fi
+    return 0
+}

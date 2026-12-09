@@ -1,0 +1,42 @@
+    prefer-no-csd
+    screenshot-path null
+
+    environment {
+        ELECTRON_OZONE_PLATFORM_HINT "auto"
+        QT_QPA_PLATFORM "wayland"
+        QT_QPA_PLATFORMTHEME "gtk3"
+        QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+        // ":GNOME": Chromium/Electron (Claude, VS Code, Brave…) không biết "niri" → cất mật khẩu không mã hoá
+        // thay vì dùng gnome-keyring. "niri" đứng trước nên portal vẫn chọn niri-portals.conf.
+        XDG_CURRENT_DESKTOP "niri:GNOME"
+        XDG_SESSION_TYPE "wayland"
+        TERMINAL "kitty"
+        AVALONIA_IM_MODULE "fcitx"
+        XMODIFIERS "@im=fcitx"
+        QT_IM_MODULE "fcitx"
+        // Bộ gõ Lotus (fcitx5). Không đặt GTK_IM_MODULE: niri có input method Wayland, app GTK gõ qua
+        // text-input-v3; đặt biến này thì fcitx báo lỗi "Wayland Diagnose" (Using_Fcitx_5_on_Wayland).
+        SDL_IM_MODULE "fcitx"
+        GLFW_IM_MODULE "ibus"
+    }
+
+    cursor {
+        xcursor-theme "capitaine-cursors"
+        xcursor-size 24
+    }
+
+    blur {
+        passes 2        // more passes = stronger blur (default: 3)
+        offset 3.0      // sample distance per pass (default: 3.0)
+        noise 0.03      // grain overlay (default: 0.02)
+        saturation 1.0  // color saturation boost (default: 1.5)
+    }
+
+    debug {
+        // Allows notification actions and window activation from the shell.
+        honor-xdg-activation-with-invalid-serial
+    }
+
+    hotkey-overlay {
+       skip-at-startup
+    }

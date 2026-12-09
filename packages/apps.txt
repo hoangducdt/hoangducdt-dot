@@ -1,0 +1,12 @@
+# Ứng dụng
+brave-bin
+microsoft-edge-stable-bin
+discord
+claude-desktop
+obs-studio
+vlc
+vlc-plugins-all
+github-desktop
+ghost-downloader-git
+gimp
+inkscape

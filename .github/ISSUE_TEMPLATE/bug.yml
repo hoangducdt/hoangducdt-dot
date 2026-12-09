@@ -1,0 +1,42 @@
+name: Bug report / Báo lỗi / 错误报告
+description: Something in the installer (hoangducdt-dot) does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English, Tiếng Việt or 中文 are all fine. Security problems: do not open an issue — see SECURITY.md.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: ["install.sh / graphical installer", "a module (modules/NN-*.sh)", "--update / --restore / --uninstall", "dotfiles (niri, kitty, fish…)", "other"]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. …\n2. …"
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System
+      description: Output of `~/dotfiles/install.sh --version` (or `git -C <shell folder> describe --tags --always`), `niri --version`, `qs --version`, GPU.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Attach the file from `~/dotfiles/install.sh --report` (it masks hostname, user, IPs, passwords — read it before posting).
+      render: text

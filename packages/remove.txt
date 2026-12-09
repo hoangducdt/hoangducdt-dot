@@ -1,0 +1,16 @@
+# Gỡ nếu đang có (module "base") — mỗi nhóm "## <nhóm>" chỉ khi người dùng chọn "remove" (mặc định giữ nguyên):
+#   yay (REMOVE_YAY) · zsh (REMOVE_ZSH) · term (REMOVE_TERMINALS)
+## yay
+yay
+yay-bin
+## zsh
+zsh
+cachyos-zsh-config
+oh-my-zsh-git
+## term
+alacritty
+konsole
+foot
+wezterm
+gnome-terminal
+xterm

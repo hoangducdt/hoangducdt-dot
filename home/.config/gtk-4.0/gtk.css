@@ -1,0 +1,29 @@
+/* màu theo theme của shell (Settings → Giao diện → Xuất theme: GTK) */
+@import url("sell.css");
+
+/* ─── Kính tối: nền đen trong suốt 30%, chữ vẫn rõ; niri blur phía sau ─── */
+@define-color window_bg_color alpha(#000000, 0.30);
+@define-color view_bg_color alpha(#000000, 0.0);
+@define-color headerbar_bg_color alpha(#000000, 0.0);
+@define-color headerbar_backdrop_color alpha(#000000, 0.0);
+@define-color sidebar_bg_color alpha(#141414, 0.35);
+@define-color sidebar_backdrop_color alpha(#141414, 0.35);
+@define-color secondary_sidebar_bg_color alpha(#000000, 0.0);
+@define-color card_bg_color alpha(#ffffff, 0.04);
+@define-color dialog_bg_color alpha(#000000, 0.6);
+@define-color popover_bg_color alpha(#141414, 0.85);
+
+/* libadwaita ≥ 1.6 dùng biến CSS */
+:root {
+  --window-bg-color: rgb(0 0 0 / 30%);
+  --view-bg-color: transparent;
+  --headerbar-bg-color: transparent;
+  --headerbar-backdrop-color: transparent;
+  --sidebar-bg-color: rgb(20 20 20 / 35%);
+  --sidebar-backdrop-color: rgb(20 20 20 / 35%);
+  --secondary-sidebar-bg-color: transparent;
+  --card-bg-color: rgb(255 255 255 / 4%);
+  --dialog-bg-color: rgb(0 0 0 / 60%);
+  --popover-bg-color: rgb(20 20 20 / 85%);
+}
+window.background { background-color: rgb(0 0 0 / 30%); }

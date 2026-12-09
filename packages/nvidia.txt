@@ -1,0 +1,8 @@
+# Tự cài khi phát hiện GPU NVIDIA
+nvidia-utils
+lib32-nvidia-utils
+opencl-nvidia
+lib32-opencl-nvidia
+libva-nvidia-driver
+nvidia-settings
+egl-wayland

@@ -3,11 +3,11 @@
 # desc: Steam và các công cụ chơi game trên Linux.
 # desc[en]: Steam and the tools for gaming on Linux.
 # desc[zh]: Steam 及 Linux 游戏工具。
-# detail: cachyos-gaming-meta, Steam, Proton-GE, MangoHud… (packages/gaming.txt)
+# detail: cachyos-gaming-meta, Steam, Proton-GE, Lutris, Heroic… (packages/gaming.txt); FPS trong game: Game HUD của shell
 # title[en]: Gaming
-# detail[en]: cachyos-gaming-meta, Steam, Proton-GE, MangoHud… (packages/gaming.txt)
+# detail[en]: cachyos-gaming-meta, Steam, Proton-GE, Lutris, Heroic… (packages/gaming.txt); in-game FPS: the shell's Game HUD
 # title[zh]: 游戏
-# detail[zh]: cachyos-gaming-meta、Steam、Proton-GE、MangoHud…（packages/gaming.txt）
+# detail[zh]: cachyos-gaming-meta、Steam、Proton-GE、Lutris、Heroic…（packages/gaming.txt）；游戏内 FPS：shell 的 Game HUD
 # default: off
 # group: Ứng dụng
 # option: PKGS_GAMING | packages:gaming | all | Gói game
@@ -28,7 +28,15 @@ main() {
     # drivers the gaming meta needs come from mesa: named first, else pacman --noconfirm picks the
     # first provider — mesa-git, which conflicts with the mesa installed (audit 5 R3#3)
     [ ${#list[@]} -gt 0 ] && ! gaming_nvidia && list=(mesa lib32-mesa "${list[@]}")
+    # Steam's CJK / bitmap fonts (they came with cachyos-gaming-applications), and the headers the
+    # shell's Game HUD layer is built with
+    [ ${#list[@]} -gt 0 ] && list+=(wqy-zenhei xorg-fonts-misc vulkan-headers)
     pkg_install "${list[@]}" || return 1
+    # the Game HUD's Vulkan FPS layer (sell docs/5.72-game-hud.md), built per user from the shell
+    local sell="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}"
+    if [ ${#list[@]} -gt 0 ] && { dry || [ -x "$sell/scripts/fps-layer-build.sh" ]; }; then
+        run "$sell/scripts/fps-layer-build.sh" || soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$sell/scripts/fps-layer-build.sh"
+    fi
     # Steam in the tray at login (when it is installed — cachyos-gaming-meta brings it)
     if dry || command -v steam >/dev/null; then autostart_add steam "exec steam -silent"; fi
     # the firewall (90-services) would block Steam's LAN ports (Remote Play, local game transfers,

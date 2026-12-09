@@ -1,4 +1,10 @@
 # Game
 cachyos-gaming-meta
-cachyos-gaming-applications
+# cachyos-gaming-applications, one by one: without mangohud / lib32-mangohud / goverlay — the shell's
+# Game HUD shows FPS and the hardware in games (sell docs/5.72-game-hud.md)
+steam
+gamescope
+lutris
+heroic-games-launcher
+faugus-launcher
 proton-ge-custom-bin

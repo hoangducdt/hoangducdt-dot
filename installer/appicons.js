@@ -39,7 +39,11 @@ const MAP = {
     "espeak-ng": { theme: [], sym: "record_voice_over" },
     // gaming.txt
     "cachyos-gaming-meta": { theme: [], sym: "sports_esports" },
-    "cachyos-gaming-applications": { theme: ["steam", "lutris"], sym: "stadia_controller" },
+    "steam": { theme: ["steam"], sym: "stadia_controller" },
+    "gamescope": { theme: [], sym: "aspect_ratio" },
+    "lutris": { theme: ["lutris", "net.lutris.Lutris"], sym: "videogame_asset" },
+    "heroic-games-launcher": { theme: ["heroic", "com.heroicgameslauncher.hgl"], sym: "storefront" },
+    "faugus-launcher": { theme: ["faugus-launcher", "io.github.Faugus.faugus-launcher"], sym: "rocket_launch" },
     "proton-ge-custom-bin": { theme: [], sym: "joystick" }
 };
 

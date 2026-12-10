@@ -40,6 +40,15 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- "Thư viện Steam" lúc Steam đang chạy: báo cần thoát Steam rồi chạy `install.sh --repair steam`, không còn
+  báo xong mà không áp dụng gì.
+- Giao diện chữ: Enter áp đúng giá trị đang hiện trong ngoặc (trước đây áp lựa chọn đã lưu của lần cài trước).
+- `options.env` chỉ được đọc như dữ liệu, không còn chạy như lệnh shell.
+- `--restore` chỉ làm theo những dòng chính bộ cài đã ghi vào sổ của root.
+- Không còn `pacman -Syu` thừa mỗi lần cài vì hai font bị tưởng là thiếu.
+- `--doctor` không báo nhầm hook Quickshell "đã cũ" khi chạy từ một bản checkout khác.
+- Máy không hỗ trợ Secure Boot: không cài sbctl, báo rõ lý do.
+- Nhóm Game: in cách bật FPS của Game HUD (shell mặc định chỉ đo game có launch option `SELL_FPS=1 %command%`).
 - Build lại Quickshell cho khớp Qt: máy chủ mã nguồn thượng nguồn lỗi (HTTP 500) thì lấy từ mirror GitHub
   chính thức, ghim đúng commit của bản phát hành — trước đây build hỏng, shell chạy trên bản build Qt cũ.
 - Build lại Quickshell: kiểm tệp setuid trong gói lớn không còn bị bỏ qua (`grep -q` thoát sớm dưới `pipefail`).

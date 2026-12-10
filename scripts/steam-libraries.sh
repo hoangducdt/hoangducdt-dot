@@ -19,7 +19,9 @@ DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STEAM="$HOME/.local/share/Steam"
 
 if pgrep -x steam >/dev/null || pgrep -f 'steamwebhelper' >/dev/null; then
-    echo "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại)." >&2; exit 75
+    # shellcheck source=../lib/i18n.sh
+    . "$DOT/lib/i18n.sh"
+    t "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại)." >&2; echo >&2; exit 75
 fi
 # Máy mới: tạo khung thư mục + file rỗng; trình cài của Steam giải nén vào đây mà không xoá file có sẵn.
 mkdir -p "$STEAM/steamapps" "$STEAM/config"

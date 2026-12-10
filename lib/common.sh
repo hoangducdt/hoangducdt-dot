@@ -281,7 +281,7 @@ system_dir() {
 # Save a system file before the run first changes it (once per run).
 backup_root() {
     local f="$1"
-    if dry; then echo "[dry-run] sao lưu $f"; plan file "$f"; return 0; fi
+    if dry; then echo "[dry-run] $(t "sao lưu %1" "$f")"; plan file "$f"; return 0; fi
     grep -qsF "root	$f	" "$BACKUP/manifest.tsv" && return 0
     if sudo test -e "$f"; then
         # the folders and the copy as this user (a root-owned $BACKUP would stop every later backup
@@ -320,7 +320,7 @@ ledger_note() {
 # removes it). Only folders restore.sh knows how to put back (the SDDM themes).
 root_dir_note() {
     local d="$1"
-    if dry; then echo "[dry-run] sao lưu $d"; plan dir "$d"; return 0; fi
+    if dry; then echo "[dry-run] $(t "sao lưu %1" "$d")"; plan dir "$d"; return 0; fi
     grep -qsF "rootdir	$d	" "$BACKUP/manifest.tsv" && return 0
     # (the copy then given to this user: a root-owned tree in HOME couldn't be cleaned up without
     # sudo — restore.sh gives it back to root — R2#13)
@@ -394,7 +394,7 @@ nm_note_new() {
 root_write() {
     local f="$1"
     backup_root "$f"
-    if dry; then cat >/dev/null; echo "[dry-run] ghi $f"; return 0; fi
+    if dry; then cat >/dev/null; echo "[dry-run] $(t "ghi %1" "$f")"; return 0; fi
     sudo mkdir -p "$(dirname "$f")" && sudo tee "$f" >/dev/null
 }
 

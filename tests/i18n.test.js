@@ -248,3 +248,22 @@ test("English install: the options log line, dry-run backup / write lines and St
         assert.match(src, /t "Tuỳ chọn đã chọn \(lưu ở %1\):"/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// the same, found running --repair steam for real (audit 6 R4, 2026-12-10): the Python part's lines
+// (added library, default library, broken file) and the closing "done" were still Vietnamese
+test("English install: every line of the Steam libraries script is English", () => {
+    const os = require("node:os"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-stl-"));
+    try {
+        fs.mkdirSync(path.join(d, "bin")); fs.mkdirSync(path.join(d, "lib1")); fs.mkdirSync(path.join(d, "lib2"));
+        fs.writeFileSync(path.join(d, "bin/pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        const s = spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh")], { encoding: "utf8",
+            env: { ...process.env, PATH: path.join(d, "bin") + ":" + process.env.PATH, HOME: d, DOT_LANG: "en",
+                   STEAM_LIBS: path.join(d, "lib1") + ";" + path.join(d, "lib2"), STEAM_DEFAULT_LIBRARY: path.join(d, "lib2") } });
+        assert.equal(s.status, 0, s.stderr);
+        const out = s.stdout + s.stderr;
+        assert.match(out, /Steam libraries: done/);
+        assert.match(out, /library/);
+        assert.doesNotMatch(out, /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i, out);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

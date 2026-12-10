@@ -242,7 +242,7 @@ savepicks() {
     fi
     for k in "${!SETS[@]}"; do printf '%s=%q\n' "$k" "${SETS[$k]}"; done >> "$tmp"
     chmod 600 "$tmp" && mv -f "$tmp" "$st/options.env"
-    { printf '==> Tuỳ chọn đã chọn (lưu ở %s):\n' "$st/options.env"
+    { printf '==> %s\n' "$(t "Tuỳ chọn đã chọn (lưu ở %1):" "$st/options.env")"
       for k in "${!SETS[@]}"; do printf '    %s=%s\n' "$k" "${SETS[$k]}"; done; } >> "$log"
 }
 

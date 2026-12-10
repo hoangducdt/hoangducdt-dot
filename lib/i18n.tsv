@@ -480,3 +480,7 @@ AUR: %1 — tệp đã đổi từ lúc hiện, chưa duyệt	AUR: %1 — its fi
 Không build được Vulkan layer đo FPS của Game HUD: %1	Could not build the Game HUD's Vulkan FPS layer: %1	无法构建 Game HUD 的 Vulkan FPS layer：%1
 Steam đang chạy — thoát Steam rồi chạy lại: install.sh --repair steam	Steam is running — quit Steam and run again: install.sh --repair steam	Steam 正在运行——请退出 Steam 后重新运行：install.sh --repair steam
 Secure Boot: firmware không hỗ trợ Secure Boot (không có biến SetupMode) — bỏ qua	Secure Boot: the firmware has no Secure Boot (no SetupMode variable) — skipped	Secure Boot：固件不支持 Secure Boot（没有 SetupMode 变量）——已跳过
+Tuỳ chọn đã chọn (lưu ở %1):	Options picked (kept in %1):	已选择的选项（保存在 %1）：
+sao lưu %1	back up %1	备份 %1
+ghi %1	write %1	写入 %1
+Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại).	Steam is running — skipped (quit Steam and run again).	Steam 正在运行——已跳过（请退出 Steam 后重新运行）。

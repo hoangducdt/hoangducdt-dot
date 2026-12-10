@@ -228,3 +228,23 @@ test("install.sh --help follows --lang (R4#21)", () => {
         if (lang !== "vi") assert.doesNotMatch(r.stdout.replace(/Hoàng Đức/g, ""), /[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđ]/i, lang + ": " + r.stdout);
     }
 });
+
+// audit 6 R3#BK5-L3: Vietnamese left in an English install — the options line of the log, the dry-run
+// backup / write lines, the Steam libraries script's "Steam is running"
+test("English install: the options log line, dry-run backup / write lines and Steam's skip are English", () => {
+    const os = require("node:os"), fs = require("node:fs");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-l3-"));
+    try {
+        const r = spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; backup_root /etc/x.conf; echo hi | root_write /etc/x.conf; root_dir_note /usr/share/sddm/themes/x'],
+            { encoding: "utf8", env: { ...process.env, T_ROOT: root, DOT: root, DOT_LANG: "en", DOT_DRY: "1", HOME: d } });
+        assert.match(r.stdout, /\[dry-run\] back up \/etc\/x\.conf/);
+        assert.match(r.stdout, /\[dry-run\] write \/etc\/x\.conf/);
+        assert.doesNotMatch(r.stdout, /sao lưu|\bghi\b/);
+        fs.mkdirSync(path.join(d, "bin"));
+        fs.writeFileSync(path.join(d, "bin/pgrep"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const s = spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh")], { encoding: "utf8", env: { ...process.env, PATH: path.join(d, "bin") + ":" + process.env.PATH, HOME: d, DOT_LANG: "en", STEAM_LIBS: "/x" } });
+        assert.match(s.stderr, /Steam is running/);
+        const src = fs.readFileSync(path.join(root, "engine/run.sh"), "utf8");
+        assert.match(src, /t "Tuỳ chọn đã chọn \(lưu ở %1\):"/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

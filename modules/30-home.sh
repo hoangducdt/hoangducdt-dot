@@ -53,6 +53,7 @@ fish_fastfetch_migrate() {
     fi
     chmod --reference="$real" -- "$tmp" 2>/dev/null
     mv -f -- "$tmp" "$real"
+    # shellcheck disable=SC2088  # (the path as the user reads it, not one to open)
     info "$(t "Hàm fastfetch chuyển sang %1" "~/.config/fish/functions/fastfetch.fish")"
 }
 

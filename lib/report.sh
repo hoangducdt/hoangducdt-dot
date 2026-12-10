@@ -25,7 +25,7 @@ report_mask() {
 }
 
 report_main() {
-    local out="${1:-$HOME/hoangducdt-report-$(date +%Y%m%d-%H%M%S).txt}" st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot"
+    local rpt="${1:-$HOME/hoangducdt-report-$(date +%Y%m%d-%H%M%S).txt}" st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot"
     {
         echo "# hoangducdt-dot report $(date '+%F %T')"
         echo "## system"
@@ -38,7 +38,7 @@ report_main() {
         echo "## last install"; cat "$st/last-run" 2>/dev/null || echo "-"
         echo "## doctor"; doctor_main 2>&1
         echo "## log (end)"; tail -n 200 "$DOT_LOGS/install-latest.log" 2>/dev/null
-    } 2>/dev/null | report_mask > "$out"
-    chmod 600 "$out"
-    printf '%s\n' "$out"
+    } 2>/dev/null | report_mask > "$rpt"
+    chmod 600 "$rpt"
+    printf '%s\n' "$rpt"
 }

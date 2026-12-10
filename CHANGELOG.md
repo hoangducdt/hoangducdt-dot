@@ -40,6 +40,15 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Ollama: thư mục model của Ollama bản mới (có `manifests-v2/`, `metadata/`) được nhận lại sau khi cài lại máy,
+  không còn bị bỏ qua để tải model từ đầu.
+- KDE Connect: có biểu tượng trên khay (trước đây phiên mở một tệp không tồn tại).
+- Sao lưu: nhắc cất khoá sao lưu ra nơi khác trong Cài đặt → Giới thiệu → Việc còn lại; bỏ bộ hình nền tải về
+  (~16 GB, tải lại được) khỏi bản sao lưu.
+- Nhóm Lập trình: `npm install -g` chạy được bằng tài khoản thường (gói vào `~/.local`); nhắc `gh auth login`,
+  `playwright-cli install-browser` và đăng nhập lại cho nhóm docker khi còn cần.
+- Ổ đĩa: ổ trống vừa gắn được giao cho người dùng (trước chỉ root ghi được); ổ có tệp thì báo lệnh `chown`.
+- Thư viện Steam: mọi dòng in ra theo ngôn ngữ cài.
 - "Thư viện Steam" lúc Steam đang chạy: báo cần thoát Steam rồi chạy `install.sh --repair steam`, không còn
   báo xong mà không áp dụng gì.
 - Giao diện chữ: Enter áp đúng giá trị đang hiện trong ngoặc (trước đây áp lựa chọn đã lưu của lần cài trước).

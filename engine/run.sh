@@ -251,16 +251,15 @@ savepicks() {
 # picks, and `--repair backup` said no folder was picked), else its default (exported, over config.env)
 declare -A SAVED=()
 loadpicks() {
-    local f="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env" kv k v bad='(^|[^\\])(\$\(|\$\{|`)'
+    local f="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env" kv k v
     [ -f "$f" ] || return 0
+    # shellcheck source=../lib/picks.sh
+    . "$DOT/lib/picks.sh"
     while IFS= read -r kv; do
         [[ "$kv" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || continue
         k="${BASH_REMATCH[1]}"; v="${BASH_REMATCH[2]}"
-        # (written with printf %q by savepicks: never an unescaped $( ${ or ` — eval only unquotes it,
-        # as lib/config.sh does)
-        [[ "$v" =~ $bad ]] && continue
-        eval "v=$v"
-        SAVED[$k]=$v
+        # (written with printf %q by savepicks — unquoted, never run: lib/picks.sh, audit 6 R2#M1)
+        SAVED[$k]=$(picks_unq "$v")
     done < "$f"
 }
 setopts() {

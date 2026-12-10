@@ -396,6 +396,18 @@ test("install.sh: one installer at a time — a second one (another TTY, the she
     } finally { holder.kill(); fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test("install.sh: a lock folder that can't be made is said as it is — never \"already running elsewhere\" (CI 2026-12-11: no XDG_RUNTIME_DIR, state dir not writable)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lock-"));
+    try {
+        const env = { ...process.env, HOME: d, XDG_STATE_HOME: "/nonexistent/hd-state", DOT_LANG: "en" };
+        delete env.XDG_RUNTIME_DIR;
+        const r = spawnSync("bash", [path.join(root, "install.sh"), "--update"], { encoding: "utf8", env, timeout: 20000 });
+        assert.notEqual(r.status, 0);
+        assert.doesNotMatch(r.stdout + r.stderr, /already running/);
+        assert.match(r.stderr, /Can't make the lock file: \/nonexistent\/hd-state\/hoangducdt-dot/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("engine --run: the package lists before and after the run are kept with its backup (what the install added) (5.5 A5)", () => {
     const s = fakeMods();
     try {

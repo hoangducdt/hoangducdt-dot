@@ -13,7 +13,7 @@ function harness() {
     const bin = path.join(d, "bin"), vm = path.join(d, "vm"), log = path.join(d, "calls");
     fs.mkdirSync(bin); fs.mkdirSync(vm);
     const fake = (n, body) => fs.writeFileSync(path.join(bin, n), "#!/bin/bash\n" + body + "\n", { mode: 0o755 });
-    for (const n of ["truncate", "sgdisk", "losetup", "mkfs.fat", "mkfs.btrfs", "mount", "umount", "pacstrap", "qemu-img", "qemu-system-x86_64", "runuser", "mktemp"])
+    for (const n of ["truncate", "sgdisk", "losetup", "mkfs.fat", "mkfs.btrfs", "mount", "umount", "pacstrap", "qemu-img", "qemu-system-x86_64", "runuser", "mktemp", "limine"])
         fake(n, `echo "${n} $*" >> "${log}"`);
     fake("sleep", "true");
     fake("socat", "exit 1");   // (no monitor socket: the VM is off)

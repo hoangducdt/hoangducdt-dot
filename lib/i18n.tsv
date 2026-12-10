@@ -169,6 +169,7 @@ Quickshell cùng bản Qt với máy	Quickshell matches the system's Qt	Quickshe
 Cảnh báo / lỗi trong log shell (qs log -c %1):	Warnings / errors in the shell log (qs log -c %1):	桌面外壳日志中的警告/错误（qs log -c %1）：
 Sửa đổi của bạn trong %1 trùng chỗ với bản mới — đã giữ trong git stash; xem: git -C %1 stash show -p	Your edits in %1 clash with the new version — kept in git stash; see: git -C %1 stash show -p	你在 %1 中的修改与新版本冲突——已保存在 git stash 中；查看：git -C %1 stash show -p
 --set: không có tuỳ chọn '%1'	--set: there is no option '%1'	--set：没有选项 '%1'
+Không tạo được tệp khoá: %1	Can't make the lock file: %1	无法创建锁文件：%1
 Bộ cài đang chạy ở nơi khác (chờ nó xong rồi chạy lại).	The installer is already running elsewhere (wait for it to finish, then run it again).	安装程序已在别处运行（等它完成后再运行）。
 Còn %1 GB trống trên / — cần ít nhất 15 GB (gói, hình nền).	%1 GB free on / — at least 15 GB is needed (packages, wallpapers).	/ 上剩余 %1 GB——至少需要 15 GB（软件包、壁纸）。
 Máy có %1 GB RAM — dưới 4 GB shell và trình duyệt sẽ chậm.	This computer has %1 GB of RAM — under 4 GB the shell and the browser will be slow.	本机内存 %1 GB——低于 4 GB 时外壳和浏览器会很慢。

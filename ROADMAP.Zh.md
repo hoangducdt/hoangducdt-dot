@@ -33,5 +33,6 @@
 
 ## 4. 优化与发布前审核
 
+- [ ] `4.31` `HIGH` 第 6 轮审计修复 — 安装器（Steam 正在运行却报告 ok、`options.env` 的 `eval`、`--restore` 清单、字体总是"缺失"、`--doctor` 误报）→ `docs/4.31-audit6-fixes.md`
 - [ ] `5.9` `LOW` 面向社区发布：README 截图/GIF、tag + changelog、Discussions → `docs/5.9-community-release.md`
-- *（审计 `4.3` / 第 5 轮 + 历史重置 `4.3.1` + 两个仓库共同的工作：`../hoangducdt-sell/ROADMAP.Zh.md`）*
+- *（审计 `4.3` / 第 6 轮（shell + 共同部分的修复：`4.30*`）+ 历史重置 `4.3.1` + 两个仓库共同的工作：`../hoangducdt-sell/ROADMAP.Zh.md`）*

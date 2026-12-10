@@ -40,6 +40,9 @@ refuse() { say "Bỏ qua dòng lạ trong danh sách thay đổi: %1 %2" "$1" "$
 # reads it into a file of its own, checks that and installs that; never an s/t bit, never written
 # by group/others.
 ledger=""; [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != . && "$run" != .. ]] && ledger="$(root_ledger "$run")"
+# what root recorded for a line (its ledger): "svc <unit>" → the state before, "new <path>" → "-";
+# nothing → the manifest line is the user's alone and is refused (audit 6 R2#M2)
+root_rec() { [ -n "$ledger" ] && sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v k="$1" -v p="$2" '$1 == k && $3 == p { print $2; exit }'; }
 root_put() {
     local src="$1" path="$2" rec sum mode tmp ok=1
     rec="$([ -n "$ledger" ] && sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$3 == p { print $1 "\t" $2; exit }')"
@@ -91,10 +94,12 @@ while IFS=$'\t' read -r kind path how; do
                   if ! [ -f "$src" ] || [ -L "$src" ]; then refuse "$kind" "$path"
                   elif [ $dry = 1 ]; then echo "[dry-run] $path ← $src"
                   else root_put "$src" "$path" || fail=1; fi
+              # (root's ledger is read with sudo: not in a dry run, as for the saved files above)
+              elif [ $dry = 0 ] && [ "$(root_rec new "$path")" != - ]; then refuse "$kind" "$path"
               else do_ sudo rm -f -- "$path" || fail=1; fi
               [[ "$path" == /etc/NetworkManager/* ]] && nm=1 ;;
         # the rest is run with sudo: each value checked first (the manifest is a file of this user's)
-        svc)  if ! [[ "$path" =~ ^[A-Za-z0-9@._-]+$ ]]; then refuse "$kind" "$path"
+        svc)  if ! [[ "$path" =~ ^[A-Za-z0-9@._-]+$ ]] || { [ $dry = 0 ] && [ "$(root_rec svc "$path")" != "$how" ]; }; then refuse "$kind" "$path"
               elif [ "$how" = enabled ]; then do_ sudo systemctl enable "$path" || fail=1
               elif [[ "$how" =~ ^(disabled|not-found)$ ]]; then do_ sudo systemctl disable "$path" || fail=1; fi ;;
         group) if [[ "$path" =~ ^[a-z_][a-z0-9_-]*$ ]] && ! [[ "$path" =~ ^(wheel|root|sudo|adm)$ ]]; then do_ sudo gpasswd -d "$USER" "$path" || fail=1

@@ -17,5 +17,7 @@ main() {
     svc_enable cups.socket || soft_fail "Không bật được cups.socket"
     svc_enable --now avahi-daemon.service || soft_fail "Không bật được avahi-daemon"
     info "Thêm máy in: mở \"Print Settings\" (system-config-printer) hoặc http://localhost:631"
+    # many HP printers need HP's closed plugin, which hplip does not ship (audit 6 R4 F4)
+    info "Máy in HP báo thiếu plugin: chạy hp-plugin -i"
     return 0
 }

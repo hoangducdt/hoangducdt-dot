@@ -33,5 +33,18 @@ main() {
     fi
     svc_enable --now docker.service || soft_fail "Không bật được docker.service"
     group_add docker || soft_fail "Không thêm được %1 vào nhóm docker" "$USER"
+    # first use (audit 6 R4 F4): what each tool still needs, done here or said
+    has() { printf '%s\n' "${list[@]}" | grep -qx "$1"; }
+    # npm -g as the user went to /usr (EACCES): packages of the user's own in ~/.local (its bin is in PATH)
+    if has npm && command -v npm >/dev/null && [ "$(npm config get prefix 2>/dev/null)" = /usr ]; then
+        run npm config set prefix "$HOME/.local" || soft_fail "Không đặt được thư mục cài gói npm toàn cục"
+    fi
+    # the docker group counts only in a new login session
+    id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \
+        || info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"
+    if has github-cli && ! gh auth status >/dev/null 2>&1; then info "GitHub CLI: đăng nhập bằng gh auth login"; fi
+    if has playwright-cli && ! compgen -G "$HOME/.cache/ms-playwright/chromium*" >/dev/null; then
+        info "playwright-cli: tải trình duyệt một lần bằng playwright-cli install-browser"
+    fi
     return 0
 }

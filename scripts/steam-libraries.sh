@@ -99,7 +99,13 @@ def write_whole(p, text):  # next to it, then renamed over it: never half a file
 def marker(lib):  # libraryfolder.vdf trên ổ: giữ contentid cũ nếu có
     p = os.path.join(lib, 'libraryfolder.vdf')
     if os.path.exists(p):
-        return load(p)['libraryfolder']['contentid']
+        try:
+            return load(p)['libraryfolder']['contentid']
+        except Exception:
+            # broken (cut short, edited): kept aside, a new marker written — the script went on to the next
+            # drive instead of stopping (audit 6 R1#L9)
+            shutil.copy2(p, p + '.bad'); os.remove(p)
+            print(f'   ! {p} hỏng — giữ lại ở {p}.bad, tạo mới')
     cid = str(random.getrandbits(63))
     save(p, {'libraryfolder': {'contentid': cid, 'label': ''}})
     return cid
@@ -133,13 +139,17 @@ for f in files:
 
 # Ổ mặc định khi cài game (★ trong Steam → Storage): LastInstallFolderIndex trong localconfig.vdf mỗi tài khoản.
 if default and default in index_of:
-    for p in glob.glob(os.path.join(steam, 'userdata', '*', 'config', 'localconfig.vdf')):
+    accounts = glob.glob(os.path.join(steam, 'userdata', '*', 'config', 'localconfig.vdf'))
+    if not accounts:
+        # no account signed in on this machine yet: nothing to write it in (audit 6 R1#L8)
+        print(f'   ★ mặc định: chọn {default} khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)')
+    for p in accounts:
         txt = open(p, encoding='utf-8').read()
         new, n = re.subn(r'("LastInstallFolderIndex"\s+)"\d+"', rf'\1"{index_of[default]}"', txt)
         if n == 0:  # chưa có khoá: thêm vào khối gốc UserLocalConfigStore
             new = re.sub(r'("UserLocalConfigStore"\s*\{)', rf'\1\n\t"LastInstallFolderIndex"\t\t"{index_of[default]}"', txt, count=1)
         if new != txt:
             shutil.copy2(p, p + '.bak'); write_whole(p, new)
-    print(f'   ★ mặc định: {default}')
+    if accounts: print(f'   ★ mặc định: {default}')
 EOF
 echo "Thư viện Steam: xong."

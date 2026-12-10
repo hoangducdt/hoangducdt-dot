@@ -2091,3 +2091,21 @@ test("steam: Steam running → the script says so with its own code and the modu
         assert.ok(!fs.existsSync(path.join(d, ".local/share/Steam/config/libraryfolders.vdf")));
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 6 R1#L8 / R1#L9: "★ default" printed with no Steam account on the machine (nothing written);
+// a broken libraryfolder.vdf on a drive stopped the script (KeyError under set -e)
+test("steam-libraries: no account yet → says the default is picked at the first install; a broken marker is replaced (kept aside)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-steam-l8-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        const lib = path.join(d, "Games");
+        fs.mkdirSync(lib); fs.writeFileSync(path.join(lib, "libraryfolder.vdf"), '"libraryfolder"\n{\n\t"label"\t\t""\n}\n');
+        const r = spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh")], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, STEAM_LIBS: lib, STEAM_DEFAULT_LIBRARY: lib } });
+        assert.equal(r.status, 0, r.stderr);
+        assert.doesNotMatch(r.stdout, /★ mặc định: \//, "nothing set: not said to be");
+        assert.match(r.stdout, /khi cài game đầu tiên/);
+        assert.match(fs.readFileSync(path.join(lib, "libraryfolder.vdf"), "utf8"), /"contentid"/);
+        assert.ok(fs.existsSync(path.join(lib, "libraryfolder.vdf.bad")));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

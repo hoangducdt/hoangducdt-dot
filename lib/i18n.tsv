@@ -485,3 +485,8 @@ Tuỳ chọn đã chọn (lưu ở %1):	Options picked (kept in %1):	已选择�
 sao lưu %1	back up %1	备份 %1
 ghi %1	write %1	写入 %1
 Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại).	Steam is running — skipped (quit Steam and run again).	Steam 正在运行——已跳过（请退出 Steam 后重新运行）。
+%1 hỏng — giữ lại ở %2, tạo mới	%1 is broken — kept as %2, a new one made	%1 已损坏 — 保留为 %2，已新建
+%1  (thư viện %2)	%1  (library %2)	%1（库 %2）
+★ mặc định: chọn %1 khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)	★ default: pick %1 when installing the first game (no Steam account on this machine yet)	★ 默认：安装第一个游戏时选择 %1（本机还没有 Steam 账户）
+★ mặc định: %1	★ default: %1	★ 默认：%1
+Thư viện Steam: xong.	Steam libraries: done.	Steam 库：完成。

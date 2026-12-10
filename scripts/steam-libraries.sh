@@ -17,10 +17,10 @@ DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../lib/mounts.sh
 . "$DOT/lib/mounts.sh"
 STEAM="$HOME/.local/share/Steam"
+# shellcheck source=../lib/i18n.sh
+. "$DOT/lib/i18n.sh"
 
 if pgrep -x steam >/dev/null || pgrep -f 'steamwebhelper' >/dev/null; then
-    # shellcheck source=../lib/i18n.sh
-    . "$DOT/lib/i18n.sh"
     t "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại)." >&2; echo >&2; exit 75
 fi
 # Máy mới: tạo khung thư mục + file rỗng; trình cài của Steam giải nén vào đây mà không xoá file có sẵn.
@@ -53,8 +53,18 @@ for l in "${STEAM_LIBRARIES[@]}"; do
     libs+=("$l")
 done
 
+# the Python part's lines in the install's language ({0} {1}: filled in there; audit 6 R4)
+STL_BAD="$(t "%1 hỏng — giữ lại ở %2, tạo mới" "{0}" "{1}")" \
+STL_ADD="$(t "%1  (thư viện %2)" "{0}" "{1}")" \
+STL_DEF_LATER="$(t "★ mặc định: chọn %1 khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)" "{0}")" \
+STL_DEF="$(t "★ mặc định: %1" "{0}")" \
 python3 -I - "$STEAM" "${STEAM_DEFAULT_LIBRARY:-}" "${libs[@]}" <<'EOF'
 import os, re, sys, glob, random, shutil
+
+def msg(key, *a):
+    s = os.environ.get(key, key)
+    for i, v in enumerate(a): s = s.replace('{%d}' % i, str(v))
+    return s
 
 steam, default, libs = sys.argv[1], sys.argv[2], sys.argv[3:]
 
@@ -107,7 +117,7 @@ def marker(lib):  # libraryfolder.vdf trên ổ: giữ contentid cũ nếu có
             # broken (cut short, edited): kept aside, a new marker written — the script went on to the next
             # drive instead of stopping (audit 6 R1#L9)
             shutil.copy2(p, p + '.bad'); os.remove(p)
-            print(f'   ! {p} hỏng — giữ lại ở {p}.bad, tạo mới')
+            print('   ! ' + msg('STL_BAD', p, p + '.bad'))
     cid = str(random.getrandbits(63))
     save(p, {'libraryfolder': {'contentid': cid, 'label': ''}})
     return cid
@@ -135,7 +145,7 @@ for f in files:
         root[k] = {'path': lib, 'label': '', 'contentid': marker(lib), 'totalsize': disk_size(lib),
                    'update_clean_bytes_tally': '0', 'time_last_update_verified': '0', 'apps': {}}
         paths[lib] = k
-        if lib not in shown: print(f'   + {lib}  (thư viện {k})'); shown.add(lib)
+        if lib not in shown: print('   + ' + msg('STL_ADD', lib, k)); shown.add(lib)
     save(f, data)
     index_of = paths
 
@@ -144,7 +154,7 @@ if default and default in index_of:
     accounts = glob.glob(os.path.join(steam, 'userdata', '*', 'config', 'localconfig.vdf'))
     if not accounts:
         # no account signed in on this machine yet: nothing to write it in (audit 6 R1#L8)
-        print(f'   ★ mặc định: chọn {default} khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)')
+        print('   ' + msg('STL_DEF_LATER', default))
     for p in accounts:
         txt = open(p, encoding='utf-8').read()
         new, n = re.subn(r'("LastInstallFolderIndex"\s+)"\d+"', rf'\1"{index_of[default]}"', txt)
@@ -152,6 +162,6 @@ if default and default in index_of:
             new = re.sub(r'("UserLocalConfigStore"\s*\{)', rf'\1\n\t"LastInstallFolderIndex"\t\t"{index_of[default]}"', txt, count=1)
         if new != txt:
             shutil.copy2(p, p + '.bak'); write_whole(p, new)
-    if accounts: print(f'   ★ mặc định: {default}')
+    if accounts: print('   ' + msg('STL_DEF', default))
 EOF
-echo "Thư viện Steam: xong."
+t "Thư viện Steam: xong."; echo

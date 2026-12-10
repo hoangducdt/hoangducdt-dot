@@ -83,7 +83,13 @@ qs_hook_stale() {
     . "${DOT:-.}/lib/qshook.sh"
     [ -e "$r$QSH_HOOK" ] || return 0
     cmp -s "$r$QSH_RB" "${DOT:-.}/scripts/rebuild-quickshell.sh" || out+=("rebuild-quickshell.sh")
-    cmp -s "$r$QSH_CHK" <(sed "s|@DOT@|${DOT:-.}|g" "${DOT:-.}/scripts/quickshell-qt-check.sh") || out+=("quickshell-qt-check.sh")
+    # (the check names the checkout it was written from, @DOT@: compared with that folder, not this one —
+    # --doctor run from another checkout called it stale, and --update from there would point root's
+    # hook at it — audit 6 R3#M4)
+    local at
+    at="$(sed -n 's|.*Rebuild it: \(/[^ "]*\)/scripts/rebuild-quickshell\.sh .*|\1|p' "$r$QSH_CHK" 2>/dev/null | head -n 1)"
+    [[ "$at" == *"|"* ]] && at=""
+    cmp -s "$r$QSH_CHK" <(sed "s|@DOT@|${at:-${DOT:-.}}|g" "${DOT:-.}/scripts/quickshell-qt-check.sh") || out+=("quickshell-qt-check.sh")
     cmp -s "$r$QSH_HOOK" <(qsh_hook_text) || out+=("${QSH_HOOK##*/}")
     cmp -s "$r$QSH_UNIT" <(qsh_unit_text) || out+=("${QSH_UNIT##*/}")
     [ ${#out[@]} -eq 0 ] || echo "${out[*]}"

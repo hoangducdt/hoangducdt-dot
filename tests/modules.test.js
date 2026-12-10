@@ -2069,3 +2069,22 @@ test("gaming: no MangoHud / goverlay; the shell's FPS layer is built after the p
     assert.doesNotMatch(none, /pkg_install [^\n]*(cachyos-gaming|vulkan-headers)|fps-layer-build/);
     assert.ok(!fs.existsSync(path.join(root, "home", ".config", "MangoHud")), "MangoHud's config templates are gone");
 });
+
+// audit 6 R1#H1: Steam running → the script skipped with exit 0, so the module said "ok" and the picked
+// libraries were never written (after the first login Steam runs by itself: nearly always on --repair)
+test("steam: Steam running → the script says so with its own code and the module is a warning, not ok", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-steam-run-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "pgrep"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, STEAM_LIBS: path.join(d, "L"), DOT_LANG: "en" };
+        const r = spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh")], { encoding: "utf8", env });
+        assert.equal(r.status, 75, r.stderr);
+        const warn = path.join(d, "warn");
+        const m = spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/75-steam.sh"; export STEAM_LIBS="$T_LIBS"; main; echo "rc=$?"'],
+            { encoding: "utf8", env: { ...env, T_ROOT: root, T_LIBS: env.STEAM_LIBS, DOT: root, DOT_DRY: "0", DOT_WARNFILE: warn } });
+        assert.match(m.stdout, /rc=0/);
+        assert.match(fs.existsSync(warn) ? fs.readFileSync(warn, "utf8") : "", /Steam is running.*--repair steam/);
+        assert.ok(!fs.existsSync(path.join(d, ".local/share/Steam/config/libraryfolders.vdf")));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

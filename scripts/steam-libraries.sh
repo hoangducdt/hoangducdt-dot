@@ -6,7 +6,8 @@
 # - Máy mới (Steam chưa chạy lần nào): tạo sẵn libraryfolders.vdf để lần đầu Steam đã thấy các ổ.
 # - Ổ mặc định (★) lưu theo tài khoản Steam: chỉ đặt được khi đã có tài khoản đăng nhập trên máy;
 #   máy mới thì lần đầu cài game chọn ổ D một lần, Steam nhớ.
-# Steam đang chạy thì không làm gì (Steam ghi đè file khi thoát).
+# Steam đang chạy thì không làm gì (Steam ghi đè file khi thoát) và thoát 75: module báo cảnh báo, không
+# báo "xong" (audit 6 R1#H1).
 set -euo pipefail
 
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,7 +19,7 @@ DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STEAM="$HOME/.local/share/Steam"
 
 if pgrep -x steam >/dev/null || pgrep -f 'steamwebhelper' >/dev/null; then
-    echo "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại nếu cần)." >&2; exit 0
+    echo "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại)." >&2; exit 75
 fi
 # Máy mới: tạo khung thư mục + file rỗng; trình cài của Steam giải nén vào đây mà không xoá file có sẵn.
 mkdir -p "$STEAM/steamapps" "$STEAM/config"

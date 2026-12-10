@@ -33,6 +33,5 @@
 
 ## 4. Tối ưu & Kiểm định trước Release
 
-- [ ] `4.31` `HIGH` Sửa lỗi audit lần 6 — bộ cài (Steam đang chạy báo ok, giao diện chữ áp lựa chọn đã lưu thay giá trị đang hiện, `options.env` `eval`, manifest `--restore`, font luôn "thiếu", `--doctor` báo sai) → `docs/4.31-audit6-fixes.md`
 - [ ] `5.9` `LOW` Phát hành cho cộng đồng: ảnh/GIF README, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / lần 6 (sửa phần shell + chung: `4.30*`) + reset lịch sử `4.3.1` + việc chung hai repo: `../hoangducdt-sell/ROADMAP.md`)*

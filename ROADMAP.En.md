@@ -33,6 +33,5 @@
 
 ## 4. Optimization & pre-release verification
 
-- [ ] `4.31` `HIGH` Fixes for audit round 6 — installer (Steam running reports ok, the text UI applies the saved choice instead of the displayed value, `options.env` `eval`, `--restore` manifest, font always "missing", `--doctor` reports wrongly) → `docs/4.31-audit6-fixes.md`
 - [ ] `5.9` `LOW` Community release: README screenshots/GIFs, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*

@@ -1138,6 +1138,14 @@ test("gaming: without NVIDIA (GPU=none / not recognised) mesa lib32-mesa come be
     assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /pkg_install (mesa|cachyos-gaming)/);
 });
 
+// audit 6 R4#F4: the shell's Game HUD measures only games given the launch option by default
+// (sell 4.30.1 R4#F1) — the module says how, so the first Steam session isn't left without FPS.
+test("gaming: says how to turn on the Game HUD's FPS for a game (launch option / every game)", () => {
+    const out = runMod("gaming", { GPU: "none" }, { ufw: "exit 0" });
+    assert.match(out, /SELL_FPS=1 %command%/);
+    assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /SELL_FPS/);
+});
+
 test("gpu: the VRAM profile leaves out what the driver's own profiles already cover (niri in nvidia-utils)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-nvp-"));
     try {

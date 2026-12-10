@@ -75,3 +75,4 @@
 - [x] `4.28.1` Sửa lỗi audit lần 5 — bộ cài: 16 MEDIUM/LOW (last-run, khoá pacman, máy ảo thử, thông báo theo ngôn ngữ, Ollama, OneDrive, hook Qt, gói build lại, log chạy thử, README/CHANGELOG, cửa sổ hẹp) (2026-12-07) → `docs/4.28.1-audit5-medium-low.md`
 - [x] `4.29` Duyệt PKGBUILD AUR trong giao diện cài — phần nền: `aur-review.sh --gui-*`, không hỏi TTY khi cài bằng cửa sổ (2026-12-07) → `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` Duyệt PKGBUILD AUR trong giao diện cài — ô ở trang Tóm tắt: Đọc / Duyệt / Không duyệt (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`
+- [x] `4.31` Sửa lỗi audit lần 6 — bộ cài (Steam đang chạy báo ok, giao diện chữ áp lựa chọn đã lưu thay giá trị đang hiện, `options.env` `eval`, manifest `--restore`, font luôn "thiếu", `--doctor` báo sai) (2026-12-10) → `docs/4.31-audit6-fixes.md`

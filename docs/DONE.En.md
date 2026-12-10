@@ -75,3 +75,4 @@
 - [x] `4.28.1` Audit round 5 fixes — installer: 16 MEDIUM/LOW (last-run, pacman lock, test VM, messages in the chosen language, Ollama, OneDrive, Qt hook, rebuilt package, dry-run logs, README/CHANGELOG, narrow window) (2026-12-07) → `docs/4.28.1-audit5-medium-low.md`
 - [x] `4.29` Reviewing AUR PKGBUILDs in the installer UI — the groundwork: `aur-review.sh --gui-*`, no TTY question when installing with the window (2026-12-07) → `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` Reviewing AUR PKGBUILDs in the installer UI — the box on the Summary page: Read / Approve / Don't approve (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`
+- [x] `4.31` Fixes for audit round 6 — installer (Steam running reports ok, the text UI applies the saved choice instead of the displayed value, `options.env` `eval`, `--restore` manifest, font always "missing", `--doctor` reports wrongly) (2026-12-10) → `docs/4.31-audit6-fixes.md`

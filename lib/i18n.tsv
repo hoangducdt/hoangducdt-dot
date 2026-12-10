@@ -380,7 +380,7 @@ Profile 'Wired' đã cập nhật; có hiệu lực sau khi khởi động lại
 nmcli không tạo được profile — giữ profile cũ	nmcli could not create the profile — keeping the old profile	nmcli 无法创建配置 — 保留旧配置
 Profile 'Wired' đã tạo; có hiệu lực sau khi khởi động lại.	Profile 'Wired' created; takes effect after reboot.	'Wired' 配置已创建；重启后生效。
 ufw: không mở được cổng KDE Connect (%1) cho %2	ufw: could not open the KDE Connect ports (%1) for %2	ufw：无法为 %2 开放 KDE Connect 端口（%1）
-Ghép đôi: cài KDE Connect trên điện thoại, cùng mạng Wi-Fi, rồi chấp nhận yêu cầu ghép đôi	Pairing: install KDE Connect on your phone, join the same Wi-Fi network, then accept the pairing request	配对：在手机上安装 KDE Connect，连接同一 Wi-Fi 网络，然后接受配对请求
+Ghép đôi: cài KDE Connect trên điện thoại, cùng mạng Wi-Fi, rồi chấp nhận yêu cầu ghép đôi (biểu tượng KDE Connect trên khay)	Pairing: install KDE Connect on your phone, join the same Wi-Fi network, then accept the pairing request (the KDE Connect icon in the tray)	配对：在手机上安装 KDE Connect，连接同一 Wi-Fi 网络，然后接受配对请求（托盘中的 KDE Connect 图标）
 Bỏ qua phân vùng Windows (NTFS) — chỉ gắn khi đã tắt Fast Startup của Windows (chọn ổ đó trong danh sách)	Skipping the Windows (NTFS) partition — mount it only after Windows Fast Startup is turned off (select that drive in the list)	跳过 Windows（NTFS）分区 — 仅在关闭 Windows 快速启动后才挂载（请在列表中选择该驱动器）
 Không chọn ổ nào.	No drive selected.	未选择任何驱动器。
 Bỏ qua nơi gắn không hợp lệ: %1 (chỉ dùng thư mục trong /mnt hoặc /media)	Skipping invalid mount point: %1 (only folders under /mnt or /media)	跳过无效的挂载点：%1（仅可使用 /mnt 或 /media 下的目录）

@@ -2116,3 +2116,10 @@ test("steam-libraries: no account yet → says the default is picked at the firs
         assert.ok(fs.existsSync(path.join(lib, "libraryfolder.vdf.bad")));
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 6 R3#BK5-L2: Claude Code's installer read the first session's $SHELL (zsh, removed by then)
+test("claude: its installer runs with the login shell as SHELL, not the session's old one", () => {
+    const src = fs.readFileSync(path.join(root, "modules/81-claude.sh"), "utf8");
+    assert.match(src, /login="\$\(getent passwd [^\n]*cut -d: -f7\)"/);
+    assert.match(src, /SHELL="\$\{login:-\$SHELL\}" untrusted bash -c 'curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash'/);
+});

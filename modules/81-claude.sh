@@ -19,7 +19,10 @@ main() {
     # the official installer, run detached from the TTY (it needs no sudo, and gets none). No hash
     # pinned (unlike fisher): it changes with every release; it checks the binary it downloads
     # against its manifest's checksum itself (5.6 B10)
-    untrusted bash -c 'curl -fsSL https://claude.ai/install.sh | bash' || { warn "Không cài được Claude Code (cần mạng)"; return 1; }
+    # (with the login shell set now: $SHELL is still the first session's — zsh the base module took out —
+    # and the installer's notes then said to edit ~/.zshrc, audit 6 R3#BK5-L2)
+    local login; login="$(getent passwd "${USER:-$(id -un)}" | cut -d: -f7)"
+    SHELL="${login:-$SHELL}" untrusted bash -c 'curl -fsSL https://claude.ai/install.sh | bash' || { warn "Không cài được Claude Code (cần mạng)"; return 1; }
     # an old npm install would shadow the native one in PATH
     if command -v npm >/dev/null && npm ls -g @anthropic-ai/claude-code >/dev/null 2>&1; then npm uninstall -g @anthropic-ai/claude-code >/dev/null 2>&1 || true; fi
     return 0

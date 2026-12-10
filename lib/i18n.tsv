@@ -490,3 +490,8 @@ Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại).	Steam is runn
 ★ mặc định: chọn %1 khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)	★ default: pick %1 when installing the first game (no Steam account on this machine yet)	★ 默认：安装第一个游戏时选择 %1（本机还没有 Steam 账户）
 ★ mặc định: %1	★ default: %1	★ 默认：%1
 Thư viện Steam: xong.	Steam libraries: done.	Steam 库：完成。
+Không đặt được thư mục cài gói npm toàn cục	Could not set the folder for global npm packages	无法设置全局 npm 软件包的安装目录
+docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)	docker works without sudo after logging out and in again (the docker group was just added)	注销并重新登录后 docker 即可免 sudo 使用（刚加入 docker 组）
+GitHub CLI: đăng nhập bằng gh auth login	GitHub CLI: sign in with gh auth login	GitHub CLI：用 gh auth login 登录
+playwright-cli: tải trình duyệt một lần bằng playwright-cli install-browser	playwright-cli: download its browser once with playwright-cli install-browser	playwright-cli：用 playwright-cli install-browser 下载一次浏览器
+Máy in HP báo thiếu plugin: chạy hp-plugin -i	An HP printer says a plugin is missing: run hp-plugin -i	HP 打印机提示缺少插件：运行 hp-plugin -i

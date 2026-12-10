@@ -2163,3 +2163,17 @@ test("backup: leaves the backup-key step once the backups are on", () => {
     const out = runMod("backup", { BACKUP_REPO: "/srv/bk" }, { restic: "exit 0", findmnt: "echo /" });
     assert.match(out, /^\[dry-run\] next_step backup-key$/m, out);
 });
+
+// audit 6 R4 F4: manual first-use steps of the dev / printing tools were said nowhere — npm -g as a user
+// hit EACCES (prefix /usr), gh and playwright-cli need a login / a browser download, the docker group
+// works only after logging in again, HP printers often need hp-plugin
+test("dev / printing: npm -g goes to ~/.local; the manual first-use steps are said", () => {
+    const out = runMod("dev", {}, { npm: 'case "$*" in "config get prefix") echo /usr;; esac', gh: "exit 1", id: "echo users", "playwright-cli": "exit 0", rustup: "exit 0" });
+    assert.match(out, /npm config set prefix .*\/\.local/);
+    assert.match(out, /gh auth login/);
+    assert.match(out, /playwright-cli install-browser/);
+    assert.match(out, /docker/i);
+    assert.match(out, /(đăng nhập lại|log in again)/);
+    const pr = runMod("printing", {}, {});
+    assert.match(pr, /hp-plugin/);
+});

@@ -203,7 +203,7 @@ Cập nhật? [Y/n] 	Update? [Y/n] 	更新？[Y/n]
 Không đọc được tệp cấu hình: %1	Cannot read the config file: %1	无法读取配置文件：%1
 Dòng lạ trong %1: %2	Unknown line in %1: %2	%1 中有无法识别的行：%2
 Tệp cấu hình cần dòng MODULES=…	The config file needs a MODULES=… line	配置文件需要 MODULES=… 行
-cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị)	install without questions from file F (MODULES=… and NAME=value lines)	按文件 F 无提问安装（MODULES=… 和 名称=值 行）
+cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị; tuỳ chọn không ghi: lựa chọn đã lưu từ lần cài trước, chưa có thì mặc định)	install without questions from file F (MODULES=… and NAME=value lines; an option not in it: the pick kept from the last install, else its default)	按文件 F 无提问安装（MODULES=… 和 名称=值 行；文件中没有的选项：沿用上次安装保存的选择，没有则用默认值）
 Thời gian từng phần: %1	Time per part: %1	各部分用时：%1
 phiên bản của bộ cài và của shell đã cài	the installer's version and the installed shell's	安装程序及已安装外壳的版本
 Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)	Name the part: install.sh --repair <id>[,<id>…] (list: install.sh --list)	需要部分名称：install.sh --repair <id>[,<id>…]（列表：install.sh --list）

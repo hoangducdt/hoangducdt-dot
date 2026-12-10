@@ -228,7 +228,10 @@ test("base: nothing is removed and the login shell is kept unless picked (termin
     assert.doesNotMatch(out, /chsh/, "style keeps the login shell by default");
     out = runMod("style", { LOGIN_SHELL: "fish" }, { getent: 'echo "u:x:1000:1000::/home/u:/usr/bin/zsh"', fish: "exit 0" });
     assert.match(out, /chsh -s \S*fish u/);
-    const opts = spawnSync("bash", [path.join(root, "engine/run.sh"), "--options"], { encoding: "utf8" }).stdout;
+    // (an empty state folder: a pick kept on this machine would be shown as the default — audit 6 R3#BK5-H1)
+    const st = fs.mkdtempSync(path.join(os.tmpdir(), "hd-st-"));
+    const opts = spawnSync("bash", [path.join(root, "engine/run.sh"), "--options"], { encoding: "utf8", env: { ...process.env, XDG_STATE_HOME: st } }).stdout;
+    fs.rmSync(st, { recursive: true, force: true });
     for (const k of ["REMOVE_TERMINALS", "REMOVE_ZSH", "REMOVE_YAY", "LOGIN_SHELL"]) assert.match(opts, new RegExp(`\\t${k}\\tchoice:keep,[a-z]+\\tkeep\\t`), k);
 });
 

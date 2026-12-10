@@ -212,7 +212,7 @@ case "$MODE" in
             [ -n "$mods" ] || { say "Tệp cấu hình cần dòng MODULES=…" >&2; exit 2; }
             DOT_TUI_DEFAULTS=1 tui --run "$mods" "${sets[@]}" ;;
     repair) [[ "${REPAIR:-}" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { say "Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)" >&2; exit 2; }
-            for x in ${REPAIR//,/ }; do bash "$DOT/engine/run.sh" --list | cut -f1 | grep -qx "$x" || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
+            for x in ${REPAIR//,/ }; do grep -qx "$x" < <(bash "$DOT/engine/run.sh" --list | cut -f1) || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
             say "Chạy lại: %1" "$REPAIR"
             DOT_TUI_DEFAULTS=1 tui --run "$REPAIR" --only ;;
     resume) left="$(bash "$DOT/engine/run.sh" --resume-list)" || { say "Chưa có lần cài nào để tiếp tục." >&2; exit 1; }
@@ -228,8 +228,11 @@ command -v cage >/dev/null || need+=(cage)
 command -v grim >/dev/null || need+=(grim)          # (the finished screen kept as a picture: 5.7 C9)
 command -v paru >/dev/null || need+=(paru)          # (PKGBUILDs fetched for the summary page's review: 4.29)
 command -v qs >/dev/null || need+=(quickshell qt6-svg qt6-5compat)
-fc-list 2>/dev/null | grep -qi "JetBrainsMono Nerd" || need+=(ttf-jetbrains-mono-nerd)
-fc-list 2>/dev/null | grep -qi "Material Symbols" || need+=(ttf-material-symbols-variable)
+# (grep reads fc-list from a file descriptor, not a pipe: under pipefail `fc-list | grep -q` failed —
+# grep stops at the first match, fc-list gets SIGPIPE — so both fonts were "missing" every run, audit 6 R1#M1)
+fonts="$(fc-list 2>/dev/null)"
+grep -qi "JetBrainsMono Nerd" <<< "$fonts" || need+=(ttf-jetbrains-mono-nerd)
+grep -qi "Material Symbols" <<< "$fonts" || need+=(ttf-material-symbols-variable)
 # Chinese in the language picker (the base module installs this font anyway)
 [ -n "$(fc-list :lang=zh family 2>/dev/null)" ] || need+=(noto-fonts-cjk)
 # -Syu always (even with nothing missing): a fresh system's package database is old (a plain -S
@@ -342,21 +345,21 @@ while :; do
 
     # the engine writes to a file; the front-end follows it. If the front-end dies, the install
     # carries on (nothing in the install ever writes into a pipe the front-end owns).
-    out="$RUN/engine.out"; : > "$out"
-    bash "$DOT/engine/run.sh" --run "$sel" "${sets[@]}" $DRY > "$out" 2>&1 &
+    engout="$RUN/engine.out"; : > "$engout"
+    bash "$DOT/engine/run.sh" --run "$sel" "${sets[@]}" $DRY > "$engout" 2>&1 &
     eng=$!
-    ( trap '' PIPE; exec tail -n +1 -F --pid="$eng" "$out" 1<>"$RUN/events" 2>/dev/null ) &
+    ( trap '' PIPE; exec tail -n +1 -F --pid="$eng" "$engout" 1<>"$RUN/events" 2>/dev/null ) &
     tailer=$!
     wait "$eng"; rc=$?
     for _ in $(seq 1 30); do kill -0 "$tailer" 2>/dev/null || break; sleep 0.1; done
     kill "$tailer" 2>/dev/null; tailer=""
-    cp "$out" "$logs/$LOGPFX-events-latest.log" 2>/dev/null
+    cp "$engout" "$logs/$LOGPFX-events-latest.log" 2>/dev/null
     # shellcheck source=lib/redact.sh
     . "$DOT/lib/redact.sh"; redact_file "$logs/$LOGPFX-events-latest.log"   # (5.5 A11)
-    w="$(sed -n 's/^@module \([^ ]*\) warn.*/\1/p' "$out" | tr '\n' ' ')"
+    w="$(sed -n 's/^@module \([^ ]*\) warn.*/\1/p' "$engout" | tr '\n' ' ')"
     if [ $rc = 0 ] && [ -n "$DRY" ]; then say "Chạy thử xong — không cài gì."
     elif [ $rc = 0 ] && [ -n "$w" ]; then say "Cài xong, có phần bỏ qua (xem log): %1" "$w"
-    elif [ $rc = 0 ]; then say "Cài xong."; else say "Có phần bị lỗi: %1" "$(sed -n 's/^@module \([^ ]*\) fail.*/\1/p' "$out" | tr '\n' ' ')"; fi
+    elif [ $rc = 0 ]; then say "Cài xong."; else say "Có phần bị lỗi: %1" "$(sed -n 's/^@module \([^ ]*\) fail.*/\1/p' "$engout" | tr '\n' ' ')"; fi
     say "Log: %1 (tiến trình: %2)" "$logs/$LOGPFX-latest.log" "$logs/$LOGPFX-events-latest.log"
     # the system as the install left it: login screen, network, failed units, fstab (5.5 A9)
     if [ -z "$DRY" ]; then

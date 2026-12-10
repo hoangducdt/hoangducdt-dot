@@ -29,7 +29,7 @@ DOT=$PWD DOT_INSTALLER_AUTOSTART=1 qs -p installer   # 在当前会话中运行�
 
 ```sh
 node --test 'tests/*.test.js'                                           # 引擎 + 每个模块以 --dry-run 运行，假命令，隔离的 HOME
-shellcheck -S error install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI 只拦截语法错误
 npx markdownlint-cli2 "**/*.md"                                           # 配置：.markdownlint-cli2.yaml
 ```

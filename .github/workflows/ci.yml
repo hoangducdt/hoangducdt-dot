@@ -28,7 +28,7 @@ jobs:
           chown -R tester: "$GITHUB_WORKSPACE"
           su tester -c "cd '$GITHUB_WORKSPACE' && node --test 'tests/*.test.js'"
       - name: Shellcheck (errors)
-        run: shellcheck -S error install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+        run: shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
       - name: QML syntax
         run: |
           out=$(/usr/lib/qt6/bin/qmllint installer/*.qml 2>&1 | grep -E '^(Error|Warning)' | grep -iE 'syntax' || true)

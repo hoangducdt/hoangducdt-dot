@@ -260,3 +260,15 @@ test("install.sh --dry-run leaves the real install's logs alone (dry-run-* files
         assert.match(q, /\[ -n "\$\{DOT_INSTALLER_DRY:-\}" \] && p=dry-run/);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
+
+// audit 6 R1#M1: `fc-list | grep -q` under pipefail — grep stops at the first match, fc-list (more
+// than a pipe buffer on a real system) gets SIGPIPE, the pipeline fails: both fonts "missing" every run
+test("install.sh: fonts already there are not listed to install, however long fc-list's output", asUser, () => {
+    const s = sandbox('touch "$R/ready"; exit 1');
+    try {
+        const big = path.join(s.d, "bin/fc-list");
+        fs.writeFileSync(big, "#!/bin/sh\necho 'JetBrainsMono Nerd Font'\necho 'Material Symbols Rounded'\necho ':lang=zh'\nyes '/usr/share/fonts/x/some-other-font-file.ttf: Some Other Font:style=Regular' | head -n 4000\n", { mode: 0o755 });
+        const r = s.go();
+        assert.doesNotMatch(r.stdout, /ttf-jetbrains-mono-nerd|ttf-material-symbols-variable/, r.stdout.slice(0, 600));
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});

@@ -43,7 +43,7 @@ sleep 2                                          # resolved picks up the new lin
 resolvectl mdns "$host_if"
 sudo ip netns exec "$ns" python3 -I "$tmp/resp.py" "$name" "$peer_ip" & resp=$!
 sleep 1
-if resolvectl query "$name" && getent hosts "$name" | grep -q "$peer_ip"; then
+if resolvectl query "$name" && grep -q "$peer_ip" < <(getent hosts "$name"); then
     echo "ĐẠT: $name → $peer_ip (resolved + NSS)"
 else
     echo "KHÔNG ĐẠT: $name không phân giải"; exit 1

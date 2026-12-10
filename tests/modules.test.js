@@ -2177,3 +2177,22 @@ test("dev / printing: npm -g goes to ~/.local; the manual first-use steps are sa
     const pr = runMod("printing", {}, {});
     assert.match(pr, /hp-plugin/);
 });
+
+// audit 6 R4 F6: a freshly formatted drive's top folder is root's (755): the user could not write
+// to the drive just mounted. An empty one (lost+found at most) is given to the user; one with
+// files is only said (its owners are someone's choice)
+test("drives: a mounted drive the user cannot write — empty: given to the user; with files: said", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-drw-"));
+    try {
+        const empty = path.join(d, "empty"), full = path.join(d, "full");
+        fs.mkdirSync(path.join(empty, "lost+found"), { recursive: true }); fs.mkdirSync(full); fs.writeFileSync(path.join(full, "x"), "");
+        fs.chmodSync(empty, 0o555); fs.chmodSync(full, 0o555);
+        const go = mp => spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/72-drives.sh"; drive_writable "$1"', "x", mp], { encoding: "utf8", env: { ...process.env, T_ROOT: root, DOT_DRY: "1", USER: "u" } });
+        assert.match(go(empty).stdout, /\[dry-run\] sudo chown u: .*empty$/m);
+        const r = go(full);
+        assert.doesNotMatch(r.stdout, /\[dry-run\] sudo chown/);
+        assert.match(r.stdout, /sudo chown u: .*full/);   // the hint names the command
+        fs.chmodSync(empty, 0o755); fs.chmodSync(full, 0o755);
+        assert.equal(go(full).stdout, "");
+    } finally { fs.chmodSync(path.join(d, "empty"), 0o755); fs.chmodSync(path.join(d, "full"), 0o755); fs.rmSync(d, { recursive: true, force: true }); }
+});

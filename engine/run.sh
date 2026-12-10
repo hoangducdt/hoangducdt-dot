@@ -71,6 +71,10 @@ keyhdr() {
 
 options() {
     local f line key kind def label MODS; modfiles
+    # the default shown is the pick kept from an earlier install (options.env) when there is one: it is
+    # what an option left as shown gets (setopts) — the text installer showed the module's default in
+    # brackets and Enter then applied the kept pick (audit 6 R3#BK5-H1)
+    loadpicks
     for f in "${MODS[@]}"; do
         while IFS= read -r line; do
             IFS='|' read -r key kind def label <<< "$line"
@@ -79,6 +83,7 @@ options() {
             # defaults may name config.env values ("$OLLAMA_MODELS", "$HOME/…") — only names are
             # expanded, nothing in a header is ever run
             def=$( (. "$DOT/lib/common.sh"; expand_vars "$def") 2>/dev/null )
+            if [ -n "${SAVED[$key]+x}" ]; then def="${SAVED[$key]}"; def="${def//[$'\t\n']/ }"; fi
             if [ "$LNG" != vi ]; then
                 local tl; tl=$(keyhdr "$f" "label[$LNG]" "$key")
                 [ -n "$tl" ] && label="$tl"

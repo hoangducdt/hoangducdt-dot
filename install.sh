@@ -13,7 +13,8 @@
 #   install.sh --aur-review [gói…]  đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với AUR_REVIEW=yes)
 #   install.sh --plan [id,id…]  liệt kê tệp hệ thống, dịch vụ… sẽ bị đổi (mặc định: các phần bật sẵn), không cài gì
 #   install.sh --report   tệp báo cáo để gửi khi báo lỗi (che tên máy, người dùng, IP, mật khẩu)
-#   install.sh --config F cài không hỏi theo tệp F: MODULES=a,b,c + dòng TÊN=giá trị (tuỳ chọn)
+#   install.sh --config F cài không hỏi theo tệp F: MODULES=a,b,c + dòng TÊN=giá trị (tuỳ chọn; khoá không ghi
+#                       → lựa chọn đã lưu từ lần cài trước, options.env, chưa có thì mặc định)
 #   install.sh --resume   chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị ngắt)
 #   install.sh --doctor   kiểm tra nhanh (niri, shell, Qt) + gom cảnh báo trong log shell (lib/doctor.sh)
 #   install.sh --restore [<lần-cài>]  hoàn tác một lần cài (mặc định: lần gần nhất) — xem scripts/restore.sh
@@ -66,7 +67,7 @@ usage() {
         "--update"    "$(t "kéo bản mới của repo và shell, liên kết lại home/, kiểm tra config niri")"
         "--rollback"  "$(t "quay lại bản trước lần --update gần nhất (repo, shell, liên kết home)")"
         "--resume"    "$(t "chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị ngắt)")"
-        "--config F"  "$(t "cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị)")"
+        "--config F"  "$(t "cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị; tuỳ chọn không ghi: lựa chọn đã lưu từ lần cài trước, chưa có thì mặc định)")"
         "--repair ID" "$(t "chạy lại một phần (vd login, home) với lựa chọn đã lưu")"
         "--uninstall" "$(t "gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)")"
         "--aur-review" "$(t "đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với tuỳ chọn AUR_REVIEW=yes)")"

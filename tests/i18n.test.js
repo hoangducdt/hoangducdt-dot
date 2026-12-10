@@ -23,7 +23,8 @@ function dict() {
     }
     return d;
 }
-const env = (lang, extra) => ({ ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: lang, ...extra });
+// (no state folder: a pick kept on this machine would show as an option's default)
+const env = (lang, extra) => ({ ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: lang, XDG_STATE_HOME: "/nonexistent/hd-test-state", ...extra });
 const eng = (e, ...a) => spawnSync("bash", [path.join(root, "engine/run.sh"), ...a], { encoding: "utf8", env: e });
 
 test("i18n: every string the installer shows (QML I18n.tr, bash t) has English and Chinese", () => {

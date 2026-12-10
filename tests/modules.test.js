@@ -1746,7 +1746,10 @@ test("kdeconnect: off by default; ports 1714-1764 tcp+udp only from private netw
         for (const proto of ["tcp", "udp"])
             assert.match(out, new RegExp("ufw allow from " + escRe(net) + " to any port 1714:1764 proto " + proto));
     assert.doesNotMatch(out, /ufw allow (?!from )[^\n]*1714/, "never open to everyone");
-    assert.match(out, /autostart\.local\.kdl \+= kdeconnect: .*kdeconnectd/);
+    // audit 6 R4 F2: /usr/lib/kdeconnectd does not exist (the package has /usr/bin/kdeconnectd; the daemon
+    // starts by XDG autostart / D-Bus anyway): the tray icon is what the session starts
+    assert.match(out, /autostart\.local\.kdl \+= kdeconnect: .*exec kdeconnect-indicator"/);
+    assert.doesNotMatch(out, /\/usr\/lib\/kdeconnectd/);
     const src = fs.readFileSync(path.join(root, "modules/71-kdeconnect.sh"), "utf8");
     assert.match(src, /^# default: off$/m);
     assert.match(src, /^# warn: /m);

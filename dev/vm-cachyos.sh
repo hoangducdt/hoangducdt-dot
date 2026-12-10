@@ -34,10 +34,6 @@ needs() {
 }
 build() {
     [ "$(id -u)" = 0 ] || { echo "build: as root" >&2; exit 2; }
-    needs sgdisk:gptfdisk pacstrap:arch-install-scripts qemu-img:qemu-img mkfs.fat:dosfstools mkfs.btrfs:btrfs-progs limine:limine
-    if ! [ -d "/lib/modules/$(uname -r)" ] && ! grep -qw loop /proc/modules; then
-        echo "build: the running kernel's modules are gone (upgraded, not booted yet: no loop device) — reboot first" >&2; exit 2
-    fi
     local owner="${SUDO_USER:-root}" uuid f
     # The VM folder is the user's (~/.cache): root never writes in it — a link there (pacstrap.log ->
     # /etc/shadow) would have root write through it. Root builds in a folder of its own; the user
@@ -45,6 +41,11 @@ build() {
     for f in "$dir" "$base" "$over" "$dir/pacstrap.log" "$dir/key" "$dir/key.pub" "$dir/vars0.fd" "$dir/vars.fd"; do
         [ ! -L "$f" ] || { echo "build: $f is a symbolic link — refused" >&2; exit 1; }
     done
+    # (after the links: those are refused whatever the machine has — CI 2026-12-11)
+    needs sgdisk:gptfdisk pacstrap:arch-install-scripts qemu-img:qemu-img mkfs.fat:dosfstools mkfs.btrfs:btrfs-progs limine:limine
+    if ! [ -d "/lib/modules/$(uname -r)" ] && ! grep -qw loop /proc/modules; then
+        echo "build: the running kernel's modules are gone (upgraded, not booted yet: no loop device) — reboot first" >&2; exit 2
+    fi
     asown() { if [ "$owner" = root ]; then "$@"; else runuser -u "$owner" -- "$@"; fi; }
     asown mkdir -p "$dir"; asown rm -f "$base" "$over"
     work="$(mktemp -d /var/tmp/hoangducdt-vm.XXXXXXXXXX)" loop1="" loop2="" mnt=""

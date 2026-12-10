@@ -21,6 +21,12 @@ main() {
     local sm="${DOT_EFI:-/sys/firmware/efi}/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c"
     local keys="${DOT_SBCTL_KEYS:-}"
     [ -n "$keys" ] || for keys in /var/lib/sbctl/keys /usr/share/secureboot/keys; do [ -d "$keys" ] && break; done
+    # UEFI without any Secure Boot variable (OVMF without secboot, old firmware): nothing to enroll in
+    # (sbctl was installed and the firmware called "vendor keys present" — audit 6 R3#BK5-L1)
+    if [ -d "${DOT_EFI:-/sys/firmware/efi}/efivars" ] && ! [ -e "$sm" ] && ! [ -d "$keys" ]; then
+        soft_fail "Secure Boot: firmware không hỗ trợ Secure Boot (không có biến SetupMode) — bỏ qua"
+        return 0
+    fi
     if [ -r "$sm" ] && [ "$(od -An -tu1 -j4 -N1 "$sm" 2>/dev/null | tr -d ' ')" = 0 ] && ! [ -d "$keys" ]; then
         soft_fail "Secure Boot: firmware không ở Setup Mode — muốn dùng khoá riêng: vào firmware xoá khoá Secure Boot (Setup Mode), rồi chạy: install.sh --repair secureboot"
         return 0

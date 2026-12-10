@@ -36,7 +36,8 @@ main() {
     # first use (audit 6 R4 F4): what each tool still needs, done here or said
     has() { printf '%s\n' "${list[@]}" | grep -qx "$1"; }
     # npm -g as the user went to /usr (EACCES): packages of the user's own in ~/.local (its bin is in PATH)
-    if has npm && command -v npm >/dev/null && [ "$(npm config get prefix 2>/dev/null)" = /usr ]; then
+    # (read from ~/.npmrc: running npm here — dry-run too — made ~/.npm in the home)
+    if has npm && [ -z "${NPM_CONFIG_PREFIX:-}" ] && ! grep -qsE '^[[:space:]]*prefix[[:space:]]*=' "$HOME/.npmrc"; then
         run npm config set prefix "$HOME/.local" || soft_fail "Không đặt được thư mục cài gói npm toàn cục"
     fi
     # the docker group counts only in a new login session

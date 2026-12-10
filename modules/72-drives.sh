@@ -19,6 +19,20 @@
 # hint: DRIVES | Các ổ/phân vùng dữ liệu tự gắn mỗi lần mở máy, và nơi gắn chúng (vd /mnt/Data).
 # hint[en]: DRIVES | The data drives/partitions mounted at every start, and where (e.g. /mnt/Data).
 # hint[zh]: DRIVES | 每次开机自动挂载的数据盘/分区及挂载位置（如 /mnt/Data）。
+# A drive just mounted that the user cannot write (a freshly formatted ext4/btrfs: its top folder is
+# root's, 755 — audit 6 R4 F6): empty (lost+found at most) → its top folder given to the user (not
+# what is in it); with files → said, the owners there are someone's choice.
+drive_writable() {
+    local mp="$1" e
+    [ -d "$mp" ] && ! [ -w "$mp" ] || return 0
+    for e in "$mp"/* "$mp"/.[!.]*; do
+        [ -e "$e" ] || continue
+        [ "${e##*/}" = lost+found ] && continue
+        info "Ổ %1 chỉ root ghi được — muốn ghi vào đó: sudo chown %2: %1" "$mp" "$USER"; return 0
+    done
+    as_root chown "$USER:" "$mp" || warn "Không đổi được chủ của %1" "$mp"
+}
+
 main() {
     # DRIVES: "auto" = every data drive at /mnt/<label> (or /mnt/<UUID>); else "uuid=/mount;uuid=/mount"
     local list=() uuid mp
@@ -43,7 +57,7 @@ main() {
         while :; do list+=("${rest%%;*}"); [[ "$rest" == *";"* ]] || break; rest="${rest#*;}"; done
     fi
     [ ${#list[@]} -gt 0 ] || { info "Không chọn ổ nào."; return 0; }
-    local item line used=" "
+    local item line used=" " added=()
     for item in "${list[@]}"; do
         [ -n "$item" ] || continue
         uuid="${item%%=*}"; mp="${item#*=}"
@@ -66,7 +80,7 @@ main() {
         if findmnt --fstab -n --mountpoint "$mp" >/dev/null 2>&1 || [[ "$used" == *" $mp "* ]]; then
             warn "Nơi gắn đã dùng cho ổ khác: %1 — bỏ qua %2 (chọn nơi gắn khác)" "$mp" "$uuid"; continue
         fi
-        used+="$mp "
+        used+="$mp "; added+=("$mp")
         # fstab with this line checked on a copy first: a parse error there would break the boot
         # (a drive not reachable yet / its folder not made yet is expected, not checked here)
         local tmp pe; tmp=$(mktemp); { cat /etc/fstab 2>/dev/null; printf '%s\n' "$line"; } > "$tmp"
@@ -80,5 +94,7 @@ main() {
     done
     as_root systemctl daemon-reload
     as_root mount -a || warn "Có ổ chưa gắn được (xem thông báo trên) — sẽ thử lại khi khởi động"
+    local m
+    if ! dry; then for m in "${added[@]}"; do findmnt -n --mountpoint "$m" >/dev/null 2>&1 && drive_writable "$m"; done; fi
     return 0
 }

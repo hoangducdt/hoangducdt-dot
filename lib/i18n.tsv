@@ -495,3 +495,5 @@ docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm 
 GitHub CLI: đăng nhập bằng gh auth login	GitHub CLI: sign in with gh auth login	GitHub CLI：用 gh auth login 登录
 playwright-cli: tải trình duyệt một lần bằng playwright-cli install-browser	playwright-cli: download its browser once with playwright-cli install-browser	playwright-cli：用 playwright-cli install-browser 下载一次浏览器
 Máy in HP báo thiếu plugin: chạy hp-plugin -i	An HP printer says a plugin is missing: run hp-plugin -i	HP 打印机提示缺少插件：运行 hp-plugin -i
+Ổ %1 chỉ root ghi được — muốn ghi vào đó: sudo chown %2: %1	Drive %1 is writable by root only — to write to it: sudo chown %2: %1	磁盘 %1 仅 root 可写 — 如需写入：sudo chown %2: %1
+Không đổi được chủ của %1	Could not change the owner of %1	无法更改 %1 的所有者

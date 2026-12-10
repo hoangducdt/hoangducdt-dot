@@ -152,7 +152,7 @@ test("i18n: the text installer and install.sh speak the chosen language", () => 
     try {
         const m = path.join(d, "modules"); fs.mkdirSync(m);
         fs.writeFileSync(path.join(m, "10-base.sh"), "# title: Gốc\n# title[en]: Base\n# title[zh]: 基础\n# desc: d\n# default: on\n# group: Hệ thống\n# required: yes\nmain() { :; }\n");
-        const e = env("en", { HOME: d, DOT_MODULES: m, DOT_LOGS: path.join(d, "logs"), DOT_TUI_DEFAULTS: "1", TERM: "xterm" });
+        const e = env("en", { HOME: d, XDG_RUNTIME_DIR: d, DOT_MODULES: m, DOT_LOGS: path.join(d, "logs"), DOT_TUI_DEFAULTS: "1", TERM: "xterm" });
         const r = spawnSync("bash", [path.join(root, "lib/tui.sh"), "--run", "base", "--dry-run"], { encoding: "utf8", env: e });
         assert.equal(r.status, 0, r.stderr);
         assert.match(r.stdout, /\[1\/1\] Base/);

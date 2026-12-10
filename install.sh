@@ -51,8 +51,10 @@ LOGPFX=install GUILOG=installer-gui-latest.log
 __lock=1; for a in "${args[@]}"; do case "$a" in -h|--help|--list|--doctor|--report|--aur-review|--plan|--version|-V) __lock=0 ;; esac; done
 if [ -z "$DRY" ] && [ $__lock = 1 ] && [ -z "${DOT_LOCKED:-}" ] && command -v flock >/dev/null; then
     # (never /tmp: another user's file there would block every run — audit 4 R2#13)
-    __ld="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot}"; mkdir -p "$__ld"
+    __ld="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot}"
     __lf="$__ld/hoangducdt-dot.lock"
+    # (a folder that can't be made is said as it is: flock's failure on it read "already running" — CI 2026-12-11)
+    if ! { mkdir -p "$__ld" && : >> "$__lf"; } 2>/dev/null; then say "Không tạo được tệp khoá: %1" "$__lf" >&2; exit 2; fi
     if ! flock -n "$__lf" true 2>/dev/null; then say "Bộ cài đang chạy ở nơi khác (chờ nó xong rồi chạy lại)." >&2; exit 3; fi
     DOT_LOCKED=1 exec flock -n -o -E 3 "$__lf" bash "$0" "${args[@]}"
 fi

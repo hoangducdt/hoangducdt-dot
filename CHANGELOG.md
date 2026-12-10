@@ -40,6 +40,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Máy không có `XDG_RUNTIME_DIR` và không ghi được thư mục trạng thái: bộ cài báo "Không tạo được tệp khoá: …"
+  thay vì báo nhầm "Bộ cài đang chạy ở nơi khác".
 - Ollama: thư mục model của Ollama bản mới (có `manifests-v2/`, `metadata/`) được nhận lại sau khi cài lại máy,
   không còn bị bỏ qua để tải model từ đầu.
 - KDE Connect: có biểu tượng trên khay (trước đây phiên mở một tệp không tồn tại).

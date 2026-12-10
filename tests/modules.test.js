@@ -1006,7 +1006,7 @@ test("backup_root: the backup folders belong to the user (only the copy runs as 
         const B = path.join(d, "bk");
         // (root's own record of the copy: in a folder of root's — audit 5 R2#2)
         const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; backup_root "$T_F"; backup_root "$T_F"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, BACKUP: B, DOT_DRY: "0", DOT_ROOT_LEDGER: path.join(d, "ledger"), T_F: f } });
-        assert.doesNotMatch(fs.readFileSync(path.join(d, "sudo.log"), "utf8").replaceAll(path.join(d, "ledger"), "<ledger>"), /SUDO mkdir (?!-p -m 0755 -- <ledger>$)/m, r.stderr);
+        assert.doesNotMatch(fs.readFileSync(path.join(d, "sudo.log"), "utf8").replaceAll(path.join(d, "ledger"), "<ledger>"), /SUDO mkdir (?!-p -m 0700 -- <ledger>$)/m, r.stderr);
         assert.equal((fs.readFileSync(path.join(B, "manifest.tsv"), "utf8").match(/^root\t/gm) || []).length, 1);   // once per run
         assert.equal(fs.readFileSync(path.join(B, "root" + f), "utf8"), "x");
         // audit 4 R2#5: root only reads — never cp / chown into the user's folder (chown follows a

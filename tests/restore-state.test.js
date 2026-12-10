@@ -17,12 +17,13 @@ function sandbox() {
     fs.mkdirSync(bin); fs.mkdirSync(B, { recursive: true });
     const log = path.join(d, "calls");
     const fake = (n, body) => fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho "${n} $*" >> "${log}"\n${body || ""}\n`, { mode: 0o755 });
-    fake("sudo", '[ "$1" = test ] && exit 1; [ "$1" = ufw ] && [ "$2" = status ] && echo "Status: inactive"; exit 0');
+    // (root's ledger, in a folder of the test's: written and read for real — audit 6 R2#M2)
+    fake("sudo", 'case "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac; [ "$1" = test ] && exit 1; [ "$1" = ufw ] && [ "$2" = status ] && echo "Status: inactive"; exit 0');
     fake("systemctl", 'case "$*" in "is-enabled docker.service") echo disabled;; "is-enabled gdm.service") echo enabled;; "is-enabled sddm.service") echo disabled;; esac; exit 0');
     fake("getent", 'echo "u:x:1000:1000::/home/u:/bin/bash"');
     fake("id", 'echo "u wheel"');
     fake("nmcli", 'case "$*" in *FILENAME*) echo "Wired:/etc/NetworkManager/system-connections/Wired.nmconnection";; *connection.uuid*) echo "11111111-2222-3333-4444-555555555555";; esac; exit 0');
-    const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi" };
+    const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi", DOT_ROOT_LEDGER: path.join(d, "ledger") };
     // code: constant shell; paths go in `extra` (env) and are read there as "$T_…", never spliced in
     const sh = (code, extra) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...env, ...extra } });
     const calls = () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
@@ -345,5 +346,32 @@ test("backup_root: root records the saved file's sha256 and mode in a folder of 
         const sum = require("node:crypto").createHash("sha256").update("orig\n").digest("hex");
         assert.equal(fs.readFileSync(path.join(s.L, s.run + ".sums"), "utf8"), `${sum}\t640\t${f}\n`, "once per run");
         assert.match(s.calls(), /^sudo tee -a -- \S+\.sums$/m, "written by root");
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
+// audit 6 R2#M2: the manifest is the user's file — "svc debug-shell.service enabled" had --restore
+// enable a root shell on tty9, "root /etc/fstab new" removed fstab. A svc line or a new system file is
+// acted on only when root recorded it too (its ledger); root's ledger is root's alone (0700 / 0600, L2)
+test("restore: a forged svc / new-file line root never recorded is refused; recorded ones still undone", () => {
+    const s = rootSandbox();
+    try {
+        const env = { ...s.env, DOT_DRY: "0", BACKUP: s.B };
+        // what a module really did: a unit switched on, a new system file
+        fs.writeFileSync(path.join(s.d, "bin/systemctl"), '#!/bin/sh\n[ "$1" = is-enabled ] && echo disabled; exit 0\n', { mode: 0o755 });
+        const r = spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; svc_note docker.service; backup_root /etc/sddm.conf.d/hd-audit6-test-absent.conf'], { encoding: "utf8", env });
+        assert.equal(r.status, 0, r.stderr);
+        const L = path.join(s.L, s.run + ".sums");
+        assert.match(fs.readFileSync(L, "utf8"), /^svc\tdisabled\tdocker\.service$/m);
+        assert.match(fs.readFileSync(L, "utf8"), /^new\t-\t\/etc\/sddm\.conf\.d\/hd-audit6-test-absent\.conf$/m);
+        assert.equal(fs.statSync(L).mode & 0o777, 0o600);
+        assert.equal(fs.statSync(s.L).mode & 0o777, 0o700);
+        // the user's manifest, with forged lines added
+        fs.appendFileSync(path.join(s.B, "manifest.tsv"), "svc\tdebug-shell.service\tenabled\nroot\t/etc/fstab\tnew\nroot\t/etc/pacman.conf\tnew\n");
+        const x = s.restore(), c = s.calls();
+        assert.doesNotMatch(c, /debug-shell/);
+        assert.doesNotMatch(c, /rm -f -- \/etc\/(fstab|pacman\.conf)/);
+        assert.match(c, /sudo systemctl disable docker\.service/);
+        assert.match(c, /sudo rm -f -- \/etc\/sddm\.conf\.d\/hd-audit6-test-absent\.conf/);
+        assert.notEqual(x.status, 0, "the refused lines are reported");
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });

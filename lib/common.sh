@@ -290,13 +290,11 @@ backup_root() {
         # Its mode kept; restore.sh makes it root's again (R2#13).
         # The copy is the user's, so root also records its sha256 and mode in a folder of root's
         # (root_ledger, lib/rootpaths.sh): restore.sh puts back only a copy that still matches (audit 5 R2#2)
-        local dst="$BACKUP/root$f" mode sum L
-        L="$(root_ledger)"
+        local dst="$BACKUP/root$f" mode sum
         mode="$(sudo stat -c %a -- "$f")" && sum="$(sudo sha256sum -- "$f")" || return 1
         # shellcheck disable=SC2024  # (meant: root reads, this user writes the copy)
         mkdir -p "$(dirname "$dst")" && rm -f -- "$dst" && sudo cat -- "$f" > "$dst" \
-            && chmod "$mode" -- "$dst" && sudo mkdir -p -m 0755 -- "$(dirname "$L")" \
-            && printf '%s\t%s\t%s\n' "${sum%% *}" "$mode" "$f" | sudo tee -a -- "$L" >/dev/null \
+            && chmod "$mode" -- "$dst" && ledger_note "${sum%% *}" "$mode" "$f" \
             && manifest root "$f" saved
     else
         # a new file: the folders made for it (missing now) noted first, the outermost first — restore
@@ -305,8 +303,18 @@ backup_root() {
         p="$(dirname "$f")"
         while [[ "$p" == /*/* ]] && ! sudo test -e "$p"; do miss=("$p" "${miss[@]}"); p="$(dirname "$p")"; done
         for p in "${miss[@]}"; do noted rootnewdir "$p" || manifest rootnewdir "$p"; done
-        manifest root "$f" new
+        # (root records it too: restore.sh removes a "new" system file only when root's ledger has it —
+        # the manifest is the user's file, audit 6 R2#M2)
+        ledger_note new - "$f" && manifest root "$f" new
     fi
+}
+# One line in root's ledger for this run (lib/rootpaths.sh root_ledger): "<sha256> <mode> <path>" for a
+# saved file, "new - <path>" for a new one, "svc <state> <unit>" for a unit switched. Root's alone:
+# folder 0700, file 0600 (it held the sha256 of NetworkManager profiles with passwords — audit 6 R2#L2)
+ledger_note() {
+    local L; L="$(root_ledger)"
+    sudo mkdir -p -m 0700 -- "$(dirname "$L")" && sudo chmod 0700 -- "$(dirname "$L")" \
+        && printf '%s\t%s\t%s\n' "$1" "$2" "$3" | sudo tee -a -- "$L" >/dev/null && sudo chmod 0600 -- "$L"
 }
 # A system folder before the run first changes it: copied whole (saved), or noted as new (restore
 # removes it). Only folders restore.sh knows how to put back (the SDDM themes).
@@ -338,7 +346,7 @@ svc_note() {
     dry && return 0
     grep -qsE "^svc	$1	" "$BACKUP/manifest.tsv" && return 0
     local st; st="$(systemctl is-enabled "$1" 2>/dev/null)"
-    manifest svc "$1" "${st:-not-found}"
+    ledger_note svc "${st:-not-found}" "$1" && manifest svc "$1" "${st:-not-found}"
 }
 svc_enable() { local now=(); [ "$1" = --now ] && { now=(--now); shift; }; dry && plan svc "$1" enable; svc_note "$1"; as_root systemctl enable "${now[@]}" "$1"; }
 svc_disable() { dry && plan svc "$1" disable; svc_note "$1"; as_root systemctl disable "$1"; }

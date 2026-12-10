@@ -1909,6 +1909,10 @@ test("backup: a restic repository with a random key (0600), a daily user timer w
         const svc = fs.readFileSync(path.join(home, ".config/systemd/user/hoangducdt-backup.service"), "utf8");
         assert.match(svc, /backup --one-file-system --exclude-caches --exclude "%h\/\.cache"/);
         assert.match(svc, /forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune/);
+        // audit 6 R4 F5: the wallpaper collection (~20 GB, downloaded again by --repair wallpapers) is left out
+        assert.match(svc, /--exclude "%h\/Pictures\/Wallpapers" --exclude "%h\/Pictures\/Live Wallpapers"/);
+        // audit 6 R4 F3: keeping the key elsewhere stays in the shell's "left to do" list
+        assert.match(fs.readFileSync(path.join(home, ".local/state/hoangducdt-dot/next-steps"), "utf8"), /^backup-key$/m);
         assert.match(fs.readFileSync(path.join(home, ".config/systemd/user/hoangducdt-backup.timer"), "utf8"), /OnCalendar=daily\nPersistent=true/);
         // again: the key and the repository kept
         const k1 = fs.readFileSync(key, "utf8"); fs.writeFileSync(log, "");
@@ -2152,4 +2156,10 @@ test("claude: its installer runs with the login shell as SHELL, not the session'
     const src = fs.readFileSync(path.join(root, "modules/81-claude.sh"), "utf8");
     assert.match(src, /login="\$\(getent passwd [^\n]*cut -d: -f7\)"/);
     assert.match(src, /SHELL="\$\{login:-\$SHELL\}" untrusted bash -c 'curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash'/);
+});
+
+// audit 6 R4 F3: keeping a copy of the backup key elsewhere stays in the shell's "left to do" list
+test("backup: leaves the backup-key step once the backups are on", () => {
+    const out = runMod("backup", { BACKUP_REPO: "/srv/bk" }, { restic: "exit 0", findmnt: "echo /" });
+    assert.match(out, /^\[dry-run\] next_step backup-key$/m, out);
 });

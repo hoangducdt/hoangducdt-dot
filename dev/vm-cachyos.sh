@@ -13,7 +13,9 @@
 #   dev/vm-cachyos.sh key <keys…>    send keys (qemu sendkey names: ctrl-alt-f2, ret, a, shift-a …)
 #   dev/vm-cachyos.sh stop           power it off
 # VM_DIR (default ~/.cache/hoangducdt-vm), VM_MEM (8G), VM_CPUS (6), VM_SSH_PORT (2222), VM_GL (1 = virtio-vga-gl).
-# Needs: arch-install-scripts gptfdisk qemu-img qemu-system-x86_64 edk2-ovmf limine socat imagemagick.
+# Needs: arch-install-scripts gptfdisk qemu-img qemu-system-x86_64 edk2-ovmf limine socat imagemagick; for the
+# VM's GPU (VM_GL=1) QEMU's display modules (qemu-ui-egl-headless, qemu-hw-display-virtio-*, virglrenderer).
+# A screenshot of the session: `ssh` + grim inside the VM (the monitor's screendump of egl-headless is black).
 set -euo pipefail
 dir="${VM_DIR:-${SUDO_USER:+$(getent passwd "$SUDO_USER" | cut -d: -f6)/.cache/hoangducdt-vm}}"
 dir="${dir:-$HOME/.cache/hoangducdt-vm}"
@@ -22,8 +24,20 @@ code=/usr/share/edk2/x64/OVMF_CODE.4m.fd vars0=/usr/share/edk2/x64/OVMF_VARS.4m.
 sshv() { ssh -i "$dir/key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 tester@127.0.0.1 "$@"; }
 monitor() { printf '%s\n' "$1" | socat - "UNIX-CONNECT:$mon" >/dev/null; }
 
+# what a step needs, said up front with the package to install — a fresh machine lacked sgdisk /
+# pacstrap / qemu-img, a kernel upgraded but not booted yet has no loop module (losetup: "No such file
+# or directory"), run lacked QEMU's display modules (2026-12-10, audit 6)
+needs() {
+    local miss=() c p
+    for c in "$@"; do p="${c#*:}"; c="${c%%:*}"; command -v "$c" >/dev/null || miss+=("$p"); done
+    [ ${#miss[@]} -eq 0 ] || { echo "vm-cachyos: missing — install: sudo pacman -S --needed ${miss[*]}" >&2; exit 2; }
+}
 build() {
     [ "$(id -u)" = 0 ] || { echo "build: as root" >&2; exit 2; }
+    needs sgdisk:gptfdisk pacstrap:arch-install-scripts qemu-img:qemu-img mkfs.fat:dosfstools mkfs.btrfs:btrfs-progs limine:limine
+    if ! [ -d "/lib/modules/$(uname -r)" ] && ! grep -qw loop /proc/modules; then
+        echo "build: the running kernel's modules are gone (upgraded, not booted yet: no loop device) — reboot first" >&2; exit 2
+    fi
     local owner="${SUDO_USER:-root}" uuid f
     # The VM folder is the user's (~/.cache): root never writes in it — a link there (pacstrap.log ->
     # /etc/shadow) would have root write through it. Root builds in a folder of its own; the user
@@ -118,6 +132,11 @@ run() {
     [ -f "$base" ] || { echo "run: build first" >&2; exit 2; }
     # (a VM still running: its overlay is not removed under it)
     if [ -f "$dir/qemu.pid" ] && kill -0 "$(cat "$dir/qemu.pid")" 2>/dev/null; then echo "run: the VM still runs (dev/vm-cachyos.sh stop first)" >&2; exit 2; fi
+    needs qemu-system-x86_64:qemu-system-x86 socat:socat
+    # the GPU the VM gets (virtio-vga-gl + egl-headless) comes in QEMU's display modules
+    if [ "${VM_GL:-1}" = 1 ] && ! grep -qw egl-headless < <(qemu-system-x86_64 -display help 2>/dev/null); then
+        echo "run: QEMU has no egl-headless display — install: sudo pacman -S --needed qemu-ui-egl-headless qemu-ui-opengl qemu-hw-display-virtio-gpu qemu-hw-display-virtio-gpu-gl qemu-hw-display-virtio-vga qemu-hw-display-virtio-vga-gl qemu-hw-display-virtio-gpu-pci qemu-hw-display-virtio-gpu-pci-gl virglrenderer (or VM_GL=0)" >&2; exit 2
+    fi
     [ "${1:-}" = --keep ] && [ -f "$over" ] || { rm -f "$over"; qemu-img create -q -f qcow2 -b "$base" -F raw "$over"; cp "$dir/vars0.fd" "$dir/vars.fd"; }
     local gpu=(-device virtio-vga-gl -display egl-headless)
     [ "${VM_GL:-1}" = 1 ] || gpu=(-device virtio-vga -display none)

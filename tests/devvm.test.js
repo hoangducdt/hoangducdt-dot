@@ -95,3 +95,16 @@ test("vm-tty.py: the ssh is stopped at VM_TTY_TIMEOUT (exit 124, no hang); non-A
         assert.match(r.stdout, /got:Đức ữ:/, r.stdout);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// 2026-12-10 (audit 6): a missing tool / QEMU without its display modules said up front, with the package
+test("vm-cachyos run: QEMU without the egl-headless display → the packages to install, nothing started", () => {
+    const h = harness();
+    try {
+        fs.writeFileSync(path.join(h.vm, "cachyos.raw"), "");
+        h.fake("qemu-system-x86_64", `[ "$1" = -display ] && { echo "Available display backend types: none"; exit 0; }; echo "qemu-system-x86_64 $*" >> "${path.join(h.d, "calls")}"`);
+        const r = spawnSync("bash", [VM, "run"], { encoding: "utf8", env: h.env });
+        assert.equal(r.status, 2);
+        assert.match(r.stderr, /qemu-ui-egl-headless[\s\S]*virglrenderer/);
+        assert.doesNotMatch(h.calls(), /qemu-system-x86_64 -name/);
+    } finally { h.done(); }
+});

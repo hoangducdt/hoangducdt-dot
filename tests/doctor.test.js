@@ -173,6 +173,13 @@ test("--doctor: the Qt hook's root copies older than this checkout → hint --up
         assert.match(call(), /hoangducdt-quickshell-qt\.hook/);
         fresh(); fs.writeFileSync(path.join(units, "hoangducdt-quickshell-rebuild.service"), fs.readFileSync(path.join(units, "hoangducdt-quickshell-rebuild.service"), "utf8").replace("TimeoutStartSec=2h\n", ""));
         assert.match(call(), /hoangducdt-quickshell-rebuild\.service/);
+        // audit 6 R3#M4: written from another checkout (~/dotfiles), checked from this one: not stale —
+        // only the folder put in for @DOT@ differs; a change elsewhere in it still is
+        fresh(); const chk = path.join(lib, "quickshell-qt-check.sh");
+        fs.writeFileSync(chk, fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, "/home/u/dotfiles"));
+        assert.equal(call(), "");
+        fs.writeFileSync(chk, fs.readFileSync(chk, "utf8").replace("Rebuild it:", "Rebuild:"));
+        assert.match(call(), /quickshell-qt-check\.sh/);
         fs.rmSync(path.join(hooks, "hoangducdt-quickshell-qt.hook")); assert.equal(call(), "", "no hook (another installer / none): nothing to say");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

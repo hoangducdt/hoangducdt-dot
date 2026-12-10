@@ -1913,6 +1913,13 @@ test("secure boot: keys enrolled only in Setup Mode (with Microsoft's), unsigned
         out = runMod("secureboot", {}, { sbctl: sb('{"installed": false, "setup_mode": false, "secure_boot": false}') }, { DOT_EFI: efi, DOT_SBCTL_KEYS: path.join(d, "nokeys") });
         assert.doesNotMatch(out, /(pacman|paru)[^\n]*\bsbctl\b/);
         assert.match(out, /không ở Setup Mode/);
+        // audit 6 R3#BK5-L1: UEFI without Secure Boot variables at all (OVMF without secboot, old
+        // firmware): sbctl was installed and the firmware said to have "vendor keys"
+        const bare = path.join(d, "bare"); fs.mkdirSync(path.join(bare, "efivars"), { recursive: true });
+        out = runMod("secureboot", {}, { sbctl: sb('{"installed": false, "setup_mode": false, "secure_boot": false}') }, { DOT_EFI: bare, DOT_SBCTL_KEYS: path.join(d, "nokeys") });
+        assert.doesNotMatch(out, /(pacman|paru)[^\n]*\bsbctl\b/);
+        assert.doesNotMatch(out, /khoá của hãng/);
+        assert.match(out, /không hỗ trợ Secure Boot/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

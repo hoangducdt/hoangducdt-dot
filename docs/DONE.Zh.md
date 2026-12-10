@@ -75,3 +75,4 @@
 - [x] `4.28.1` 第 5 轮审计修复——安装器：16 个 MEDIUM/LOW（last-run、pacman 锁、测试虚拟机、按所选语言显示的消息、Ollama、OneDrive、Qt hook、重新构建的软件包、试运行日志、README/CHANGELOG、窄窗口）（2026-12-07）→ `docs/4.28.1-audit5-medium-low.md`
 - [x] `4.29` 在安装界面中审阅 AUR 的 PKGBUILD — 基础部分：`aur-review.sh --gui-*`，用窗口安装时不在 TTY 上询问（2026-12-07）→ `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` 在安装界面中审阅 AUR 的 PKGBUILD — “摘要”页上的框：阅读 / 批准 / 不批准（2026-12-07）→ `docs/4.29.1-aur-review-gui-ui.md`
+- [x] `4.31` 第 6 轮审计修复 — 安装器（Steam 正在运行却报告 ok、文字界面应用已保存的选择而非显示的值、`options.env` 的 `eval`、`--restore` 清单、字体总是"缺失"、`--doctor` 误报）（2026-12-10）→ `docs/4.31-audit6-fixes.md`

@@ -478,6 +478,7 @@ Duyệt	Approve	批准
 Không duyệt	Don't approve	不批准
 AUR: %1 — tệp đã đổi từ lúc hiện, chưa duyệt	AUR: %1 — its files changed since they were shown; not approved	AUR：%1——文件在显示后已变更，未批准
 Không build được Vulkan layer đo FPS của Game HUD: %1	Could not build the Game HUD's Vulkan FPS layer: %1	无法构建 Game HUD 的 Vulkan FPS layer：%1
+Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Game HUD → Đo cho → Mọi game	Game HUD (Mod+Shift+F12): to measure a game's FPS add the Steam launch option %1, or Settings → Game HUD → Measure → Every game	Game HUD（Mod+Shift+F12）：要测量某个游戏的 FPS，在 Steam 启动选项中添加 %1，或 设置 → Game HUD → 测量对象 → 所有游戏
 Steam đang chạy — thoát Steam rồi chạy lại: install.sh --repair steam	Steam is running — quit Steam and run again: install.sh --repair steam	Steam 正在运行——请退出 Steam 后重新运行：install.sh --repair steam
 Secure Boot: firmware không hỗ trợ Secure Boot (không có biến SetupMode) — bỏ qua	Secure Boot: the firmware has no Secure Boot (no SetupMode variable) — skipped	Secure Boot：固件不支持 Secure Boot（没有 SetupMode 变量）——已跳过
 Tuỳ chọn đã chọn (lưu ở %1):	Options picked (kept in %1):	已选择的选项（保存在 %1）：

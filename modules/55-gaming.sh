@@ -40,6 +40,8 @@ main() {
         if out="$(run "$sell/scripts/fps-layer-build.sh" 2>&1)"; then [ -n "$out" ] && printf '%s\n' "$out"
         else soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$out"; fi
     fi
+    # the Game HUD measures only games given the launch option by default (sell docs/5.72)
+    [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Game HUD → Đo cho → Mọi game" "SELL_FPS=1 %command%"
     # Steam in the tray at login (when it is installed — cachyos-gaming-meta brings it)
     if dry || command -v steam >/dev/null; then autostart_add steam "exec steam -silent"; fi
     # the firewall (90-services) would block Steam's LAN ports (Remote Play, local game transfers,

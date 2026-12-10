@@ -34,14 +34,19 @@ models_dir_safe() {
 }
 
 # An Ollama models store (e.g. from before a reinstall, owned by the old system's ollama UID):
-# only blobs/ and manifests/ at the top, every blob named sha256-…. Nothing else in it, so
+# blobs/ and manifests/ at the top (newer Ollama adds manifests-v2/ and metadata/ — audit 6 R4 F1),
+# every blob named sha256-…, every metadata file sha256-….json. Nothing else in it, so
 # "chown -R ollama" takes no one's files.
 ollama_store() {
     local d="$1" e
     [ -d "$d/blobs" ] && [ -d "$d/manifests" ] || return 1
     for e in "$d"/* "$d"/.[!.]* "$d"/..?*; do
         [ -e "$e" ] || [ -L "$e" ] || continue
-        case "${e##*/}" in blobs|manifests) [ -d "$e" ] && ! [ -L "$e" ] || return 1 ;; *) return 1 ;; esac
+        case "${e##*/}" in blobs|manifests|manifests-v2|metadata) [ -d "$e" ] && ! [ -L "$e" ] || return 1 ;; *) return 1 ;; esac
+    done
+    for e in "$d"/metadata/* "$d"/metadata/.[!.]*; do
+        [ -e "$e" ] || [ -L "$e" ] || continue
+        [[ "${e##*/}" =~ ^sha256-[0-9a-f]{64}\.json$ ]] && [ -f "$e" ] && ! [ -L "$e" ] || return 1
     done
     for e in "$d"/blobs/* "$d"/blobs/.[!.]*; do
         [ -e "$e" ] || [ -L "$e" ] || continue

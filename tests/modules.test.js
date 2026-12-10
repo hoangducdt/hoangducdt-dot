@@ -142,6 +142,25 @@ test("ollama: no model is downloaded by the install — the description says so 
     for (const h of ["detail", "detail[en]", "detail[zh]"]) assert.match(mod, new RegExp("^# " + escRe(h) + ":.*ollama pull", "m"), h);
 });
 
+// audit 6 R4 F1: a store of a newer Ollama (manifests-v2/, metadata/sha256-….json beside blobs/ and
+// manifests/) was taken for someone's data — the models of before a reinstall were left out
+test("ollama_store: a newer Ollama's store (manifests-v2, metadata) is recognised; anything else is still refused", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ost-"));
+    try {
+        const h = "a".repeat(64);
+        for (const sub of ["blobs", "manifests/registry.ollama.ai", "manifests-v2/ollama.com", "metadata"]) fs.mkdirSync(path.join(d, sub), { recursive: true });
+        fs.writeFileSync(path.join(d, "blobs", "sha256-" + h), "x");
+        fs.writeFileSync(path.join(d, "metadata", "sha256-" + h + ".json"), "{}");
+        const store = () => spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/80-ollama.sh"; ollama_store "$1"', "x", d], { encoding: "utf8", env: { ...process.env, T_ROOT: root } }).status;
+        assert.equal(store(), 0);
+        fs.writeFileSync(path.join(d, "metadata", "notes.txt"), "mine");
+        assert.equal(store(), 1, "a file of someone else's in metadata/");
+        fs.rmSync(path.join(d, "metadata", "notes.txt"));
+        fs.writeFileSync(path.join(d, "notes.txt"), "mine");
+        assert.equal(store(), 1, "a file at the top");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("folders picked for Ollama models and OneDrive are created when missing", () => {
     const out = runMod("ollama", { OLLAMA_MODELS: "/srv/models" }, { lspci: "echo VGA: Intel", findmnt: "echo /" });
     assert.match(out, /sudo mkdir -p \/srv\/models/);

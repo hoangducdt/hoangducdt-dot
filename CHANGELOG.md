@@ -21,6 +21,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - Tuỳ chọn `QS_PIN`: ghim Quickshell (`IgnorePkg`) để `pacman -Syu` không thay bản shell đang dùng.
 - SDDM chết nhiều lần liền lúc khởi động → tty1 tự mở đăng nhập chữ (không còn màn hình đen).
 - Dùng bộ cài với shell khác (bỏ phần shell Hoàng Đức Sell).
+- Module mới: Codex (nhóm AI, tắt sẵn) — CLI Codex của OpenAI (`openai-codex`); tab AI của shell dùng làm nhà
+  cung cấp. Máy có sẵn `codex` (vd đi kèm ChatGPT desktop) thì giữ nguyên.
 - Module mới: KDE Connect (tắt sẵn) — nối điện thoại; cổng 1714–1764 chỉ mở cho mạng riêng.
 - fastfetch: logo chọn ngẫu nhiên giữa ảnh của bạn trong `~/.config/fastfetch/logo` và logo động shell
   sinh theo màu theme (GIF chuyển động trong kitty); hàm nằm ở `~/.config/fish/functions/fastfetch.fish`.

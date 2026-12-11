@@ -131,7 +131,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Steam libraries | off | game library folders (typed or picked) |
 | OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
-| Ollama / Claude Code | off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI |
+| Ollama / Claude Code / Codex | off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) |
 | Printers | off | CUPS (runs when something prints), the add-printer window, Gutenprint + HP drivers, network printers found |
 | Laptop: lid | on when there is a battery | closing the lid: suspend / hibernate (when the machine can) / lock / nothing, on battery and plugged in; docked: ignored |
 | Secure Boot (own keys) | off | sbctl: only with the firmware in Setup Mode — keys made and enrolled (Microsoft's too), bootloader / kernels signed, re-signed by pacman |

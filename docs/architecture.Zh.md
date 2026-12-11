@@ -42,7 +42,7 @@ mindmap
       30 home · 35 style · 40 登录 – root 辅助程序 /usr/lib/hoangducdt · 45 输入法
       50 应用 · 55 游戏 · 60 开发
       70 网络 · 71 kdeconnect · 72 磁盘 · 75 steam · 76 onedrive · 77 备份
-      80 ollama · 81 claude · 85 壁纸 · 90 服务 · 92 打印机 · 93 笔记本 · 96 secure boot
+      80 ollama · 81 claude · 82 codex · 85 壁纸 · 90 服务 · 92 打印机 · 93 笔记本 · 96 secure boot
     packages/*.txt
       core · apps · dev · gaming
       amd · intel · nvidia · remove

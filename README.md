@@ -126,7 +126,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
 | OneDrive | tắt | đồng bộ hai chiều thư mục chọn + rclone mount toàn bộ |
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
-| Ollama / Claude Code | tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code |
+| Ollama / Claude Code / Codex | tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) |
 | Máy in | tắt | CUPS (chạy khi có lệnh in), cửa sổ thêm máy in, driver Gutenprint + HP, tìm máy in mạng |
 | Laptop: nắp máy | tự bật khi có pin | gập nắp: ngủ / ngủ đông (khi máy làm được) / khoá / không làm gì, riêng khi chạy pin và cắm sạc; dock: bỏ qua |
 | Secure Boot (khoá riêng) | tắt | sbctl: chỉ khi firmware ở Setup Mode — tạo + nạp khoá (kèm khoá Microsoft), ký bootloader / kernel, pacman tự ký lại |

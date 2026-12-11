@@ -414,6 +414,8 @@ Không đặt được quyền đi qua cho ollama: %1	Could not set traverse per
 Không bật được ollama.service	Could not enable ollama.service	无法启用 ollama.service
 Claude Code đã có: %1	Claude Code already present: %1	Claude Code 已存在：%1
 Không cài được Claude Code (cần mạng)	Could not install Claude Code (network needed)	无法安装 Claude Code（需要网络）
+Codex đã có: %1	Codex already present: %1	Codex 已存在：%1
+Đăng nhập Codex: chạy codex login trong terminal (tài khoản ChatGPT hoặc API key)	Sign in to Codex: run codex login in a terminal (a ChatGPT account or an API key)	登录 Codex：在终端运行 codex login（ChatGPT 账户或 API key）
 Cập nhật hình nền	Update wallpapers	更新壁纸
 Không cập nhật được hình nền	Could not update wallpapers	无法更新壁纸
 Bỏ .git của repo hình nền (chỉ giữ ảnh — bớt một nửa dung lượng)	Removing .git from the wallpaper repo (keeping only the images — about half the size)	移除壁纸仓库的 .git（只保留图片 — 体积约减半）

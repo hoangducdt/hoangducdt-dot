@@ -121,7 +121,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | Steam 库 | 关 | 游戏库文件夹（输入或选择） |
 | OneDrive | 关 | 双向同步所选文件夹 + 用 rclone 挂载全部内容 |
 | 定期备份 | 关 | restic：每天将主文件夹备份到你选择的文件夹（最好在另一个磁盘上），保留 7 天 / 4 周 / 6 个月 |
-| Ollama / Claude Code | 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI |
+| Ollama / Claude Code / Codex | 关 / 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI；Codex CLI（`openai-codex`） |
 | 打印机 | 关 | CUPS（打印时运行）、添加打印机窗口、Gutenprint + HP 驱动、发现网络打印机 |
 | 笔记本：盖子 | 有电池时开启 | 合上盖子：挂起 / 休眠（本机支持时）/ 锁定 / 不操作，分别设置电池和电源；扩展坞：忽略 |
 | 安全启动（自有密钥） | 关 | sbctl：仅当固件处于 Setup Mode——创建并登记密钥（含 Microsoft 密钥），签名引导程序/内核，pacman 自动重新签名 |

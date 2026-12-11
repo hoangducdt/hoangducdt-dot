@@ -42,7 +42,7 @@ mindmap
       30 home · 35 style · 40 login – root helper /usr/lib/hoangducdt · 45 input method
       50 apps · 55 games · 60 dev
       70 network · 71 kdeconnect · 72 drives · 75 steam · 76 onedrive · 77 backup
-      80 ollama · 81 claude · 85 wallpaper · 90 services · 92 printer · 93 laptop · 96 secure boot
+      80 ollama · 81 claude · 82 codex · 85 wallpaper · 90 services · 92 printer · 93 laptop · 96 secure boot
     packages/*.txt
       core · apps · dev · gaming
       amd · intel · nvidia · remove

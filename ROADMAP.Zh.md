@@ -33,5 +33,4 @@
 
 ## 4. 优化与发布前审核
 
-- [ ] `5.9` `LOW` 面向社区发布：README 截图/GIF、tag + changelog、Discussions → `docs/5.9-community-release.md`
 - *（审计 `4.3` / 第 6 轮（shell + 共同部分的修复：`4.30*`）+ 历史重置 `4.3.1` + 两个仓库共同的工作：`../hoangducdt-sell/ROADMAP.Zh.md`）*

@@ -123,7 +123,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 定期备份 | 关 | restic：每天将主文件夹备份到你选择的文件夹（最好在另一个磁盘上），保留 7 天 / 4 周 / 6 个月 |
 | Ollama / Claude Code / Codex | 关 / 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI；Codex CLI（`openai-codex`） |
 | 打印机 | 关 | CUPS（打印时运行）、添加打印机窗口、Gutenprint + HP 驱动、发现网络打印机 |
-| 指纹传感器 | 检测到读取器时自动开启 | 用 `fprintd` 通过指纹解锁锁屏；录入手指：`fprintd-enroll` |
+| 指纹传感器 | 检测到读取器时自动开启 | `fprintd`（+ `python-gobject`）用于通过指纹解锁锁屏；在设置 → 通知与电源中添加 / 删除手指 |
 | 笔记本：盖子 | 有电池时开启 | 合上盖子：挂起 / 休眠（本机支持时）/ 锁定 / 不操作，分别设置电池和电源；扩展坞：忽略 |
 | 安全启动（自有密钥） | 关 | sbctl：仅当固件处于 Setup Mode——创建并登记密钥（含 Microsoft 密钥），签名引导程序/内核，pacman 自动重新签名 |
 | 系统服务 | 始终 | NetworkManager、bluetooth、power-profiles、ufw（可选）、psd（可选）、pkgfile、plocate（文件搜索）；SSD TRIM、SMART、固件检查、内存不足保护、无交换时启用 zram |

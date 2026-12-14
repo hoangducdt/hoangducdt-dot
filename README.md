@@ -128,7 +128,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
 | Ollama / Claude Code / Codex | tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) |
 | Máy in | tắt | CUPS (chạy khi có lệnh in), cửa sổ thêm máy in, driver Gutenprint + HP, tìm máy in mạng |
-| Cảm biến vân tay | tự bật khi có đầu đọc | `fprintd` để mở màn khoá bằng vân tay; đăng ký ngón: `fprintd-enroll` |
+| Cảm biến vân tay | tự bật khi có đầu đọc | `fprintd` (+ `python-gobject`) để mở màn khoá bằng vân tay; thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn |
 | Laptop: nắp máy | tự bật khi có pin | gập nắp: ngủ / ngủ đông (khi máy làm được) / khoá / không làm gì, riêng khi chạy pin và cắm sạc; dock: bỏ qua |
 | Secure Boot (khoá riêng) | tắt | sbctl: chỉ khi firmware ở Setup Mode — tạo + nạp khoá (kèm khoá Microsoft), ký bootloader / kernel, pacman tự ký lại |
 | Dịch vụ hệ thống | luôn | NetworkManager, bluetooth, power-profiles, ufw (tuỳ chọn), psd (tuỳ chọn), pkgfile, plocate (tìm tệp); TRIM SSD, SMART, kiểm firmware, chống hết RAM, zram khi chưa có swap |

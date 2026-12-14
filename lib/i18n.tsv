@@ -504,4 +504,4 @@ Không tạo được CSDL plocate	Could not build the plocate database	无法�
 Không bật được plocate-updatedb.timer	Could not enable plocate-updatedb.timer	无法启用 plocate-updatedb.timer
 Không có lsusb (usbutils): bỏ qua dò cảm biến vân tay	No lsusb (usbutils): fingerprint reader check skipped	没有 lsusb（usbutils）：跳过指纹读取器检测
 Không thấy cảm biến vân tay: không cài fprintd	No fingerprint reader found: fprintd not installed	未发现指纹读取器：不安装 fprintd
-Đăng ký vân tay: fprintd-enroll (rồi khoá màn hình và chạm cảm biến để mở)	Enrol a fingerprint: fprintd-enroll (then lock the screen and touch the sensor to unlock)	录入指纹：fprintd-enroll（然后锁屏并触摸传感器解锁）
+Đăng ký vân tay: Cài đặt → Thông báo & Nguồn (hoặc fprintd-enroll)	Enrol a fingerprint: Settings → Notifications & power (or fprintd-enroll)	录入指纹：设置 → 通知与电源（或 fprintd-enroll）

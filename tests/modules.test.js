@@ -1133,6 +1133,22 @@ test("services: pkgfile's database is kept fresh (pkgfile-update.timer), not onl
     assert.match(out, /sudo systemctl enable pkgfile-update\.timer/);
 });
 
+// shell 5.80: the launcher's "@" file search reads plocate's database — filled at install, kept fresh by its timer
+test("services: plocate's database is filled now and kept fresh (plocate-updatedb.timer)", () => {
+    const out = runMod("services", {}, { plocate: "exit 0" });
+    assert.match(out, /sudo updatedb/);
+    assert.match(out, /sudo systemctl enable plocate-updatedb\.timer/);
+});
+
+// shell 5.84: fingerprint unlock needs fprintd — installed only when a reader is there
+test("fingerprint: fprintd only with a fingerprint reader (by name or by a readers-only vendor)", () => {
+    const usb = l => ({ lsusb: "cat <<'U'\nBus 001 Device 002: ID 046d:c52b Logitech, Inc. Unifying Receiver\n" + l + "\nU" });
+    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 27c6:609c Shenzhen Goodix Technology Co.,Ltd.")), /pkg_install fprintd/);
+    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:00bd Synaptics, Inc. Prometheus MIS Touch Fingerprint Reader")), /pkg_install fprintd/);
+    assert.doesNotMatch(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:0078 Synaptics, Inc. Touchpad")), /pkg_install fprintd/);
+    assert.doesNotMatch(runMod("fingerprint", {}, usb("")), /pkg_install fprintd/);
+});
+
 test("gaming: Steam's LAN ports (Remote Play, local transfers) are open to private networks only", () => {
     const out = runMod("gaming", { PKGS_GAMING: "" }, { ufw: "exit 0" });
     for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"]) assert.match(out, new RegExp(`sudo ufw allow from ${escRe(net)} to any app Steam`));

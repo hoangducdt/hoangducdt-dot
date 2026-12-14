@@ -8,6 +8,13 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Thêm
+
+- Module "Cảm biến vân tay" (mặc định bật, chỉ cài khi có đầu đọc): cài `fprintd` để mở màn khoá của shell bằng
+  vân tay (shell 5.84); đăng ký ngón bằng `fprintd-enroll`.
+- Dịch vụ hệ thống: tạo CSDL plocate lúc cài và bật `plocate-updatedb.timer`, để launcher của shell tìm tệp
+  bằng `@` (shell 5.80) có dữ liệu ngay và luôn mới.
+
 ## v1.0.0 — 2026-12-14
 
 ### Thêm

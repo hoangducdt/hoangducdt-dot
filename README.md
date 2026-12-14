@@ -128,9 +128,10 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
 | Ollama / Claude Code / Codex | tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) |
 | Máy in | tắt | CUPS (chạy khi có lệnh in), cửa sổ thêm máy in, driver Gutenprint + HP, tìm máy in mạng |
+| Cảm biến vân tay | tự bật khi có đầu đọc | `fprintd` để mở màn khoá bằng vân tay; đăng ký ngón: `fprintd-enroll` |
 | Laptop: nắp máy | tự bật khi có pin | gập nắp: ngủ / ngủ đông (khi máy làm được) / khoá / không làm gì, riêng khi chạy pin và cắm sạc; dock: bỏ qua |
 | Secure Boot (khoá riêng) | tắt | sbctl: chỉ khi firmware ở Setup Mode — tạo + nạp khoá (kèm khoá Microsoft), ký bootloader / kernel, pacman tự ký lại |
-| Dịch vụ hệ thống | luôn | NetworkManager, bluetooth, power-profiles, ufw (tuỳ chọn), psd (tuỳ chọn), pkgfile; TRIM SSD, SMART, kiểm firmware, chống hết RAM, zram khi chưa có swap |
+| Dịch vụ hệ thống | luôn | NetworkManager, bluetooth, power-profiles, ufw (tuỳ chọn), psd (tuỳ chọn), pkgfile, plocate (tìm tệp); TRIM SSD, SMART, kiểm firmware, chống hết RAM, zram khi chưa có swap |
 
 Giá trị mặc định của các phần "Riêng của máy" ở `config.env` (để trống = nhập ở bộ cài). Phần nào
 có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện cảnh báo đó trước khi cài.
@@ -308,7 +309,7 @@ nút "Thử lại" của bộ cài và `install.sh --update`) là một lần c�
 bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), trả lại hoặc xoá file hệ thống
 (`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
-power-profiles-daemon, pkgfile-update.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
+power-profiles-daemon, pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
 khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
 lần cài đó thêm vào `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…),
 xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM

@@ -42,6 +42,16 @@ say() { t "$@"; echo; }
 MODE=auto DRY=""
 # --dry-run first: it applies to every command, wherever it is written (--update --dry-run too)
 for a in "${args[@]}"; do case "$a" in --dry-run|-n) DRY=--dry-run ;; esac; done
+# never as root, before any command runs (--update, --restore, --uninstall… would work in root's home
+# and run git in the user's repo as root): only what changes nothing and reads no home answers
+__root_no() { say "Đừng chạy bằng root; bộ cài tự gọi sudo khi cần." >&2; exit 1; }
+if [ "$(id -u)" -eq 0 ]; then
+    [ ${#args[@]} -gt 0 ] || __root_no
+    for i in "${!args[@]}"; do
+        [[ "$skip" == *" $i "* ]] && continue
+        case "${args[$i]}" in -h|--help|-V|--version|--list|--lang|--lang=*|--dry-run|-n) ;; *) __root_no ;; esac
+    done
+fi
 # a dry run's logs beside the real install's, never over them (audit 5 R4#6): dry-run-*
 LOGPFX=install GUILOG=installer-gui-latest.log
 [ -z "$DRY" ] || LOGPFX=dry-run GUILOG=dry-run-gui-latest.log
@@ -146,7 +156,6 @@ for ai in "${!args[@]}"; do
         *) t "Tuỳ chọn lạ: %1" "$a" >&2; echo >&2; exit 2 ;;
     esac
 done
-[ "$(id -u)" -eq 0 ] && { say "Đừng chạy bằng root; bộ cài tự gọi sudo khi cần." >&2; exit 1; }
 
 # sudo once, here on the TTY (its credentials are kept per terminal: the graphical front-end has
 # none, so every command runs from this script), kept alive while THIS script runs — and dropped

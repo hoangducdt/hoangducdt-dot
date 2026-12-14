@@ -208,7 +208,7 @@ test("tui: --run without a value doesn't crash on set -u (audit R1#21)", () => {
     assert.doesNotMatch(r.stderr, /unbound variable/);
 });
 
-test("engine --only: just the named modules, never the required ones (install.sh --update) (re-audit R1#2, R4)", () => {
+test("engine --only: just the named modules, never the required ones (install.sh --update) (re-audit R1#2, R4)", asUser, () => {
     const s = fakeMods();
     try {
         const r = eng(s.env, "--run", "opt", "--only", "--dry-run");
@@ -274,7 +274,7 @@ test("logs go to ${XDG_STATE_HOME:-~/.local/state}/hoangducdt-dot/logs (700), no
 
 // 4.2.1: --update brings the shell up to date too (pulled, or moved to SELL_REF), with its required
 // packages and links — never the optional groups again (those stay as the user picked them)
-test("install.sh --update: the shell is updated too, without its optional groups", () => {
+test("install.sh --update: the shell is updated too, without its optional groups", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-upd-"));
     try {
         const sell = path.join(d, "sell");
@@ -316,7 +316,7 @@ test("engine --run notes where the repo is (state dir dot-dir) for the shell's S
 });
 
 // niri validate's DEBUG/INFO lines are noise after an update: shown only when the config is wrong
-test("install.sh --update: niri validate prints nothing when the config is valid, its error when not", () => {
+test("install.sh --update: niri validate prints nothing when the config is valid, its error when not", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-upv-"));
     try {
         const bin = path.join(d, "bin"); fs.mkdirSync(bin);
@@ -382,7 +382,7 @@ test("--set: only an option the modules / config.env know; a bad or system name 
     } finally { s.done ? s.done() : fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-test("install.sh: one installer at a time — a second one (another TTY, the shell's Update button) stops at once, saying so; --dry-run / --doctor never wait (5.5 A12)", () => {
+test("install.sh: one installer at a time — a second one (another TTY, the shell's Update button) stops at once, saying so; --dry-run / --doctor never wait (5.5 A12)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lock-"));
     const holder = require("node:child_process").spawn("flock", [path.join(d, "hoangducdt-dot.lock"), "sleep", "20"]);
     try {
@@ -396,7 +396,7 @@ test("install.sh: one installer at a time — a second one (another TTY, the she
     } finally { holder.kill(); fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("install.sh: a lock folder that can't be made is said as it is — never \"already running elsewhere\" (CI 2026-12-11: no XDG_RUNTIME_DIR, state dir not writable)", () => {
+test("install.sh: a lock folder that can't be made is said as it is — never \"already running elsewhere\" (CI 2026-12-11: no XDG_RUNTIME_DIR, state dir not writable)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lock-"));
     try {
         const env = { ...process.env, HOME: d, XDG_STATE_HOME: "/nonexistent/hd-state", DOT_LANG: "en" };
@@ -588,7 +588,7 @@ test("installer: a finished step's status icon is upright (the spin never sets r
     assert.match(q, /rotation: st === "running" \? spin : 0/);
 });
 
-test("another shell: the shell part can be left out — --update then never installs it, login and --doctor skip it", () => {
+test("another shell: the shell part can be left out — --update then never installs it, login and --doctor skip it", asUser, () => {
     const list = spawnSync("bash", [path.join(root, "engine/run.sh"), "--list"], { encoding: "utf8", env: { ...process.env, DOT_LANG: "vi" } }).stdout;
     const sell = list.split("\n").find(l => l.startsWith("sell\t")).split("\t");
     assert.equal(sell[3], "on", "on by default");
@@ -636,4 +636,30 @@ test("installer: a narrow window keeps the footer off the buttons (two lines, el
     assert.match(footer.slice(0, 600), /wrapMode: Text\.WordWrap; maximumLineCount: 2; elide: Text\.ElideRight/);
     assert.match(q, /visible: index === at \|\| frame\.width >= 700/);
     assert.match(q, /visible: index === at && frame\.width >= 820; text: modelData\.t/);
+});
+
+// found running the suite as root (2026-12-14): the root refusal came after the commands, so
+// `install.sh --update` (and --restore, --uninstall, --rollback, --repair…) went on as root — git in
+// the user's repo as root, links made in root's home. Now refused before any of them; only the
+// commands that change nothing and read no home (--help, --version, --list) answer as root.
+test("install.sh as root: every command that touches the system or a home is refused before it starts; --help/--version/--list answer", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-root-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "id"), '#!/bin/sh\n[ "$1" = -u ] && { echo 0; exit 0; }\nexec /usr/bin/id "$@"\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "git"), `#!/bin/sh\necho "$*" >> "${d}/git-calls"\n`, { mode: 0o755 });
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LANG: "en" };
+        delete env.XDG_RUNTIME_DIR;
+        for (const a of [["--update"], ["--update", "--dry-run"], ["--rollback"], ["--uninstall", "--dry-run"], ["--restore"], ["--repair", "printing"], ["--doctor"], ["--all", "--dry-run"]]) {
+            const r = spawnSync("bash", [path.join(root, "install.sh"), ...a], { encoding: "utf8", env, input: "", timeout: 20000 });
+            assert.equal(r.status, 1, a.join(" ") + ": " + r.stdout + r.stderr);
+            assert.match(r.stderr, /Don't run it as root/, a.join(" "));
+        }
+        assert.ok(!fs.existsSync(path.join(d, "git-calls")), "no git run as root");
+        assert.ok(!fs.existsSync(path.join(d, "state")), "no state folder made as root");
+        for (const a of [["--help"], ["--list"]]) {
+            const r = spawnSync("bash", [path.join(root, "install.sh"), ...a], { encoding: "utf8", env, timeout: 20000 });
+            assert.equal(r.status, 0, a.join(" ") + ": " + r.stderr);
+        }
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

@@ -147,7 +147,7 @@ test("i18n: the language follows DOT_LANG, else LANG; unknown → Vietnamese; Ch
     assert.equal(empty.stdout + empty.stderr, "");
 });
 
-test("i18n: the text installer and install.sh speak the chosen language", () => {
+test("i18n: the text installer and install.sh speak the chosen language", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-i18n-"));
     try {
         const m = path.join(d, "modules"); fs.mkdirSync(m);

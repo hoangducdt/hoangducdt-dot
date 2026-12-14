@@ -4,6 +4,7 @@
 // checked again before restore.sh acts on it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { asUser } = require("./lib/asuser.js");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
@@ -182,7 +183,7 @@ test("system writes go through the backed-up helpers; a mount point the install 
     assert.match(rs, /sudo rmdir --ignore-fail-on-non-empty/);
 });
 
-test("install.sh --uninstall: every run undone newest first, the packages the runs added listed (never removed) (5.7 C1)", () => {
+test("install.sh --uninstall: every run undone newest first, the packages the runs added listed (never removed) (5.7 C1)", asUser, () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const root = path.join(__dirname, "..");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-un-"));

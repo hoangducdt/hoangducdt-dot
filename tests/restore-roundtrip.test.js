@@ -12,6 +12,10 @@ const root = path.join(__dirname, "..");
 // the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
 // checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
+// a system's own umask (022): restore.sh takes group/others write off a folder it puts back (go-w —
+// audit 4 R2#6), so a tree made under a user's 002 (a new user's default on some systems) would come
+// back 755 where it was 775 — the folder made here as /usr/share is on a real system
+process.umask(0o022);
 
 // every file and folder under d: path, mode, content hash (a symlink: its target)
 function snapshot(d) {

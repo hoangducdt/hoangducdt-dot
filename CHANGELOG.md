@@ -65,6 +65,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- `install.sh` chạy bằng root bị từ chối trước mọi lệnh (`--update`, `--restore`, `--uninstall`, `--rollback`…),
+  không chỉ lúc cài; chỉ `--help`, `--version`, `--list` trả lời.
 - Máy không có `XDG_RUNTIME_DIR` và không ghi được thư mục trạng thái: bộ cài báo "Không tạo được tệp khoá: …"
   thay vì báo nhầm "Bộ cài đang chạy ở nơi khác".
 - Ollama: thư mục model của Ollama bản mới (có `manifests-v2/`, `metadata/`) được nhận lại sau khi cài lại máy,

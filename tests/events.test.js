@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { asUser } = require("./lib/asuser.js");
 const E = require("../installer/events.js");
 
 // A real install: Claude's installer ended its output with a terminal code and no newline, the
@@ -53,7 +54,7 @@ test("install.sh --restore drops --lang (and its value) before calling restore.s
 });
 
 // 4.7 R4: restore.sh speaks the installer's language (DOT_LANG / --lang), not only Vietnamese
-test("install.sh --restore --lang en: restore.sh's messages are in English", () => {
+test("install.sh --restore --lang en: restore.sh's messages are in English", asUser, () => {
     const { spawnSync } = require("node:child_process"), os = require("node:os"), fs = require("node:fs"), path = require("node:path");
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rl-"));
     try {

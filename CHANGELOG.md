@@ -10,10 +10,26 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Thêm
 
-- Module "Cảm biến vân tay" (mặc định bật, chỉ cài khi có đầu đọc): cài `fprintd` (+ `python-gobject`) để mở màn
+- Module "Cảm biến vân tay" (tự bật khi máy có đầu đọc libfprint hỗ trợ — dò theo mã USB, nhận cả đầu đọc ELAN /
+  Synaptics không có tên trong lsusb): cài `fprintd` (+ `python-gobject`) để mở màn
   khoá của shell bằng vân tay (shell 5.84); thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn (shell 5.87).
 - Dịch vụ hệ thống: tạo CSDL plocate lúc cài và bật `plocate-updatedb.timer`, để launcher của shell tìm tệp
   bằng `@` (shell 5.80) có dữ liệu ngay và luôn mới.
+
+### Sửa
+
+- Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
+- Đăng nhập Codex / Claude Code / GitHub CLI, tải trình duyệt cho playwright-cli và đăng ký vân tay giờ hiện ở
+  Cài đặt → Giới thiệu của shell như việc còn lại sau khi cài (tự mất khi đã làm), không chỉ nằm trong log.
+- Giao diện chữ: mỗi nhóm một tiêu đề, số gõ đúng số hiện; câu hỏi duyệt PKGBUILD hỏi sau khi chọn ngôn ngữ, một lần;
+  lỗi cuối chỉ `install.sh --resume`.
+- `install.sh` kiểm tham số (`--repair`, `--resume`, `--config`, `--plan`) trước khi hỏi mật khẩu sudo; `KEY=-` trong
+  tệp `--config` là để trống; đặt `umask 022`.
+- Cài Claude Code bỏ qua cài đặt khi thiếu `jq` thì báo (và `jq` nay có trong gói lõi).
+- Card mạng dây không còn nhận nhầm card ảo (`ifb`, `veth`…); trên btrfs, tìm tệp `@` thấy cả thư mục home.
+- Logo fastfetch động chạy 3 vòng rồi đứng yên (trước lặp mãi, terminal vẽ lại liên tục).
+- Dịch vụ build lại Quickshell build bằng một uid riêng, có `PrivateTmp`/`ProtectHome`/`NoNewPrivileges`; đường dẫn bộ
+  cài có ký tự lạ không còn lọt vào script của root.
 
 ## v1.0.0 — 2026-12-14
 

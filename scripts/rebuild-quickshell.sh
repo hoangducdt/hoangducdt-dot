@@ -7,7 +7,7 @@
 #   rebuild-quickshell.sh --auto                               as root: the service the Qt pacman hook
 #       starts (modules/20-sell.sh) — does nothing when quickshell already matches Qt, else builds and
 #       installs. Nobody is asked to build after a Qt update. Root uses nothing a login account can
-#       change (audit 4 R2#1): git / makepkg run as nobody in a fresh HOME inside a folder only root
+#       change (audit 4 R2#1): git / makepkg run as a uid of its own (else nobody) in a fresh HOME inside a folder only root
 #       lists; pacman gets only dependency names checked here (after --), and a package checked
 #       before it is installed (quickshell, no scriptlet, only quickshell's own files under usr/ —
 #       no hook, unit, polkit rule… — nothing setuid).
@@ -72,7 +72,16 @@ url="${QS_PKG_REPO:-https://gitlab.archlinux.org/archlinux/packaging/packages/qu
 lock="${QS_PACMAN_LOCK:-/var/lib/pacman/db.lck}" poll="${QS_LOCK_POLL:-2}"
 isroot=0; [ "$(id -u)" -ne 0 ] || isroot=1
 if [ $isroot = 1 ]; then
-    nb_u="$(id -u nobody)" nb_g="$(id -g nobody)"
+    # a uid of its own, not nobody's: other daemons run as nobody and could read the build folder's
+    # name in /proc/<pid>/cwd, then swap the package before root copies it (audit 7 R2#L4). Picked in
+    # systemd's dynamic range, with no account, no group and no process; nobody only if none is free
+    nb_u=""
+    for _ in $(seq 1 64); do
+        u=$((61184 + RANDOM % 4336))
+        getent passwd "$u" >/dev/null || getent group "$u" >/dev/null || pgrep -U "$u" >/dev/null 2>&1 || { nb_u=$u; break; }
+    done
+    if [ -n "$nb_u" ]; then nb_g=$nb_u
+    else nb_u="$(id -u nobody)" nb_g="$(id -g nobody)"; echo "No free uid in 61184-65519: building as nobody" >&2; fi
     as_user() { setpriv --reuid="$nb_u" --regid="$nb_g" --clear-groups -- env -i HOME="$d/home" PATH="$PATH" LANG=C "$@"; }
     priv() { "$@"; }
 else
@@ -104,7 +113,7 @@ cleanup() {
 trap cleanup EXIT
 base=""
 if [ $isroot = 1 ]; then
-    # root's folder (no one else lists it) → a build folder for nobody with an unguessable name
+    # root's folder (no one else lists it) → a build folder for that uid with an unguessable name
     base="$(mktemp -d)"; chmod 711 "$base"
     d="$(mktemp -d "$base/b.XXXXXXXXXX")"; chown "$nb_u:$nb_g" "$d"
     as_user mkdir -p "$d/home"

@@ -224,12 +224,16 @@ test("AUR review is asked, not left to be found (4.27): once, on the TTY of the 
         assert.equal(def({ AUR_REVIEW: "yes" }), "yes");
         assert.equal(def({ AUR_REVIEW: "" }), "no");
         // asked in the interactive text install only (the graphical one reads them on its summary page,
-        // 4.29 — no [Y/n] on the TTY before its window opens); a window that fails lands in tui() and asks
+        // 4.29 — no [Y/n] on the TTY before its window opens); a window that fails lands in tui(), which
+        // has the text installer ask it after the language (audit 7 R3#L2)
         const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
         const tui = /\ntui\(\) \{\n([\s\S]*?)\n\}\n/.exec(src);
         assert.ok(tui, "tui() found");
-        assert.match(tui[1], /\[ -n "\$DRY" \] \|\| case "\$MODE" in auto\|gui\|tui\) aur_review_ask ;; esac/);
-        assert.equal(src.split("aur_review_ask").length, 2, "asked nowhere else");
+        assert.match(tui[1], /\[ -n "\$DRY" \] \|\| case "\$MODE" in auto\|gui\|tui\) export DOT_AUR_ASK=1 ;; esac/);
+        assert.equal(src.split("aur_review_ask").length, 1, "not asked in install.sh itself");
+        const tsh = fs.readFileSync(path.join(root, "lib/tui.sh"), "utf8");
+        assert.equal(tsh.split("aur_review_ask").length, 2, "asked once, in the text installer");
+        assert.match(tsh, /if \[ "\$\{DOT_AUR_ASK:-\}" = 1 \]; then/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

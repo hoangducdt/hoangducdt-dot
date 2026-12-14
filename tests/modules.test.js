@@ -1140,13 +1140,59 @@ test("services: plocate's database is filled now and kept fresh (plocate-updated
     assert.match(out, /sudo systemctl enable plocate-updatedb\.timer/);
 });
 
+// audit 7 R3#M4: updatedb skips bind mounts (PRUNE_BIND_MOUNTS) and a btrfs subvolume (@home) looks like
+// one in mountinfo — "@" search found nothing under home on CachyOS's default btrfs layout
+test("services: on btrfs, updatedb indexes subvolumes (PRUNE_BIND_MOUNTS = no), backed up first (audit 7)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-udb-"));
+    try {
+        const conf = path.join(d, "updatedb.conf");
+        fs.writeFileSync(conf, 'PRUNE_BIND_MOUNTS = "yes"\nPRUNEPATHS = "/tmp"\n');
+        const on = runMod("services", {}, { plocate: "exit 0", findmnt: "echo btrfs" }, { DOT_UPDATEDB_CONF: conf });
+        assert.match(on, new RegExp("\\[dry-run\\] .*" + escRe(conf)), on);
+        const off = runMod("services", {}, { plocate: "exit 0", findmnt: "echo ext4" }, { DOT_UPDATEDB_CONF: conf });
+        assert.doesNotMatch(off, new RegExp(escRe(conf)));
+        fs.writeFileSync(conf, 'PRUNE_BIND_MOUNTS = "no"\n');
+        assert.doesNotMatch(runMod("services", {}, { plocate: "exit 0", findmnt: "echo btrfs" }, { DOT_UPDATEDB_CONF: conf }), new RegExp("ghi.*" + escRe(conf)), "already no: nothing written");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 // shell 5.84: fingerprint unlock needs fprintd — installed only when a reader is there
 test("fingerprint: fprintd only with a fingerprint reader (by name or by a readers-only vendor)", () => {
     const usb = l => ({ lsusb: "cat <<'U'\nBus 001 Device 002: ID 046d:c52b Logitech, Inc. Unifying Receiver\n" + l + "\nU" });
-    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 27c6:609c Shenzhen Goodix Technology Co.,Ltd.")), /pkg_install fprintd python-gobject/);
-    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:00bd Synaptics, Inc. Prometheus MIS Touch Fingerprint Reader")), /pkg_install fprintd/);
-    assert.doesNotMatch(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:0078 Synaptics, Inc. Touchpad")), /pkg_install fprintd/);
-    assert.doesNotMatch(runMod("fingerprint", {}, usb("")), /pkg_install fprintd/);
+    const NOSYS = { DOT_SYS: "/nonexistent", DOT_HWDB: "/nonexistent" };   // (the machine's own USB devices never count)
+    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 27c6:609c Shenzhen Goodix Technology Co.,Ltd."), NOSYS), /pkg_install fprintd python-gobject/);
+    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:00bd Synaptics, Inc. Prometheus MIS Touch Fingerprint Reader"), NOSYS), /pkg_install fprintd/);
+    assert.doesNotMatch(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:0078 Synaptics, Inc. Touchpad"), NOSYS), /pkg_install fprintd/);
+    assert.doesNotMatch(runMod("fingerprint", {}, usb(""), NOSYS), /pkg_install fprintd/);
+});
+
+// audit 7 R3#H2: usb.ids names only some readers — most ELAN (04f3) / Synaptics (06cb) ones show in lsusb
+// as the vendor alone. libfprint's supported list (systemd's 60-autosuspend-fingerprint-reader.hwdb)
+// against the plugged devices' ids in sysfs finds them; "Known unsupported devices" do not count.
+// R4#F1: the module is "auto" — on only where a reader is.
+test("fingerprint: a reader libfprint supports is found by its USB id, unnamed or not; detect() turns the module on (audit 7)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-fp-"));
+    try {
+        const hwdb = path.join(d, "fp.hwdb"), sys = path.join(d, "sys");
+        fs.writeFileSync(hwdb, "# Supported by libfprint driver synaptics\nusb:v06CBp00F9*\n ID_AUTOSUSPEND=1\n\n# Supported by libfprint driver elan\nusb:v04F3p0C7E*\n\n# Known unsupported devices\nusb:v06CBp0081*\n");
+        const dev = (name, v, p) => { const x = path.join(sys, "bus/usb/devices", name); fs.mkdirSync(x, { recursive: true }); fs.writeFileSync(path.join(x, "idVendor"), v + "\n"); fs.writeFileSync(path.join(x, "idProduct"), p + "\n"); };
+        const plain = { lsusb: "echo 'Bus 003 Device 004: ID 06cb:00f9 Synaptics, Inc.'" };
+        const env = { DOT_SYS: sys, DOT_HWDB: hwdb };
+        const det = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/94-fingerprint.sh"; detect && echo on || echo off`], { encoding: "utf8", env: { ...process.env, ...env } }).stdout.trim();
+        dev("usb1", "1d6b", "0002");
+        assert.doesNotMatch(runMod("fingerprint", {}, plain, env), /pkg_install fprintd/, "no reader in sysfs, unnamed in lsusb");
+        assert.equal(det(), "off");
+        dev("1-3", "06cb", "00f9");
+        assert.match(runMod("fingerprint", {}, plain, env), /pkg_install fprintd python-gobject/, "Synaptics 06cb:00f9 by id");
+        assert.equal(det(), "on");
+        fs.rmSync(path.join(sys, "bus/usb/devices/1-3"), { recursive: true });
+        dev("1-4", "04f3", "0c7e");
+        assert.match(runMod("fingerprint", {}, { lsusb: "echo 'Bus 003 Device 004: ID 04f3:0c7e Elan Microelectronics Corp.'" }, env), /pkg_install fprintd/, "ELAN 04f3:0c7e by id");
+        fs.rmSync(path.join(sys, "bus/usb/devices/1-4"), { recursive: true });
+        dev("1-5", "06cb", "0081");
+        assert.doesNotMatch(runMod("fingerprint", {}, { lsusb: "echo 'Bus 003 Device 004: ID 06cb:0081 Synaptics, Inc.'" }, env), /pkg_install fprintd/, "known unsupported");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    assert.match(fs.readFileSync(path.join(root, "modules/94-fingerprint.sh"), "utf8"), /^# default: auto$/m);
 });
 
 test("gaming: Steam's LAN ports (Remote Play, local transfers) are open to private networks only", () => {
@@ -2171,7 +2217,7 @@ test("steam-libraries: no account yet → says the default is picked at the firs
 test("claude: its installer runs with the login shell as SHELL, not the session's old one", () => {
     const src = fs.readFileSync(path.join(root, "modules/81-claude.sh"), "utf8");
     assert.match(src, /login="\$\(getent passwd [^\n]*cut -d: -f7\)"/);
-    assert.match(src, /SHELL="\$\{login:-\$SHELL\}" untrusted bash -c 'curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash'/);
+    assert.match(src, /SHELL="\$\{login:-\$SHELL\}" untrusted bash -c 'set -o pipefail; curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash'/);
 });
 
 // audit 6 R4 F3: keeping a copy of the backup key elsewhere stays in the shell's "left to do" list
@@ -2211,4 +2257,58 @@ test("drives: a mounted drive the user cannot write — empty: given to the user
         fs.chmodSync(empty, 0o755); fs.chmodSync(full, 0o755);
         assert.equal(go(full).stdout, "");
     } finally { fs.chmodSync(path.join(d, "empty"), 0o755); fs.chmodSync(path.join(d, "full"), 0o755); fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 7 R3#H1: `curl … | bash` has no pipefail in `bash -c` — curl failing (no network, 403) handed bash an
+// empty script, bash exited 0 and the module said "✓ Claude Code" with nothing installed
+test("claude: the installer download failing, or no claude after it, fails the module (audit 7)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-claude-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        const run = (curl) => {
+            fs.writeFileSync(path.join(bin, "curl"), "#!/bin/sh\n" + curl + "\n", { mode: 0o755 });
+            return spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/81-claude.sh"; main; echo "rc=$?"'],
+                { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: path.join(d, "h"), T_ROOT: root, DOT: root, DOT_DRY: "0" } });
+        };
+        fs.mkdirSync(path.join(d, "h"));
+        assert.match(run("echo 'curl: (22) The requested URL returned error: 403' >&2; exit 22").stdout, /rc=1/, "curl failed");
+        assert.match(run("echo 'echo installed'").stdout, /rc=1/, "the installer ran but left no ~/.local/bin/claude");
+        const ok = run(`echo 'mkdir -p "$HOME/.local/bin"; printf "#!/bin/sh\\necho 2.0.0\\n" > "$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"'`);
+        assert.match(ok.stdout, /rc=0/, ok.stderr);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 7 R4#F9: the steps left by hand after an install (sign in to Codex / Claude Code / GitHub CLI,
+// playwright's browser, enrol a finger) were only lines in the install log — now steps the shell shows
+// (Settings → About), each one an id the shell knows (hoangducdt-sell lib/nextsteps.js)
+test("next_step: the manual steps of codex, claude, dev and fingerprint are left for the shell, with ids it knows (audit 7 R4#F9)", () => {
+    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"] };
+    for (const [f, ids] of Object.entries(want)) {
+        const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
+        for (const id of ids) assert.match(src, new RegExp("next_step " + id + "\\b"), f + ": " + id);
+    }
+    const sell = path.join(root, "..", "hoangducdt-sell", "lib", "nextsteps.js");
+    if (!fs.existsSync(sell)) return;     // (CI: the shell's checkout is not beside this one)
+    const known = Object.keys(require(sell).STEPS);
+    for (const f of fs.readdirSync(path.join(root, "modules")))
+        for (const m of fs.readFileSync(path.join(root, "modules", f), "utf8").matchAll(/next_step ([a-z0-9-]+)/g))
+            assert.ok(known.includes(m[1]), f + ": next_step " + m[1] + " is not a step the shell knows");
+});
+
+// audit 7 R5#F8: fastfetch's animated logo (every new terminal: the fish greeting runs it) looped
+// forever — kitty redrew it ~24 times a second while nothing moved. fastfetch runs `kitten icat` with
+// no --loop (kitty's default: forever), so the function puts a kitten in front that plays it 3 times
+test("fastfetch: the animated logo plays a few times, then stays still (audit 7 R5#F8)", () => {
+    const shim = path.join(root, "home/.local/share/hoangducdt-dot/fetch/kitten");
+    assert.ok(fs.statSync(shim).mode & 0o111, "executable");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-kit-"));
+    try {
+        const real = path.join(d, "kitten");
+        fs.writeFileSync(real, '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
+        const run = (...a) => spawnSync(shim, a, { encoding: "utf8", env: { ...process.env, HD_KITTEN: real } }).stdout.trim().split("\n");
+        assert.deepEqual(run("icat", "-n", "--stdin=no", "/x.gif"), ["icat", "--loop=3", "-n", "--stdin=no", "/x.gif"]);
+        assert.deepEqual(run("@", "ls"), ["@", "ls"], "other kittens as they are");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const fn = fs.readFileSync(path.join(root, "home/.config/fish/functions/fastfetch.fish"), "utf8");
+    assert.match(fn, /env HD_KITTEN=\(command -s kitten\) PATH=\$HOME\/\.local\/share\/hoangducdt-dot\/fetch:\(string join : \$PATH\) fastfetch --logo-type kitty-icat/);
 });

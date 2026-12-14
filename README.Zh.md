@@ -131,7 +131,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 "本机设置" 各部分的默认值在 `config.env` 中（留空 = 在安装程序中输入）。带有警告的部分（`modules/NN-*.sh`
 中的 `# warn:` 行）会在安装前于安装程序中显示该警告。
 
-### 使用其他外壳（Waybar、Noctalia…）
+### 使用其他外壳
 
 > **与 Hoàng Đức Sell 外壳搭配最佳。** 本安装程序专为本项目自己的外壳打造和优化：主题、快捷键、登录界面、
 > 更新和 `--doctor` 都与它配合。使用其他外壳也可以，但会失去上述部分。
@@ -163,7 +163,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限） | docker 服务和用户组恢复原状 |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired` | `10-lan.link`、resolved、`Wired` 配置恢复原状 |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
-| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH） | 服务和防火墙恢复原状（删除添加的规则） |
+| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 
 ### AUR 软件包：不带 sudo 凭据构建，PKGBUILD 可事先审阅
 

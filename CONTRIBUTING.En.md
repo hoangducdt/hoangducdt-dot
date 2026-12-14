@@ -58,9 +58,9 @@ CI runs all of the above on every pull request.
 7. **Never touch a real config in tests.** The files in `home/` are the live config of a machine
    (symlinked or copied); check niri changes with `niri validate -c` on a copy.
 8. **Structural changes** (a new folder, a new module, a main flow): update the two diagrams in
-   [docs/architecture.md](docs/architecture.md) in the same commit.
-9. **One item per task**: add an item to [ROADMAP.md](ROADMAP.md) and a `docs/X.Y-name.md` file from
-   [docs/_TEMPLATE.md](docs/_TEMPLATE.md) (about 120 lines at most; split into sub-items when larger).
+   [docs/architecture.md](docs/architecture.En.md) in the same commit.
+9. **One item per task**: add an item to [ROADMAP.md](ROADMAP.En.md) and a `docs/X.Y-name.md` file from
+   [docs/_TEMPLATE.md](docs/_TEMPLATE.En.md) (about 120 lines at most; split into sub-items when larger).
    When done, log the notes in that file and tick `[x]`.
 10. Docs, code and package lists talk only about this project.
 11. **Three-language docs:** every document at the repository root (except `CHANGELOG.md`, `CREDITS.md`)

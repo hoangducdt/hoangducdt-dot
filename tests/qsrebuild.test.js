@@ -8,6 +8,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
+// shell code given to bash -c names the checkout only as "$T_ROOT" (pasting the path in lets a checkout
+// path with " or $ break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 const SRC = "\tpkgver = 0.3.2\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tdepends = qt6-base>=6.12\n\tdepends = libEGL.so\n";
 const GOOD = "drwxr-xr-x usr\n-rwxr-xr-x usr/bin/quickshell\n-rw-r--r-- .PKGINFO\n-rw-r--r-- .MTREE\n";
 
@@ -23,7 +26,7 @@ function harness(opts = {}) {
     fake("id", `[ "$1" = -u ] && [ -z "$2" ] && { echo 0; exit 0; }; exec /usr/bin/id "$@"`);
     fake("runuser", `echo "runuser $*" >> "${log}"; while [ "$1" != -- ]; do shift; done; shift; "$@"`);
     fake("setpriv", `echo "setpriv $*" >> "${log}"; while [ "\${1#--}" != "$1" ]; do shift; done; "$@"`);
-    fake("getent", `echo "tester:x:1000:1000::${d}/home:/bin/bash"`);
+    fake("getent", `case "$1 $2" in "passwd tester" | "passwd 1000") echo "tester:x:1000:1000::${d}/home:/bin/bash" ;; *) ${opts.allTaken ? `echo "x:x:$2:$2::/:/bin/false"` : "exit 2"} ;; esac`);
     fake("chown", `echo "chown $*" >> "${log}"`);
     fake("chmod", `true`);
     fake("git", `echo "git $* HOME=$HOME" >> "${log}"
@@ -186,3 +189,43 @@ test("rebuild --auto: a setuid file early in a big package is refused — grep -
     assert.match(r.stderr, /setuid/);
     assert.doesNotMatch(calls, /pacman -U/);
 });
+
+// audit 7 R2#L4: the build ran as nobody — a uid other daemons share, so any of them could read the
+// build folder's "unguessable" name in /proc/<pid>/cwd and swap the package before root copies it.
+// Now a uid of its own (systemd's dynamic range, no account, no process), nobody only when none is free
+test("rebuild --auto: git and makepkg run as a uid no account or process has (audit 7 R2#L4)", () => {
+    const nb = spawnSync("id", ["-u", "nobody"], { encoding: "utf8" }).stdout.trim();
+    const { r, calls } = harness();
+    assert.equal(r.status, 0, r.stderr + calls);
+    const uids = [...calls.matchAll(/^setpriv .*--reuid[= ](\d+)/gm)].map(m => +m[1]);
+    assert.ok(uids.length > 0, calls);
+    for (const u of uids) { assert.notEqual(String(u), nb); assert.ok(u >= 61184 && u <= 65519, String(u)); }
+    assert.equal(new Set(uids).size, 1, "one uid for the whole build");
+    assert.match(calls, /^chown (\d+):\1 /m);
+    // every uid of the range taken: nobody, as before (said in the log)
+    const t = harness({ allTaken: true });
+    assert.equal(t.r.status, 0, t.r.stderr + t.calls);
+    assert.match(t.calls, new RegExp("^setpriv .*--reuid[= ]" + nb + " ", "m"));
+});
+
+test("rebuild service: its own /tmp, no /home, no privileges gained (audit 7 R2#L4)", () => {
+    const u = spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; qsh_unit_text`], { encoding: "utf8" }).stdout;
+    for (const k of ["PrivateTmp=yes", "ProtectHome=yes", "NoNewPrivileges=yes"]) assert.match(u, new RegExp("^" + k + "$", "m"), k);
+});
+
+// audit 7 R2#L3: the check root's pacman hook runs had the checkout's path put in by sed — a path with
+// | & " ` $ or \ broke the script or ran a command as root. Such a path is refused; others go in as is
+test("Qt hook check: a checkout path that could break or run code in root's script is refused (audit 7 R2#L3)", () => {
+    const gen = dot => spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; qsh_check_text "$1" "$T_ROOT/scripts/quickshell-qt-check.sh"`, "_", dot], { encoding: "utf8" });
+    for (const bad of ['/home/u/a"$(touch /tmp/pwn)"', "/home/u/a|b", "/home/u/a&b", "/home/u/a`id`", "/home/u/a\\b", "/home/u/a$HOME", "rel/path", "/home/u/a\nb"]) {
+        const r = gen(bad);
+        assert.notEqual(r.status, 0, bad);
+        assert.equal(r.stdout, "", bad);
+    }
+    const ok = gen("/home/u/my dot.files+1");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /Rebuild it: \/home\/u\/my dot\.files\+1\/scripts\/rebuild-quickshell\.sh/);
+    assert.doesNotMatch(ok.stdout, /@DOT@/);
+    const src = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8") + fs.readFileSync(path.join(root, "lib/doctor.sh"), "utf8");
+    assert.doesNotMatch(src, /sed "s\|@DOT@\|/, "no sed with the path in its replacement");
+}); 

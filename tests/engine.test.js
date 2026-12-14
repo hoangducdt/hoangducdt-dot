@@ -86,9 +86,16 @@ test("lib/detect.sh: drives (no system/boot/swap), wired interfaces, GPU vendor"
  {"name":"sdd","uuid":null,"label":null,"fstype":null,"size":"1T","mountpoint":null,"type":"disk"}
 ]}
 J`);
-        fake("ip", "printf '2: enp5s0: <BROADCAST>\\n3: wlan0: <BROADCAST>\\n4: enp6s0: <BROADCAST>\\n'");
+        // audit 7 R3#M3: the names of `ip -o link` counted ifb0 as a wired card and kept "@if21" (a veth's
+        // peer) — the network module took ifb0 for "Wired" or refused the name. Only a physical Ethernet
+        // card (sysfs: a device behind it, type 1, not wireless) is one.
+        fake("ip", "printf '1: ifb0: <BROADCAST>\\n2: enp5s0: <BROADCAST>\\n3: wlan0: <BROADCAST>\\n4: enp6s0: <BROADCAST>\\n5: eth0@if21: <BROADCAST>\\n'");
+        const sys = path.join(d, "sys"), net = (n, o) => { const x = path.join(sys, "class/net", n); fs.mkdirSync(x, { recursive: true });
+            fs.writeFileSync(path.join(x, "type"), (o.type || 1) + "\n"); if (o.dev) fs.mkdirSync(path.join(x, "device")); if (o.wifi) fs.mkdirSync(path.join(x, "wireless")); };
+        net("lo", { type: 772 }); net("ifb0", {}); net("wg0", { type: 65534 }); net("tailscale0", { type: 65534 }); net("eth0", {});
+        net("enp5s0", { dev: true }); net("wlan0", { dev: true, wifi: true }); net("enp6s0", { dev: true }); net("wwan0", { dev: true, type: 519 });
         fake("lspci", "echo '01:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Navi 31'");
-        const r = spawnSync("bash", [path.join(root, "lib/detect.sh")], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH } });
+        const r = spawnSync("bash", [path.join(root, "lib/detect.sh")], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_SYS: sys } });
         const rows = r.stdout.trim().split("\n").map(l => l.split("\t"));
         assert.deepEqual(rows.filter(x => x[0] === "drive"), [["drive", "CCCC", "F", "btrfs", "931,5G", "sda1", ""], ["drive", "DDDD", "G", "ntfs", "1,8T", "sdb1", "/mnt/G"]]);
         assert.deepEqual(rows.filter(x => x[0] === "iface").map(x => x[1]), ["enp5s0", "enp6s0"]);
@@ -578,6 +585,34 @@ test("install.sh --repair ID: that part alone again (no required parts), with th
         assert.equal(spawnSync("bash", [path.join(root, "install.sh"), "--repair", "nope", "--dry-run"], { encoding: "utf8", env, input: "" }).status, 2);
         assert.equal(spawnSync("bash", [path.join(root, "install.sh"), "--repair", "--dry-run"], { encoding: "utf8", env, input: "" }).status, 2);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 7 R4#F5 / R3#L1 / R3#L3: a wrong part, a missing config file, nothing to resume were said only after
+// the sudo password and the network check; --plan with an unknown part said "could not make the list"
+test("install.sh: wrong arguments are refused before sudo is asked (audit 7)", asUser, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-args-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        const log = path.join(d, "sudo.log");
+        fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/sh\necho "$*" >> '${log}'\nexit 1\n`, { mode: 0o755 });
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LOGS: path.join(d, "logs"), DOT_LANG: "vi" };
+        const run = (...a) => spawnSync("bash", [path.join(root, "install.sh"), ...a], { encoding: "utf8", env, input: "" });
+        for (const [args, code, said] of [[["--repair", "nope"], 2, /Không có phần: nope/], [["--repair"], 2, /Cần tên phần/],
+            [["--config", path.join(d, "none.conf")], 2, /Không đọc được tệp cấu hình/], [["--resume"], 1, /Chưa có lần cài nào/],
+            [["--plan", "nope"], 2, /Không có phần: nope/]]) {
+            const r = run(...args);
+            assert.equal(r.status, code, args.join(" ") + "\n" + r.stdout + r.stderr);
+            assert.match(r.stdout + r.stderr, said, args.join(" "));
+        }
+        assert.ok(!fs.existsSync(log), "sudo asked: " + (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : ""));
+        // --config: KEY=- is an empty value, as in the text installer
+        const conf = path.join(d, "a.conf");
+        fs.writeFileSync(conf, "MODULES=printing\nDRIVES=-\n");
+        const r = run("--config", conf, "--dry-run");
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.doesNotMatch(r.stdout + r.stderr, /không hợp lệ: -/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /^umask 022$/m);
 });
 
 // the step list's status icon spun with a RotationAnimation on `rotation`: stopped when the step

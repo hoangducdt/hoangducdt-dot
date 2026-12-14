@@ -143,3 +143,24 @@ test("Claude Code settings: the file before the merge is kept and put back by --
         assert.ok(fs.lstatSync(dst).isSymbolicLink());
     } finally { fs.rmSync(h, { recursive: true, force: true }); }
 });
+
+// audit 7 R3#M2: jq was in no package list (nor in CachyOS's base), and the merge skipped itself silently —
+// a clean install never got the seed. jq is a core package now; missing, the module says so.
+test("Claude Code settings: no jq → a warning, not silence; jq is a core package (audit 7)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const root = path.join(__dirname, "..");
+    const h = fs.mkdtempSync(path.join(os.tmpdir(), "hd-csj-"));
+    try {
+        const bin = path.join(h, "bin"); fs.mkdirSync(bin);
+        for (const n of ["bash", "sed", "awk", "cat", "mkdir", "printf", "dirname", "readlink", "env"]) {
+            const p = spawnSync("bash", ["-c", "command -v " + n], { encoding: "utf8" }).stdout.trim();
+            if (p.startsWith("/")) fs.symlinkSync(p, path.join(bin, n));
+        }
+        const warn = path.join(h, "warn");
+        const r = spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/30-home.sh"; claude_settings; echo "rc=$?"`],
+            { encoding: "utf8", env: { HOME: h, PATH: bin, T_ROOT: root, DOT: root, DOT_DRY: "0", DOT_WARNFILE: warn, BACKUP: path.join(h, "B") } });
+        assert.match(r.stdout, /rc=0/, r.stderr);
+        assert.match(fs.existsSync(warn) ? fs.readFileSync(warn, "utf8") : "", /jq/, r.stderr);
+    } finally { fs.rmSync(h, { recursive: true, force: true }); }
+    assert.match(fs.readFileSync(path.join(root, "packages/core.txt"), "utf8"), /^jq$/m);
+});

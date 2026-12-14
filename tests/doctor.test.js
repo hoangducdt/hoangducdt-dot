@@ -94,7 +94,7 @@ test("--doctor: a clean log is all ✓ (exit 0); no qs / niri is said, not a cra
     } finally { s.done(); }
 });
 
-// 4.22 (VM): installed without the shell part (Waybar, Noctalia…), --doctor said ✗ no qs and ✗ SDDM
+// 4.22 (VM): installed without the shell part (another shell), --doctor said ✗ no qs and ✗ SDDM
 // not enabled — both expected then. Without the shell's checkout its rows are left out.
 test("--doctor: the shell left out (another shell) — no shell / SDDM rows, nothing failed", () => {
     const s = sandbox({ qs: false, sell: false });

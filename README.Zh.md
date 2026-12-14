@@ -347,7 +347,8 @@ tests/              node --test 'tests/*.test.js'（引擎，每个模块用假�
 
 添加一个部分：创建 `modules/NN-<id>.sh`，写好头部（选项用 `# option: KEY | kind | 默认值 | 标签`）和 `main()`，
 所有改动都使用 `lib/common.sh` 的 `as_root`/`run`/`pkg_install`。两种界面会自动显示新部分。详情：
-[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)；报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
+[CONTRIBUTING.Zh.md](CONTRIBUTING.Zh.md)；提问：
+[Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions)；报告安全问题：[SECURITY.Zh.md](SECURITY.Zh.md)。
 
 ## 安装之后
 

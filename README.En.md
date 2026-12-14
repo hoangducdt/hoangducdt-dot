@@ -382,7 +382,8 @@ tests/              node --test 'tests/*.test.js'  (engine, every module run dry
 Adding a part: create `modules/NN-<id>.sh` with a header (`# option: KEY | kind | default | label` for
 options) and `main()`, and use `as_root`/`run`/`pkg_install` from `lib/common.sh` for every change.
 Both interfaces show the new part by themselves. Details: [CONTRIBUTING.En.md](CONTRIBUTING.En.md);
-reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
+questions:
+[Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions); reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
 
 ## After installing
 

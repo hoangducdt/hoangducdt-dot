@@ -96,8 +96,8 @@ CI runs all of the above on every pull request.
 
 ## Questions
 
-Questions, ideas and bug reports: open a
-[GitHub issue](https://github.com/hoangducdt/hoangducdt-dot/issues) (attach `~/.local/state/hoangducdt-dot/logs/install-latest.log`
+Questions, ideas and showing off your setup: [Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions).
+Bug reports and concrete feature requests: open a [GitHub issue](https://github.com/hoangducdt/hoangducdt-dot/issues) (attach `~/.local/state/hoangducdt-dot/logs/install-latest.log`
 with private details removed). Security problems must **not** go into a public issue — see
 [SECURITY.En.md](SECURITY.En.md).
 

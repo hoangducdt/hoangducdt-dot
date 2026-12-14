@@ -93,7 +93,7 @@ bước trên cho mọi pull request.
 
 ## Hỏi đáp
 
-Câu hỏi, đề xuất và báo lỗi: mở [issue trên GitHub](https://github.com/hoangducdt/hoangducdt-dot/issues)
+Câu hỏi, ý tưởng, khoe cấu hình: [Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions). Báo lỗi và đề xuất cụ thể: mở [issue trên GitHub](https://github.com/hoangducdt/hoangducdt-dot/issues)
 (đính kèm `~/.local/state/hoangducdt-dot/logs/install-latest.log` sau khi xoá thông tin riêng). Lỗi bảo mật **không** mở issue
 công khai — xem [SECURITY.md](SECURITY.md).
 

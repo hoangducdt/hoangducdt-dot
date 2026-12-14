@@ -3,11 +3,11 @@
 # desc: Bật mạng, Bluetooth, chế độ tiết kiệm pin và tường lửa.
 # desc[en]: Turns on networking, Bluetooth, power profiles and the firewall.
 # desc[zh]: 启用网络、蓝牙、电源模式和防火墙。
-# detail: Bật NetworkManager, bluetooth, power-profiles, ufw (tường lửa), profile-sync-daemon, pkgfile; TRIM ổ SSD, theo dõi SMART, kiểm firmware (fwupd), chống treo khi hết RAM, zram khi chưa có swap
+# detail: Bật NetworkManager, bluetooth, power-profiles, ufw (tường lửa), profile-sync-daemon, pkgfile, plocate (tìm tệp); TRIM ổ SSD, theo dõi SMART, kiểm firmware (fwupd), chống treo khi hết RAM, zram khi chưa có swap
 # title[en]: System services
-# detail[en]: Turns on NetworkManager, bluetooth, power-profiles, ufw (firewall), profile-sync-daemon, pkgfile; SSD TRIM, SMART health watch, firmware checks (fwupd), an out-of-memory guard, zram when there is no swap
+# detail[en]: Turns on NetworkManager, bluetooth, power-profiles, ufw (firewall), profile-sync-daemon, pkgfile, plocate (file search); SSD TRIM, SMART health watch, firmware checks (fwupd), an out-of-memory guard, zram when there is no swap
 # title[zh]: 系统服务
-# detail[zh]: 启用 NetworkManager、蓝牙、power-profiles、ufw（防火墙）、profile-sync-daemon、pkgfile；SSD TRIM、SMART 健康监控、固件检查（fwupd）、内存不足保护、无交换时启用 zram
+# detail[zh]: 启用 NetworkManager、蓝牙、power-profiles、ufw（防火墙）、profile-sync-daemon、pkgfile、plocate（文件搜索）；SSD TRIM、SMART 健康监控、固件检查（fwupd）、内存不足保护、无交换时启用 zram
 # warn: Tường lửa (nếu bật) chặn mọi kết nối từ ngoài vào máy (SSH, chia sẻ trong mạng LAN…) — mở cổng bằng: sudo ufw allow <dịch vụ>.
 # warn[en]: The firewall (if on) blocks every incoming connection (SSH, LAN sharing…) — open a port with: sudo ufw allow <service>.
 # warn[zh]: 防火墙（若开启）会阻止所有传入连接（SSH、局域网共享等）——用 sudo ufw allow <服务> 开放端口。
@@ -73,6 +73,11 @@ main() {
     if command -v pkgfile >/dev/null; then
         as_root pkgfile -u >/dev/null 2>&1
         svc_enable pkgfile-update.timer || soft_fail "Không bật được pkgfile-update.timer"
+    fi
+    # plocate (the shell launcher's "@" file search, sell 5.80): its database filled now, then daily by its timer
+    if command -v plocate >/dev/null; then
+        as_root updatedb || soft_fail "Không tạo được CSDL plocate"
+        svc_enable plocate-updatedb.timer || soft_fail "Không bật được plocate-updatedb.timer"
     fi
     info "Xong phần hệ thống. Khởi động lại máy để vào niri."
     return 0

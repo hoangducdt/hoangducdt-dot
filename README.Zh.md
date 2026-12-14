@@ -123,9 +123,10 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 定期备份 | 关 | restic：每天将主文件夹备份到你选择的文件夹（最好在另一个磁盘上），保留 7 天 / 4 周 / 6 个月 |
 | Ollama / Claude Code / Codex | 关 / 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI；Codex CLI（`openai-codex`） |
 | 打印机 | 关 | CUPS（打印时运行）、添加打印机窗口、Gutenprint + HP 驱动、发现网络打印机 |
+| 指纹传感器 | 检测到读取器时自动开启 | 用 `fprintd` 通过指纹解锁锁屏；录入手指：`fprintd-enroll` |
 | 笔记本：盖子 | 有电池时开启 | 合上盖子：挂起 / 休眠（本机支持时）/ 锁定 / 不操作，分别设置电池和电源；扩展坞：忽略 |
 | 安全启动（自有密钥） | 关 | sbctl：仅当固件处于 Setup Mode——创建并登记密钥（含 Microsoft 密钥），签名引导程序/内核，pacman 自动重新签名 |
-| 系统服务 | 始终 | NetworkManager、bluetooth、power-profiles、ufw（可选）、psd（可选）、pkgfile；SSD TRIM、SMART、固件检查、内存不足保护、无交换时启用 zram |
+| 系统服务 | 始终 | NetworkManager、bluetooth、power-profiles、ufw（可选）、psd（可选）、pkgfile、plocate（文件搜索）；SSD TRIM、SMART、固件检查、内存不足保护、无交换时启用 zram |
 
 "本机设置" 各部分的默认值在 `config.env` 中（留空 = 在安装程序中输入）。带有警告的部分（`modules/NN-*.sh`
 中的 `# warn:` 行）会在安装前于安装程序中显示该警告。
@@ -293,7 +294,7 @@ paru -Syu                        # 软件包
 `--restore` 从最新的改动开始倒序执行：放回 `$HOME` 中的旧文件，删除指向仓库的链接，删除未修改过的副本（修改过的
 副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
-power-profiles-daemon、pkgfile-update.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
+power-profiles-daemon、pkgfile-update.timer、plocate-updatedb.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
 添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
 配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销

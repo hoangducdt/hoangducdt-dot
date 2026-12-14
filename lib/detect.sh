@@ -29,9 +29,12 @@ for d in walk(devs):
     clean = lambda v: re.sub(r"[\x00-\x1f\x7f]+", " ", str(v or "")).strip()   # a label never breaks a line/field
     print("\t".join(["drive", clean(d["uuid"]), clean(d.get("label")), clean(fs), clean(d.get("size")), clean(d["name"]), clean(mps[0] if mps else "")]))
 '
-ip -o link show 2>/dev/null | awk -F': ' '{print $2}' | while read -r n; do
-    case "$n" in lo|wl*|docker*|veth*|br-*|virbr*|tun*|tap*) continue ;; esac
-    printf 'iface\t%s\n' "$n"
+# wired cards: physical (a device behind it in sysfs), Ethernet (type 1), not wireless — the names of
+# `ip -o link` let ifb0 / wg0 / tailscale0… through and kept a veth's "@ifN" (audit 7 R3#M3). DOT_SYS: tests
+for p in "${DOT_SYS:-/sys}"/class/net/*; do
+    [ -e "$p/device" ] && [ ! -e "$p/wireless" ] && [ ! -e "$p/phy80211" ] || continue
+    [ "$(cat "$p/type" 2>/dev/null)" = 1 ] || continue
+    printf 'iface\t%s\n' "${p##*/}"
 done
 # the makers from the vendor names (not "compatible", which contains "ati"): one line each — a
 # laptop has an integrated GPU and often a discrete one. Order: nvidia, amd, intel.

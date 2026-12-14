@@ -45,17 +45,23 @@ export DOT_LANG="$DOT_TLANG"           # (the engine's titles: what this termina
 
 if [ -z "$SEL" ]; then
     mapfile -t rows < <(bash "$DOT/engine/run.sh" --list)
-    declare -a on
+    declare -a on ord
     for i in "${!rows[@]}"; do IFS=$'\t' read -r _ _ _ def _ _ _ _ <<< "${rows[$i]}"; [ "$def" = on ] && on[$i]=1 || on[$i]=0; done
+    # listed group by group, groups in the order they first come (the modules' file order mixes them:
+    # a header printed once — audit 7 R4#F6); ord[n-1] = the row shown as number n
+    while IFS= read -r g; do
+        for i in "${!rows[@]}"; do [ "$(cut -f5 <<< "${rows[$i]}")" = "$g" ] && ord+=("$i"); done
+    done < <(printf '%s\n' "${rows[@]}" | cut -f5 | awk '!seen[$0]++')
     while :; do
         cls
         printf '%s%s%s%s\n%s%s%s\n\n' "$B" "$P" "$(t "Hoàng Đức — cài hệ thống")" "$N" "$D" "$(t "Chọn phần cần cài: gõ số để bật/tắt (vd: 5 7), Enter để bắt đầu, q để thoát.")" "$N"
         last=""
-        for i in "${!rows[@]}"; do
+        for n in "${!ord[@]}"; do
+            i=${ord[$n]}
             IFS=$'\x1f' read -r id title desc def group req _ warn <<< "${rows[$i]//$'\t'/$'\x1f'}"
             [ "$group" != "$last" ] && { printf '\n %s%s%s\n' "$B" "$(t "$group")" "$N"; last="$group"; }
             if [ "$req" = yes ]; then mark="${D}[■]${N}"; elif [ "${on[$i]}" = 1 ]; then mark="${P}[x]${N}"; else mark="[ ]"; fi
-            printf ' %2d %s %s%s%s  %s%s%s\n' "$((i + 1))" "$mark" "$B" "$title" "$N" "$D" "$desc" "$N"
+            printf ' %2d %s %s%s%s  %s%s%s\n' "$((n + 1))" "$mark" "$B" "$title" "$N" "$D" "$desc" "$N"
             [ -n "$warn" ] && printf '        %s⚠ %s%s\n' "$R" "$warn" "$N"
         done
         printf '\n%s> %s' "$P" "$N"
@@ -64,13 +70,22 @@ if [ -z "$SEL" ]; then
         [ -z "$ans" ] && break
         for k in $ans; do
             [[ "$k" =~ ^[0-9]+$ ]] || continue
-            i=$((k - 1)); [ -n "${rows[$i]:-}" ] || continue
+            { [ "$k" -ge 1 ] && [ -n "${ord[$((k - 1))]:-}" ]; } || continue
+            i=${ord[$((k - 1))]}
             IFS=$'\t' read -r _ _ _ _ _ req _ _ <<< "${rows[$i]}"
             [ "$req" = yes ] && continue
             on[$i]=$(( 1 - ${on[$i]} ))
         done
     done
     for i in "${!rows[@]}"; do [ "${on[$i]}" = 1 ] && SEL="$SEL${SEL:+,}$(cut -f1 <<< "${rows[$i]}")"; done
+fi
+
+# AUR packages: read their PKGBUILDs first? (install.sh asks for it — DOT_AUR_ASK — in an interactive
+# install: asked here, after the language, and then not again among the options — audit 7 R3#L2)
+if [ "${DOT_AUR_ASK:-}" = 1 ]; then
+    # shellcheck source=preflight.sh
+    . "$DOT/lib/preflight.sh"
+    aur_review_ask
 fi
 
 # the warnings of what will be installed, once more (asked to go on below, with the system changes)
@@ -97,6 +112,8 @@ if [ -z "${DOT_TUI_DEFAULTS:-}" ]; then
         [[ ",$SEL,$req" == *",$mid,"* ]] || continue
         IFS=$'\x1f' read -r _ key kind def label when hint <<< "${o//$'\t'/$'\x1f'}"
         VAL[$key]="$def"
+        # (answered just above: kept, not asked twice)
+        if [ "$key" = AUR_REVIEW ] && [ -n "${AUR_REVIEW:-}" ]; then SETS+=(--set "AUR_REVIEW=$AUR_REVIEW"); VAL[$key]="$AUR_REVIEW"; continue; fi
         # "# when: KEY | OTHER=value" (or !=, several joined by &): asked only then (the other ones were
         # asked before)
         ok=1
@@ -177,7 +194,7 @@ while IFS= read -r line; do
             # (a dry run: nothing installed, nothing to boot into — audit 5 R4#6)
             if [ -n "$DRY" ]; then printf '\n%s %s%s%s%s\n' "$(bar 1 1)" "$B" "$G" "$(t "Chạy thử xong — không cài gì.")" "$N"; continue; fi
             if [ "${DOT_UPDATE:-}" = 1 ]; then printf '\n%s %s%s%s%s\n' "$(bar 1 1)" "$B" "$G" "$(t "Xong.")" "$N"; continue; fi; printf '\n%s %s%s%s%s %s %ssudo reboot%s\n' "$(bar 1 1)" "$B" "$G" "$(t "Xong.")" "$N" "$(t "Khởi động lại để vào hệ thống mới:")" "$P" "$N" ;;
-        "@done fail"*) status=1; printf '\n%s%s%s%s %s\n' "$B" "$R" "$(t "Có phần lỗi:")" "$N" "$(t "%1 — xem log, chạy lại install.sh để thử tiếp." "${line#@done fail }")" ;;
+        "@done fail"*) status=1; printf '\n%s%s%s%s %s\n' "$B" "$R" "$(t "Có phần lỗi:")" "$N" "$(if [ -n "$DRY" ] || [ "${DOT_UPDATE:-}" = 1 ]; then t "%1 — xem log, chạy lại install.sh để thử tiếp." "${line#@done fail }"; else t "%1 — xem log, sửa rồi chạy install.sh --resume để làm tiếp từ phần lỗi." "${line#@done fail }"; fi)" ;;
         *) printf '  %s%s%s\n' "$D" "$line" "$N" ;;
     esac
 done < <(bash "$DOT/engine/run.sh" --run "$SEL" "${SETS[@]}" $ONLY $DRY 2>&1)

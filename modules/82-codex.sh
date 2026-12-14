@@ -19,5 +19,7 @@ main() {
     fi
     pkg_install openai-codex || return 1
     info "Đăng nhập Codex: chạy codex login trong terminal (tài khoản ChatGPT hoặc API key)"
+    # (a step the shell shows until codex is signed in — audit 7 R4#F9)
+    next_step codex-login
     return 0
 }

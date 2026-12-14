@@ -8,8 +8,7 @@
 DOCTOR_CFG="${DOCTOR_CFG:-hoangducdt}"
 DOCTOR_TOP="${DOCTOR_TOP:-15}"
 
-# the shell installed (its config link or its checkout)? Installed without it (another shell: Waybar,
-# Noctalia…), neither the shell nor its login screen is checked (4.24; 4.22: qs absent too)
+# the shell installed (its config link or its checkout)? Installed without it (another shell), neither the shell nor its login screen is checked (4.24; 4.22: qs absent too)
 doctor_sell() { [ -e "$HOME/.config/quickshell/$DOCTOR_CFG" ] || [ -f "${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}/shell.qml" ]; }
 
 doctor_digest() {
@@ -87,9 +86,8 @@ qs_hook_stale() {
     # --doctor run from another checkout called it stale, and --update from there would point root's
     # hook at it — audit 6 R3#M4)
     local at
-    at="$(sed -n 's|.*Rebuild it: \(/[^ "]*\)/scripts/rebuild-quickshell\.sh .*|\1|p' "$r$QSH_CHK" 2>/dev/null | head -n 1)"
-    [[ "$at" == *"|"* ]] && at=""
-    cmp -s "$r$QSH_CHK" <(sed "s|@DOT@|${at:-${DOT:-.}}|g" "${DOT:-.}/scripts/quickshell-qt-check.sh") || out+=("quickshell-qt-check.sh")
+    at="$(sed -n 's|.*Rebuild it: \(/.*\)/scripts/rebuild-quickshell\.sh (.*|\1|p' "$r$QSH_CHK" 2>/dev/null | head -n 1)"
+    cmp -s "$r$QSH_CHK" <(qsh_check_text "${at:-${DOT:-.}}" "${DOT:-.}/scripts/quickshell-qt-check.sh" 2>/dev/null) || out+=("quickshell-qt-check.sh")
     cmp -s "$r$QSH_HOOK" <(qsh_hook_text) || out+=("${QSH_HOOK##*/}")
     cmp -s "$r$QSH_UNIT" <(qsh_unit_text) || out+=("${QSH_UNIT##*/}")
     [ ${#out[@]} -eq 0 ] || echo "${out[*]}"

@@ -43,9 +43,10 @@ main() {
     # the docker group counts only in a new login session
     id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \
         || info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"
-    if has github-cli && ! gh auth status >/dev/null 2>&1; then info "GitHub CLI: đăng nhập bằng gh auth login"; fi
+    # (also steps the shell shows, Settings → About, until done — audit 7 R4#F9)
+    if has github-cli && ! gh auth status >/dev/null 2>&1; then info "GitHub CLI: đăng nhập bằng gh auth login"; next_step gh-login; fi
     if has playwright-cli && ! compgen -G "$HOME/.cache/ms-playwright/chromium*" >/dev/null; then
-        info "playwright-cli: tải trình duyệt một lần bằng playwright-cli install-browser"
+        info "playwright-cli: tải trình duyệt một lần bằng playwright-cli install-browser"; next_step playwright-browser
     fi
     return 0
 }

@@ -142,7 +142,7 @@ The defaults of the "This machine" parts are in `config.env` (empty = typed in t
 with a warning (the `# warn:` line of `modules/NN-*.sh`) shows that warning in the installer before
 anything is installed.
 
-### Using another shell (Waybar, Noctalia…)
+### Using another shell
 
 > **Best with the Hoàng Đức Sell shell.** This installer is built and tuned for the project's own shell: theme,
 > keybinds, login screen, updates and `--doctor` all fit it. Another shell still works, but loses those
@@ -178,7 +178,7 @@ install → undo round trip); installed packages are only listed with the comman
 | Development | enables Docker, adds you to the `docker` group (the same as root) | docker service and group back as before |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
-| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled) | services and firewall back as before (added rules removed) |
+| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
 
 ### AUR packages: built without the sudo ticket, PKGBUILDs can be reviewed beforehand
 

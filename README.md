@@ -136,7 +136,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 Giá trị mặc định của các phần "Riêng của máy" ở `config.env` (để trống = nhập ở bộ cài). Phần nào
 có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện cảnh báo đó trước khi cài.
 
-### Dùng shell khác (Waybar, Noctalia…)
+### Dùng shell khác
 
 > **Tốt nhất với shell Hoàng Đức Sell.** Bộ cài này được làm và tối ưu cho chính shell của dự án: theme,
 > phím tắt, màn hình đăng nhập, cập nhật và `--doctor` đều khớp với nó. Dùng shell khác vẫn được, nhưng mất
@@ -171,7 +171,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root) | dịch vụ docker và nhóm về như trước |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired` | `10-lan.link`, resolved, profile `Wired` về như trước |
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
-| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
+| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 
 ### Gói AUR: build không có vé sudo, PKGBUILD duyệt được trước
 

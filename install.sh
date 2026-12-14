@@ -21,6 +21,8 @@
 #   install.sh --lang en  ngôn ngữ: vi | en | zh (mặc định theo $LANG; giao diện đồ hoạ cho đổi ở bước đầu)
 # Log: ~/.local/state/hoangducdt-dot/logs/install-latest.log (đọc được cả từ USB live nếu máy không vào được).
 set -uo pipefail
+# (files and the backup folder: never writable by others, whatever umask the session had — audit 7 R3#L4)
+umask 022
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/paths.sh
 . "$DOT/lib/paths.sh"
@@ -115,6 +117,7 @@ for ai in "${!args[@]}"; do
         # named after it, else those on by default (with their default options)
         --plan) ids="${args[$((ai + 1))]-}"
                 [[ "$ids" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || ids="$(bash "$DOT/engine/run.sh" --list | awk -F'\t' '$4=="on" {printf "%s%s", (n++ ? "," : ""), $1}')"
+                for x in ${ids//,/ }; do bash "$DOT/engine/run.sh" --list | cut -f1 | grep -qx "$x" || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
                 exec bash "$DOT/lib/plan.sh" "$ids" ;;
         # undo a run (the latest, or the one named after it): see scripts/restore.sh
         # (only the run name goes on: --lang and its value, --dry-run are the installer's own)
@@ -156,6 +159,24 @@ for ai in "${!args[@]}"; do
         *) t "Tuỳ chọn lạ: %1" "$a" >&2; echo >&2; exit 2 ;;
     esac
 done
+
+# The arguments checked before sudo and the network: a wrong part or file is said at once, not after
+# a password and a network check (audit 7 R4#F5)
+case "$MODE" in
+    config) [ -r "${CFGFILE:-}" ] || { say "Không đọc được tệp cấu hình: %1" "${CFGFILE:-}" >&2; exit 2; }
+            mods="" sets=()
+            while IFS= read -r l || [ -n "$l" ]; do
+                l="${l%%$'\r'}"; [[ "$l" =~ ^[[:space:]]*(#|$) ]] && continue
+                # (KEY=- : empty, as the text installer reads "-" — audit 7 R3#L3)
+                [[ "$l" =~ ^[A-Z][A-Z0-9_]*=-$ ]] && l="${l%-}"
+                case "$l" in MODULES=*) mods="${l#MODULES=}" ;; [A-Z]*=*) sets+=(--set "$l") ;; *) say "Dòng lạ trong %1: %2" "$CFGFILE" "$l" >&2; exit 2 ;; esac
+            done < "$CFGFILE"
+            [ -n "$mods" ] || { say "Tệp cấu hình cần dòng MODULES=…" >&2; exit 2; } ;;
+    repair) [[ "${REPAIR:-}" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { say "Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)" >&2; exit 2; }
+            for x in ${REPAIR//,/ }; do grep -qx "$x" < <(bash "$DOT/engine/run.sh" --list | cut -f1) || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done ;;
+    resume) left="$(bash "$DOT/engine/run.sh" --resume-list)" || { say "Chưa có lần cài nào để tiếp tục." >&2; exit 1; }
+            [ -n "$left" ] || { say "Lần cài gần nhất đã xong hết — không còn phần nào để tiếp tục."; exit 0; } ;;
+esac
 
 # sudo once, here on the TTY (its credentials are kept per terminal: the graphical front-end has
 # none, so every command runs from this script), kept alive while THIS script runs — and dropped
@@ -204,9 +225,10 @@ defaults() { bash "$DOT/engine/run.sh" --list | awk -F'\t' '$4=="on" {printf "%s
 # the text installer (not exec: this script's exit trap must still run afterwards). AUR packages:
 # read their PKGBUILDs first? Asked once (4.27), on the TTY, in the interactive text install only
 # (--all / --config ask nothing: AUR_REVIEW from the file, else no) — the graphical one reads them
-# in its window, on the summary page (4.29); a window that doesn't open lands here and asks
+# in its window, on the summary page (4.29); a window that doesn't open lands here, and the text
+# installer asks it after the language (DOT_AUR_ASK — audit 7 R3#L2)
 tui() {
-    [ -n "$DRY" ] || case "$MODE" in auto|gui|tui) aur_review_ask ;; esac
+    [ -n "$DRY" ] || case "$MODE" in auto|gui|tui) export DOT_AUR_ASK=1 ;; esac
     bash "$DOT/lib/tui.sh" "$@" $DRY; exit $?
 }
 
@@ -214,21 +236,10 @@ case "$MODE" in
     all) DOT_TUI_DEFAULTS=1 tui --run "$(defaults)" ;;
     # the parts of the last install that didn't finish (failed / never reached), with its picks
     # (options.env) — 5.5 A2
-    config) [ -r "${CFGFILE:-}" ] || { say "Không đọc được tệp cấu hình: %1" "${CFGFILE:-}" >&2; exit 2; }
-            mods="" sets=()
-            while IFS= read -r l || [ -n "$l" ]; do
-                l="${l%%$'\r'}"; [[ "$l" =~ ^[[:space:]]*(#|$) ]] && continue
-                case "$l" in MODULES=*) mods="${l#MODULES=}" ;; [A-Z]*=*) sets+=(--set "$l") ;; *) say "Dòng lạ trong %1: %2" "$CFGFILE" "$l" >&2; exit 2 ;; esac
-            done < "$CFGFILE"
-            [ -n "$mods" ] || { say "Tệp cấu hình cần dòng MODULES=…" >&2; exit 2; }
-            DOT_TUI_DEFAULTS=1 tui --run "$mods" "${sets[@]}" ;;
-    repair) [[ "${REPAIR:-}" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { say "Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)" >&2; exit 2; }
-            for x in ${REPAIR//,/ }; do grep -qx "$x" < <(bash "$DOT/engine/run.sh" --list | cut -f1) || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
-            say "Chạy lại: %1" "$REPAIR"
+    config) DOT_TUI_DEFAULTS=1 tui --run "$mods" "${sets[@]}" ;;
+    repair) say "Chạy lại: %1" "$REPAIR"
             DOT_TUI_DEFAULTS=1 tui --run "$REPAIR" --only ;;
-    resume) left="$(bash "$DOT/engine/run.sh" --resume-list)" || { say "Chưa có lần cài nào để tiếp tục." >&2; exit 1; }
-            [ -n "$left" ] || { say "Lần cài gần nhất đã xong hết — không còn phần nào để tiếp tục."; exit 0; }
-            say "Tiếp tục lần cài gần nhất: %1" "$left"
+    resume) say "Tiếp tục lần cài gần nhất: %1" "$left"
             DOT_TUI_DEFAULTS=1 tui --run "$left" --only ;;
     tui) tui ;;
 esac

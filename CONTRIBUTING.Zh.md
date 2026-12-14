@@ -50,9 +50,9 @@ npx markdownlint-cli2 "**/*.md"                                           # 配�
 6. 安装程序界面遵循外壳的风格（`installer/Ui.qml`）。
 7. **测试中绝不触碰真实配置。** `home/` 中的文件是机器上实际运行的配置（符号链接或副本）；在副本上用
    `niri validate -c` 检查 niri 改动。
-8. **结构性改动**（新目录、新模块、主要流程）：在同一个提交中更新 [docs/architecture.md](docs/architecture.md)
+8. **结构性改动**（新目录、新模块、主要流程）：在同一个提交中更新 [docs/architecture.md](docs/architecture.Zh.md)
    中的两张图。
-9. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.md)
+9. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.Zh.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.Zh.md)
    创建 `docs/X.Y-名称.md`（最多约 120 行；更大时拆分为子条目）。完成后在该文件中记录说明并勾选 `[x]`。
 10. 文档、代码和软件包列表只描述本项目。
 11. **三语文档：** 仓库根目录（`CHANGELOG.md`、`CREDITS.md` 除外）和 `docs/` 中的所有文档，包括 `ROADMAP.md`，

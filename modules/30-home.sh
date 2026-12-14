@@ -62,7 +62,9 @@ fish_fastfetch_migrate() {
 # beside the real one, then moved), a symlinked settings file stays a symlink (audit 4 R1#M5).
 claude_settings() {
     local dst="$HOME/.claude/settings.json" seed="$DOT/seed/claude-settings.json" real tmp
-    [ -s "$seed" ] && command -v jq >/dev/null && ! dry || return 0
+    [ -s "$seed" ] && ! dry || return 0
+    # (jq: a core package — before audit 7 R3#M2 it was in no list and the merge skipped itself silently)
+    command -v jq >/dev/null || { soft_fail "Không có jq: chưa gộp cài đặt Claude Code (%1) — cài jq rồi chạy lại: install.sh --repair home" "$dst"; return 0; }
     mkdir -p "$(dirname "$dst")"
     [ -s "$dst" ] || echo '{}' > "$dst"
     real="$(readlink -f -- "$dst")"

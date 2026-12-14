@@ -10,9 +10,9 @@
 # detail[zh]: 桌面外壳（状态栏、程序坞、面板、启动器、通知、锁屏…）——下载后运行其 scripts/install.sh
 # default: on
 # group: Hệ thống
-# warn: Bỏ chọn được để dùng shell khác (Waybar, Noctalia…): khi đó không có màn hình đăng nhập theo theme của shell, và shell bạn chọn tự lo bar, thông báo, khoá màn hình.
-# warn[en]: Can be left out to use another shell (Waybar, Noctalia…): then there is no login screen in the shell's theme, and your shell provides the bar, notifications and lock screen.
-# warn[zh]: 可取消选择以使用其他外壳（Waybar、Noctalia…）：此时没有外壳主题的登录界面，状态栏、通知和锁屏由你选择的外壳提供。
+# warn: Bỏ chọn được để dùng shell khác: khi đó không có màn hình đăng nhập theo theme của shell, và shell bạn chọn tự lo bar, thông báo, khoá màn hình.
+# warn[en]: Can be left out to use another shell: then there is no login screen in the shell's theme, and your shell provides the bar, notifications and lock screen.
+# warn[zh]: 可取消选择以使用其他外壳：此时没有外壳主题的登录界面，状态栏、通知和锁屏由你选择的外壳提供。
 # option: QS_BUILD | choice:auto,release,git | auto | Bản Quickshell
 # label[en]: QS_BUILD | Quickshell build
 # label[zh]: QS_BUILD | Quickshell 版本
@@ -174,14 +174,16 @@ main() {
 # the RAM (scripts/rebuild-quickshell.sh build_jobs). Any Qt version apart (a patch release too) is
 # rebuilt: quickshell uses Qt's private API, which promises nothing between releases.
 # The unit gives up after 2 h (TimeoutStartSec), the lock wait after 10 min (audit 5 R1#8).
-# Rebuilt now (the install) by the same root service as after a Qt update: built as nobody, the
+# Rebuilt now (the install) by the same root service as after a Qt update: built as a uid of its own, the
 # package checked — never makepkg of a downloaded PKGBUILD next to the install's sudo ticket (audit 4 R2#11)
 # (the hook's and the unit's paths and text: lib/qshook.sh — --doctor compares the machine's with it)
 # shellcheck source=../lib/qshook.sh
 . "$DOT/lib/qshook.sh"
 qs_rebuild_now() { run as_root systemctl start hoangducdt-quickshell-rebuild.service; }
 quickshell_qt_hook() {
-    sed "s|@DOT@|$DOT|g" "$DOT/scripts/quickshell-qt-check.sh" | root_write "$QSH_CHK" || { soft_fail "Không ghi được %1" "$QSH_CHK"; return 0; }
+    local chk
+    chk="$(qsh_check_text "$DOT" "$DOT/scripts/quickshell-qt-check.sh")" || { soft_fail "Đường dẫn bộ cài (%1) có ký tự không dùng được trong script của root — chưa cài hook Qt; chuyển bộ cài sang thư mục khác rồi chạy lại: install.sh --repair sell" "$DOT"; return 0; }
+    printf '%s\n' "$chk" | root_write "$QSH_CHK" || { soft_fail "Không ghi được %1" "$QSH_CHK"; return 0; }
     root_write "$QSH_RB" < "$DOT/scripts/rebuild-quickshell.sh" || { soft_fail "Không ghi được %1" "$QSH_RB"; return 0; }
     qsh_unit_text | root_write "$QSH_UNIT" || { soft_fail "Không ghi được %1" "$QSH_UNIT"; return 0; }
     as_root systemctl daemon-reload || true
@@ -190,7 +192,7 @@ quickshell_qt_hook() {
     # quickshell built on an older Qt, as on a fresh CachyOS) is rebuilt now, while the install holds
     # sudo — a clean install leaves nothing to fix. Only when that fails: said in the summary and
     # as a step the shell shows (Settings → About) until they match (R3#7)
-    local msg; msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null | sed "s|@DOT@|$DOT|g")"
+    local msg; msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"$DOT"}"
     [ -n "$msg" ] || return 0
     # the background rebuild already at it (a Qt update in this run's pacman -Syu): not a second one
     if qsh_rebuilding; then
@@ -198,7 +200,7 @@ quickshell_qt_hook() {
     fi
     info "Quickshell được build trên bản Qt khác — build lại cho khớp Qt của máy (vài phút)"
     if qs_rebuild_now; then
-        if dry; then msg=""; else msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null | sed "s|@DOT@|$DOT|g")"; fi
+        if dry; then msg=""; else msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"$DOT"}"; fi
     fi
     if [ -n "$msg" ]; then
         printf '%s\n' "$msg" >&2

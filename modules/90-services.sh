@@ -76,6 +76,12 @@ main() {
     fi
     # plocate (the shell launcher's "@" file search, sell 5.80): its database filled now, then daily by its timer
     if command -v plocate >/dev/null; then
+        # on btrfs a subvolume (@home) looks like a bind mount in mountinfo, and updatedb skips those by
+        # default: "@" found nothing under home on CachyOS's layout (audit 7 R3#M4). DOT_UPDATEDB_CONF: tests
+        local udb="${DOT_UPDATEDB_CONF:-/etc/updatedb.conf}"
+        if [ "$(findmnt -no FSTYPE -T "$HOME" 2>/dev/null)" = btrfs ] && grep -qE '^\s*PRUNE_BIND_MOUNTS\s*=\s*"?(yes|1)"?' "$udb" 2>/dev/null; then
+            sed -E 's/^\s*PRUNE_BIND_MOUNTS\s*=.*/PRUNE_BIND_MOUNTS = "no"/' "$udb" | root_write "$udb" || soft_fail "Không sửa được %1" "$udb"
+        fi
         as_root updatedb || soft_fail "Không tạo được CSDL plocate"
         svc_enable plocate-updatedb.timer || soft_fail "Không bật được plocate-updatedb.timer"
     fi

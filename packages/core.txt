@@ -23,6 +23,8 @@ fish
 cachyos-fish-config
 starship
 fastfetch
+# gộp cài đặt Claude Code (module home) và các script cần đọc JSON
+jq
 btop
 micro
 cachyos-micro-settings

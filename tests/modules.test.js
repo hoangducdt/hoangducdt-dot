@@ -893,7 +893,7 @@ test("downloaded code never runs on the TTY's sudo ticket: fisher pinned + check
     assert.match(fs.readFileSync(path.join(root, "engine/run.sh"), "utf8"), /GIT_TERMINAL_PROMPT=0/);
 });
 
-test("restore: undoes a run from its manifest — moved files back, repo links removed, system files put back (audit R1#4)", () => {
+test("restore: undoes a run from its manifest — moved files back, repo links removed, system files put back (audit R1#4)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-rest-"));
     try {
         const home = path.join(d, "home"), B = path.join(home, ".dotfiles-backup", "20260101-000000");
@@ -916,7 +916,7 @@ test("restore: undoes a run from its manifest — moved files back, repo links r
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-test("restore: a program autostart_add put in niri's autostart file is taken out again; one there before the run stays (5.8)", () => {
+test("restore: a program autostart_add put in niri's autostart file is taken out again; one there before the run stays (5.8)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-auto-"));
     try {
         const home = path.join(d, "home"), B = path.join(home, ".dotfiles-backup", "20260101-000000"), f = path.join(home, ".config/niri/cfg/autostart.local.kdl");
@@ -2181,7 +2181,7 @@ test("dev / printing: npm -g goes to ~/.local; the manual first-use steps are sa
 // audit 6 R4 F6: a freshly formatted drive's top folder is root's (755): the user could not write
 // to the drive just mounted. An empty one (lost+found at most) is given to the user; one with
 // files is only said (its owners are someone's choice)
-test("drives: a mounted drive the user cannot write — empty: given to the user; with files: said", () => {
+test("drives: a mounted drive the user cannot write — empty: given to the user; with files: said", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-drw-"));
     try {
         const empty = path.join(d, "empty"), full = path.join(d, "full");

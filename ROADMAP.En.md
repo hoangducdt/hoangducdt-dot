@@ -33,5 +33,4 @@
 
 ## 4. Optimization & pre-release verification
 
-- [ ] `5.9` `LOW` Community release: README screenshots/GIFs, tag + changelog, Discussions → `docs/5.9-community-release.md`
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*

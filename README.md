@@ -366,8 +366,8 @@ tests/              node --test 'tests/*.test.js'  (engine, mọi module chạy 
 
 Thêm một phần: tạo `modules/NN-<id>.sh` với header (`# option: KEY | kind | mặc định | nhãn` cho
 tuỳ chọn) và `main()`, dùng `as_root`/`run`/`pkg_install` của `lib/common.sh` cho mọi thay đổi. Hai
-giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING.md); báo lỗi bảo mật:
-[SECURITY.md](SECURITY.md).
+giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING.md); hỏi đáp:
+[Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions); báo lỗi bảo mật: [SECURITY.md](SECURITY.md).
 
 ## Sau khi cài
 

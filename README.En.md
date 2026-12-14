@@ -133,7 +133,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
 | Ollama / Claude Code / Codex | off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) |
 | Printers | off | CUPS (runs when something prints), the add-printer window, Gutenprint + HP drivers, network printers found |
-| Fingerprint sensor | on automatically when a reader is present | `fprintd` to unlock the lock screen by fingerprint; enroll a finger: `fprintd-enroll` |
+| Fingerprint sensor | on automatically when a reader is present | `fprintd` (+ `python-gobject`) to unlock the lock screen by fingerprint; add / delete fingers in Settings → Notifications & Power |
 | Laptop: lid | on when there is a battery | closing the lid: suspend / hibernate (when the machine can) / lock / nothing, on battery and plugged in; docked: ignored |
 | Secure Boot (own keys) | off | sbctl: only with the firmware in Setup Mode — keys made and enrolled (Microsoft's too), bootloader / kernels signed, re-signed by pacman |
 | System services | always | NetworkManager, bluetooth, power-profiles, ufw (optional), psd (optional), pkgfile, plocate (file search); SSD TRIM, SMART, firmware checks, out-of-memory guard, zram when there is no swap |

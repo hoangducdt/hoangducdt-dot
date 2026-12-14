@@ -1143,7 +1143,7 @@ test("services: plocate's database is filled now and kept fresh (plocate-updated
 // shell 5.84: fingerprint unlock needs fprintd — installed only when a reader is there
 test("fingerprint: fprintd only with a fingerprint reader (by name or by a readers-only vendor)", () => {
     const usb = l => ({ lsusb: "cat <<'U'\nBus 001 Device 002: ID 046d:c52b Logitech, Inc. Unifying Receiver\n" + l + "\nU" });
-    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 27c6:609c Shenzhen Goodix Technology Co.,Ltd.")), /pkg_install fprintd/);
+    assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 27c6:609c Shenzhen Goodix Technology Co.,Ltd.")), /pkg_install fprintd python-gobject/);
     assert.match(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:00bd Synaptics, Inc. Prometheus MIS Touch Fingerprint Reader")), /pkg_install fprintd/);
     assert.doesNotMatch(runMod("fingerprint", {}, usb("Bus 003 Device 004: ID 06cb:0078 Synaptics, Inc. Touchpad")), /pkg_install fprintd/);
     assert.doesNotMatch(runMod("fingerprint", {}, usb("")), /pkg_install fprintd/);

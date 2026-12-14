@@ -8,6 +8,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
+// shell code given to bash -c names the checkout only as "$T_ROOT" (pasting the path in lets a checkout
+// path with " or $ break out of it — CodeQL js/shell-command-injection-from-environment)
+process.env.T_ROOT = root;
 const SRC = "\tpkgver = 0.3.2\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tdepends = qt6-base>=6.12\n\tdepends = libEGL.so\n";
 const GOOD = "drwxr-xr-x usr\n-rwxr-xr-x usr/bin/quickshell\n-rw-r--r-- .PKGINFO\n-rw-r--r-- .MTREE\n";
 
@@ -206,14 +209,14 @@ test("rebuild --auto: git and makepkg run as a uid no account or process has (au
 });
 
 test("rebuild service: its own /tmp, no /home, no privileges gained (audit 7 R2#L4)", () => {
-    const u = spawnSync("bash", ["-c", `. "${root}/lib/qshook.sh"; qsh_unit_text`], { encoding: "utf8" }).stdout;
+    const u = spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; qsh_unit_text`], { encoding: "utf8" }).stdout;
     for (const k of ["PrivateTmp=yes", "ProtectHome=yes", "NoNewPrivileges=yes"]) assert.match(u, new RegExp("^" + k + "$", "m"), k);
 });
 
 // audit 7 R2#L3: the check root's pacman hook runs had the checkout's path put in by sed — a path with
 // | & " ` $ or \ broke the script or ran a command as root. Such a path is refused; others go in as is
 test("Qt hook check: a checkout path that could break or run code in root's script is refused (audit 7 R2#L3)", () => {
-    const gen = dot => spawnSync("bash", ["-c", `. "${root}/lib/qshook.sh"; qsh_check_text "$1" "${root}/scripts/quickshell-qt-check.sh"`, "_", dot], { encoding: "utf8" });
+    const gen = dot => spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; qsh_check_text "$1" "$T_ROOT/scripts/quickshell-qt-check.sh"`, "_", dot], { encoding: "utf8" });
     for (const bad of ['/home/u/a"$(touch /tmp/pwn)"', "/home/u/a|b", "/home/u/a&b", "/home/u/a`id`", "/home/u/a\\b", "/home/u/a$HOME", "rel/path", "/home/u/a\nb"]) {
         const r = gen(bad);
         assert.notEqual(r.status, 0, bad);

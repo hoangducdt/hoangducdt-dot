@@ -22,7 +22,17 @@ jobs:
       - name: The shell repo beside this one
         # (the cross-repo tests — the installer's palette is the shell's — are skipped without it:
         # audit 3 R3#13)
-        run: git clone -q --depth 1 https://github.com/hoangducdt/hoangducdt-sell "$GITHUB_WORKSPACE/../hoangducdt-sell"
+        # A change made in both repos lives on a branch of the same name in each: test against the shell's
+        # branch when it has one (its main does not know the new pieces yet), else its main.
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          url=https://github.com/hoangducdt/hoangducdt-sell
+          if [ -n "$BRANCH" ] && git ls-remote --exit-code --heads "$url" "$BRANCH" >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch "$BRANCH" "$url" "$GITHUB_WORKSPACE/../hoangducdt-sell"
+          else
+            git clone -q --depth 1 "$url" "$GITHUB_WORKSPACE/../hoangducdt-sell"
+          fi
       - name: Tests
         # as a normal user: install.sh refuses root (it asks for sudo itself), as on a real machine
         run: |

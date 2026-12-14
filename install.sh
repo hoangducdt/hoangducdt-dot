@@ -117,7 +117,10 @@ for ai in "${!args[@]}"; do
         # named after it, else those on by default (with their default options)
         --plan) ids="${args[$((ai + 1))]-}"
                 [[ "$ids" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || ids="$(bash "$DOT/engine/run.sh" --list | awk -F'\t' '$4=="on" {printf "%s%s", (n++ ? "," : ""), $1}')"
-                for x in ${ids//,/ }; do bash "$DOT/engine/run.sh" --list | cut -f1 | grep -qx "$x" || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
+                # the list read once, grep on a here-string: grep -q ending first under pipefail made
+                # the pipe fail (SIGPIPE) and a real part look unknown (SC2337)
+                known="$(bash "$DOT/engine/run.sh" --list | cut -f1)"
+                for x in ${ids//,/ }; do grep -qx -- "$x" <<< "$known" || { say "Không có phần: %1 (danh sách: install.sh --list)" "$x" >&2; exit 2; }; done
                 exec bash "$DOT/lib/plan.sh" "$ids" ;;
         # undo a run (the latest, or the one named after it): see scripts/restore.sh
         # (only the run name goes on: --lang and its value, --dry-run are the installer's own)

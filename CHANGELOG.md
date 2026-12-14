@@ -19,6 +19,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Sửa
 
 - Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
+- Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB; trên Arch không có kho CachyOS thì lấy
+  từ AUR) — trước chỉ có CLI. Máy đã cài: `install.sh --repair codex`.
 - Đăng nhập Codex / Claude Code / GitHub CLI, tải trình duyệt cho playwright-cli và đăng ký vân tay giờ hiện ở
   Cài đặt → Giới thiệu của shell như việc còn lại sau khi cài (tự mất khi đã làm), không chỉ nằm trong log.
 - Giao diện chữ: mỗi nhóm một tiêu đề, số gõ đúng số hiện; câu hỏi duyệt PKGBUILD hỏi sau khi chọn ngôn ngữ, một lần;

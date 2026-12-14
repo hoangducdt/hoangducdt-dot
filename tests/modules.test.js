@@ -2295,6 +2295,16 @@ test("next_step: the manual steps of codex, claude, dev and fingerprint are left
             assert.ok(known.includes(m[1]), f + ": next_step " + m[1] + " is not a step the shell knows");
 });
 
+// the module put in only the CLI: the ChatGPT desktop app had to be installed by hand afterwards
+test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of the user's own is kept", () => {
+    const fresh = runMod("codex", {}, { codex: "exit 1" });
+    assert.match(fresh, /pkg_install openai-codex$/m);
+    assert.match(fresh, /pkg_install chatgpt-desktop$/m);
+    const own = runMod("codex", {}, { codex: "echo codex-cli 9.9" });
+    assert.doesNotMatch(own, /pkg_install openai-codex/);
+    assert.match(own, /pkg_install chatgpt-desktop$/m);
+});
+
 // audit 7 R5#F8: fastfetch's animated logo (every new terminal: the fish greeting runs it) looped
 // forever — kitty redrew it ~24 times a second while nothing moved. fastfetch runs `kitten icat` with
 // no --loop (kitty's default: forever), so the function puts a kitten in front that plays it 3 times

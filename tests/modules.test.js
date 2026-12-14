@@ -2134,7 +2134,7 @@ exit 0`, { mode: 0o755 });
         const appr = path.join(d, "state/approved.tsv"), base = path.join(d, "run/aur");
         const env = { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), AUR_APPROVED: appr, AUR_REVIEW_TTY: "/nonexistent", DOT_LANG: "vi" };
         const sh = (...a) => spawnSync("bash", [path.join(root, "scripts/aur-review.sh"), ...a], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
-        const fetch = () => { const r = sh("--gui-fetch", base, "aurpkg", "missing"); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split("\n").map(l => l.split("\t")); };
+        const fetch = () => { const r = sh("--gui-fetch", base, "aurpkg", "missing"); assert.equal(r.status, 0, r.stderr); assert.match(r.stderr, /@step\tfetch\taurpkg\n@step\tgot\taurpkg\t\w+\n@step\tfetch\tauraux\n@step\tgot\tauraux\t\w+\n@step\tfetch\tmissing\n@step\tgot\tmissing\tfailed/, "progress for the window"); return r.stdout.trim().split("\n").map(l => l.split("\t")); };
         let rows = fetch();
         assert.deepEqual(rows.map(r => [r[0], r[2]]), [["aurpkg", "new"], ["auraux", "new"], ["missing", "failed"]], "its AUR dependency too; one not fetched said");
         const [name, hash, , dir] = rows[0];

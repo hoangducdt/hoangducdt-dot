@@ -135,7 +135,11 @@ ShellRoot {
         logLines.clear(); success = false; failed = ""; current = 0; sub = 0; subText = ""; statusText = "";
         start(ids);
     }
+    // Install: the folders usable, and (review on) every AUR package approved or refused
+    readonly property bool canInstall: problems().length === 0 && aurReview.ready
     function start(only: var): void {
+        if (!only && !canInstall) { if (demo) console.info("install: held back (folders or AUR review)"); return; }
+        if (demo) console.info("install: started");
         const ids = only ?? selected().map(m => m.id);
         const st = only ? Object.assign({}, status) : {};   // (a retry keeps the parts already done)
         const tm = only ? Object.assign({}, times) : {};
@@ -563,6 +567,7 @@ ShellRoot {
                     }
                     // the AUR packages it would build: read and approved here, not on the TTY (4.29)
                     AurReview {
+                        id: aurReview
                         Layout.fillWidth: true
                         dot: app.dot
                         base: (app.runDir || (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hoangducdt-dot-demo") + "/aur"
@@ -799,7 +804,9 @@ ShellRoot {
                 Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                    text: app.page === "wizard" ? (app.onSummary ? (app.dry ? I18n.tr("Bấm Cài đặt để chạy thử tất cả một lượt — không thay đổi gì trên máy")
+                    text: app.page === "wizard" ? (app.onSummary ? (!aurReview.ready ? (aurReview.busy ? I18n.tr("Đang tìm và tải các gói AUR cần duyệt — chờ xong mới cài được")
+                                                                                                                  : I18n.tr("Còn %1 gói AUR chưa duyệt — bấm Đọc để duyệt, hoặc bỏ qua, rồi mới cài được").arg(aurReview.undecided.length))
+                                                                          : app.dry ? I18n.tr("Bấm Cài đặt để chạy thử tất cả một lượt — không thay đổi gì trên máy")
                                                                           : I18n.tr("Bấm Cài đặt để cài tất cả một lượt — mật khẩu đã được nhập lúc đầu"))
                                                                 : I18n.tr("Bước %1/%2  ·  phần có ổ khoá luôn được cài  ·  giá trị điền sẵn theo máy này").arg(app.step + 1).arg(app.groups.length + 1))
                         : app.page === "install" ? I18n.tr("Đừng tắt máy trong lúc cài. Nhật ký được giữ lại kể cả khi có lỗi.")
@@ -809,7 +816,7 @@ ShellRoot {
                 Btn { visible: app.page === "wizard"; text: I18n.tr("Huỷ"); icon: "close"; onClicked: app.cancel() }
                 Btn { visible: app.page === "wizard" && app.step > 0; text: I18n.tr("Quay lại"); icon: "arrow_back"; onClicked: app.back() }
                 Btn { visible: app.page === "wizard" && !app.onSummary; text: I18n.tr("Tiếp"); icon: "arrow_forward"; filled: true; enabled: app.modules.length > 0; onClicked: app.next() }
-                Btn { visible: app.page === "wizard" && app.onSummary; enabled: app.problems().length === 0; text: I18n.tr("Cài đặt"); icon: "download"; filled: true; onClicked: app.start(null) }
+                Btn { visible: app.page === "wizard" && app.onSummary; enabled: app.canInstall; text: I18n.tr("Cài đặt"); icon: "download"; filled: true; onClicked: app.start(null) }
                 Btn { visible: app.page === "done"; text: I18n.tr("Đóng"); icon: "close"; onClicked: Qt.quit() }
                 Btn { visible: app.page === "done" && !app.success; text: I18n.tr("Thử lại phần lỗi"); icon: "refresh"; filled: true; onClicked: app.retry() }
                 Btn { visible: app.page === "done" && app.success && !app.dry; text: I18n.tr("Khởi động lại"); icon: "restart_alt"; filled: true; onClicked: reboot.running = true }

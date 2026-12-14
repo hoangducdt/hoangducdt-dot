@@ -45,6 +45,18 @@ jobs:
         run: |
           out=$(/usr/lib/qt6/bin/qmllint installer/*.qml 2>&1 | grep -E '^(Error|Warning)' | grep -iE 'syntax' || true)
           [ -z "$out" ] || { echo "$out"; exit 1; }
+  installer:
+    # the graphical installer shown in a real niri (headless), every step, and Install held back while
+    # AUR packages wait for their review (docs/4.34)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git which quickshell niri cage mesa grim qt6-declarative qt6-svg qt6-wayland pciutils iproute2 util-linux diffutils jq
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Show every step of the installer
+        run: scripts/smoke-installer.sh
   identity:
     # Every commit a pull request / push to main brings: the person's GitHub noreply identity, no Claude
     # trailer, no signature GitHub cannot tie to the account (the cloud machine's key). The server-side

@@ -10,7 +10,9 @@
 # files listed and shown in $PAGER (PKGBUILD first; changes since the last approval as a diff), then
 # asked: y = approved (its files' hash noted in $AUR_APPROVED: the build refuses anything else),
 # n = not, q = stop. Nothing here needs or uses sudo.
-# The graphical installer reads them on its summary page (4.29) — the same steps, no TTY:
+# The graphical installer reads them on its summary page (4.29) — the same steps, no TTY (--gui-list and
+# --gui-fetch say where they are on stderr, for the window: "@step<TAB>shell", "@step<TAB>check<TAB>n<TAB>
+# total<TAB>package", "@step<TAB>fetch<TAB>package", "@step<TAB>got<TAB>package<TAB>state"):
 #   aur-review.sh --gui-list <id,id…> [--set KEY=VALUE…]   the AUR packages the parts picked would
 #                                    build (not installed, not in the repos), one per line
 #   aur-review.sh --gui-fetch <base> <package>…   fetched into a new <base>/fetch.XXXXXX (older ones
@@ -81,16 +83,17 @@ module_pkgs() {
     done < <(grep -oE '(pkgs |packages/)[a-z0-9-]+|\b[a-z0-9-]+\.txt\b' "$f" | sed -E 's/^(pkgs |packages\/)//; s/\.txt$//' | sort -u)
     return 0
 }
+gui_step() { local IFS=$'\t'; printf '@step\t%s\n' "$*" >&2; }
 # --gui-list: the AUR packages the parts picked would build. The shell part: its own lists too (a
 # throwaway clone before it is downloaded), quickshell-git when QS_BUILD=git picks it
 gui_list() {
-    local mods="$1" id f l cand
+    local mods="$1" id f l cand missing n=0
     shift
     while [ $# -gt 0 ]; do
         case "$1" in --set) [ $# -ge 2 ] || break; PICK[${2%%=*}]="${2#*=}"; shift 2 ;; *) shift ;; esac
     done
     # (here, not in the loop's subshell: the exit trap removes the clone)
-    [[ ",$mods," == *,sell,* ]] && sell_lists
+    [[ ",$mods," == *,sell,* ]] && { gui_step shell; sell_lists; }
     mapfile -t cand < <(for id in ${mods//,/ }; do
         [[ "$id" =~ ^[a-z0-9-]+$ ]] || continue
         for f in "$DOT"/modules/[0-9]*-"$id".sh; do
@@ -105,7 +108,11 @@ gui_list() {
     done | sort -u | while read -r l; do valid_name "$l" && echo "$l"; done)
     [ ${#cand[@]} -gt 0 ] || return 0
     # (the ones installed dropped in one pacman call: ~1 s, not one call per package)
-    pacman -T -- "${cand[@]}" 2>/dev/null | while read -r l; do aur_only "$l" && echo "$l"; done
+    mapfile -t missing < <(pacman -T -- "${cand[@]}" 2>/dev/null)
+    for l in "${missing[@]}"; do
+        n=$((n + 1)); gui_step check "$n" "${#missing[@]}" "$l"
+        aur_only "$l" && echo "$l"
+    done
     return 0
 }
 # one package fetched into a new folder under $1 (paru -G: git only, nothing of it runs) → its folder
@@ -174,9 +181,11 @@ gui_fetch_one() {
     local base="$1" name="$2" d h st dep
     [ -n "${GSEEN[$name]+x}" ] && return 0; GSEEN[$name]=1
     valid_name "$name" || return 0
-    d="$(fetch "$base" "$name")" || { printf '%s\t\tfailed\t\n' "$name"; return 0; }
+    gui_step fetch "$name"
+    d="$(fetch "$base" "$name")" || { gui_step got "$name" failed; printf '%s\t\tfailed\t\n' "$name"; return 0; }
     h="$(aur_hash "$d")"
     if aur_approved "$name" "$h"; then st=approved; elif [ -d "$REVIEWED/$name" ]; then st=changed; else st=new; fi
+    gui_step got "$name" "$st"
     printf '%s\t%s\t%s\t%s\n' "$name" "$h" "$st" "$d"
     while IFS= read -r dep; do gui_fetch_one "$base" "$dep"; done < <(aur_needs "$d" "$name")
 }

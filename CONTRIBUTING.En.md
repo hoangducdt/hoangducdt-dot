@@ -33,6 +33,7 @@ freshly installed CachyOS "No Desktop".
 node --test 'tests/*.test.js'                                           # engine + every module run with --dry-run, fake commands, isolated HOME
 shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI only blocks syntax errors
+scripts/smoke-installer.sh                                                  # the installer window in a headless niri: every step, Install waits for the AUR review
 npx markdownlint-cli2 "**/*.md"                                           # config: .markdownlint-cli2.yaml
 ```
 

@@ -33,6 +33,7 @@ CachyOS "No Desktop".
 node --test 'tests/*.test.js'                                           # engine + mọi module chạy --dry-run với lệnh giả, HOME cô lập
 shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI chỉ chặn lỗi cú pháp
+scripts/smoke-installer.sh                                                  # cửa sổ cài đặt trong niri headless: mọi bước, nút Cài đặt chờ duyệt AUR
 npx markdownlint-cli2 "**/*.md"                                           # cấu hình: .markdownlint-cli2.yaml
 ```
 

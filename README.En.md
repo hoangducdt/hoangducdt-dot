@@ -131,7 +131,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Steam libraries | off | game library folders (typed or picked) |
 | OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
-| Ollama / Claude Code / Codex | off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) + the ChatGPT app (`chatgpt-desktop`) |
+| Ollama / Claude Code / Codex / Antigravity | off / off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) + the ChatGPT app (`chatgpt-desktop`); Google Antigravity (`antigravity`) + its CLI (`antigravity-cli`) |
 | Printers | off | CUPS (runs when something prints), the add-printer window, Gutenprint + HP drivers, network printers found |
 | Fingerprint sensor | on automatically when a reader is present | `fprintd` (+ `python-gobject`) to unlock the lock screen by fingerprint; add / delete fingers in Settings → Notifications & Power |
 | Laptop: lid | on when there is a battery | closing the lid: suspend / hibernate (when the machine can) / lock / nothing, on battery and plugged in; docked: ignored |

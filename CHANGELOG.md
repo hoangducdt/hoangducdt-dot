@@ -10,6 +10,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Thêm
 
+- Module Antigravity (nhóm AI, tắt sẵn): ứng dụng Google Antigravity (`antigravity`) và CLI đi kèm (`antigravity-cli`, lệnh `agy`); kho CachyOS, trên Arch lấy từ AUR.
 - Module "Cảm biến vân tay" (tự bật khi máy có đầu đọc libfprint hỗ trợ — dò theo mã USB, nhận cả đầu đọc ELAN /
   Synaptics không có tên trong lsusb): cài `fprintd` (+ `python-gobject`) để mở màn
   khoá của shell bằng vân tay (shell 5.84); thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn (shell 5.87).

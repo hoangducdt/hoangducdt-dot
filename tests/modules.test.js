@@ -2305,6 +2305,16 @@ test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of th
     assert.match(own, /pkg_install chatgpt-desktop$/m);
 });
 
+// Google Antigravity: the app and its CLI (CachyOS repo, AUR elsewhere), off by default, in the AI group
+test("antigravity: puts in the app and its CLI, in the AI group, off by default", () => {
+    const out = runMod("antigravity", {}, {});
+    assert.match(out, /pkg_install antigravity$/m);
+    assert.match(out, /pkg_install antigravity-cli$/m);
+    const head = fs.readFileSync(path.join(root, "modules/83-antigravity.sh"), "utf8");
+    assert.match(head, /^# group: AI$/m);
+    assert.match(head, /^# default: off$/m);
+});
+
 // audit 7 R5#F8: fastfetch's animated logo (every new terminal: the fish greeting runs it) looped
 // forever — kitty redrew it ~24 times a second while nothing moved. fastfetch runs `kitten icat` with
 // no --loop (kitty's default: forever), so the function puts a kitten in front that plays it 3 times

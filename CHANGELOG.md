@@ -19,6 +19,9 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Module Lập trình cài thêm SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (đặt `DOTNET_ROOT` và PATH cho fish)
+  — gói `dotnet-sdk` của Arch chỉ có dòng 10.0.1xx, C# Dev Kit (C# Doctor) cần 10.0.400 trở lên nên báo thiếu SDK.
+  Máy đã cài: `install.sh --repair dev`.
 - Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
 - Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB; trên Arch không có kho CachyOS thì lấy
   từ AUR) — trước chỉ có CLI. Máy đã cài: `install.sh --repair codex`.

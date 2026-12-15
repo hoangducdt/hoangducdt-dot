@@ -1817,13 +1817,13 @@ test("kdeconnect: off by default; ports 1714-1764 tcp+udp only from private netw
     assert.match(src, /^# warn: /m);
 });
 
-test("downloads outside pacman are checked: a file fetched with curl in a module is followed by sha256sum -c, or named in the list of reasoned exceptions (5.6 B10)", () => {
+test("downloads outside pacman are checked: a file fetched with curl in a module is followed by sha256sum / sha512sum -c, or named in the list of reasoned exceptions (5.6 B10)", () => {
     // (git clones carry their own object hashes; makepkg checks a PKGBUILD's sums)
     const EXCEPT = { "81-claude.sh": "claude.ai/install.sh changes with every release (no hash to pin); it verifies the binary it downloads against its manifest's checksum" };
     for (const f of fs.readdirSync(path.join(root, "modules")).filter(f => f.endsWith(".sh"))) {
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8").split("\n").filter(l => !/^\s*#/.test(l)).join("\n");
         if (!/\bcurl\b[^\n]*(-o\b|\|\s*(ba)?sh)/.test(src) || EXCEPT[f]) continue;
-        assert.match(src, /sha256sum -c/, f + ": a download without a checksum");
+        assert.match(src, /sha(256|512)sum -c/, f + ": a download without a checksum");
     }
     assert.match(fs.readFileSync(path.join(root, "modules/81-claude.sh"), "utf8"), /# .*(manifest|checksum)/i, "the exception says why in the module too");
 });
@@ -2303,6 +2303,59 @@ test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of th
     const own = runMod("codex", {}, { codex: "echo codex-cli 9.9" });
     assert.doesNotMatch(own, /pkg_install openai-codex/);
     assert.match(own, /pkg_install chatgpt-desktop$/m);
+});
+
+// C# Doctor found no SDK for a global.json pinning 10.0.404: Arch's dotnet-sdk (built from source) has
+// only the 10.0.1xx SDKs, C# Dev Kit asks for 10.0.400 or later — Microsoft's SDK goes in ~/.dotnet,
+// checked against the sha512 of Microsoft's release list
+function devDotnet(opts) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-net-"));
+    const bin = path.join(d, "bin"), home = path.join(d, "home"), pay = path.join(d, "pay");
+    for (const x of [bin, home, pay]) fs.mkdirSync(x);
+    if (opts.have) { fs.mkdirSync(path.join(home, ".dotnet")); fs.writeFileSync(path.join(home, ".dotnet/dotnet"), `#!/bin/sh\necho "${opts.have} [/x/sdk]"\n`, { mode: 0o755 }); }
+    // the SDK archive: a dotnet that lists 10.0.405
+    fs.writeFileSync(path.join(pay, "dotnet"), '#!/bin/sh\necho "10.0.405 [/x/sdk]"\n', { mode: 0o755 });
+    const tgz = path.join(d, "sdk.tar.gz");
+    spawnSync("tar", ["-czf", tgz, "-C", pay, "dotnet"]);
+    const sha = require("crypto").createHash("sha512").update(fs.readFileSync(tgz)).digest("hex");
+    const rel = path.join(d, "releases.json");
+    fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": "10.0.405", releases: [{ sdks: [{ version: "10.0.405", files: [
+        { name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/x.tar.gz", hash: opts.badHash ? "0".repeat(128) : sha },
+        { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/a.tar.gz", hash: sha }] }] }] }));
+    fs.writeFileSync(path.join(bin, "curl"), opts.offline ? "#!/bin/sh\nexit 7\n"
+        : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: root, REL: rel, TGZ: tgz } });
+    const conf = path.join(home, ".config/fish/conf.d/dotnet.fish");
+    const sdk = path.join(home, ".dotnet/dotnet");
+    const out = { log: r.stdout + r.stderr, conf: fs.existsSync(conf) ? fs.readFileSync(conf, "utf8") : null,
+        sdk: fs.existsSync(sdk) ? fs.readFileSync(sdk, "utf8") : null };
+    fs.rmSync(d, { recursive: true });
+    return out;
+}
+test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), first in fish's PATH, when it has no 4xx SDK", () => {
+    // dry run: says what it would do, writes nothing
+    let r = devDotnet({ dry: true });
+    assert.match(r.log, /\[dry-run\] \.NET SDK 10\.0 \(linux-x64, sha512 from https:\/\/builds\.dotnet\.microsoft\.com\/\S+releases\.json\) -> \S+\/\.dotnet/);
+    assert.match(r.log, /\[dry-run\] write \S+\/conf\.d\/dotnet\.fish/);
+    assert.equal(r.conf, null);
+    // only Arch's 1xx SDK: the newest one downloaded, checked, unpacked; the fish file written
+    r = devDotnet({ have: "10.0.114" });
+    assert.match(r.log, /curl .*-o \S+\/sdk\.tar\.gz https:\/\/builds\.dotnet\.microsoft\.com\/dotnet\/Sdk\/10\.0\.405\/x\.tar\.gz/);
+    assert.match(r.sdk, /10\.0\.405/);
+    assert.match(r.conf, /set -gx DOTNET_ROOT \$HOME\/\.dotnet/);
+    assert.match(r.conf, /fish_add_path -g \$HOME\/\.dotnet \$HOME\/\.dotnet\/tools/);
+    // the archive not matching the list's sha512: nothing unpacked
+    r = devDotnet({ have: "10.0.114", badHash: true });
+    assert.match(r.log, /sha512/);
+    assert.match(r.sdk, /10\.0\.114/);
+    // a 4xx SDK already there: nothing downloaded
+    r = devDotnet({ have: "10.0.405" });
+    assert.doesNotMatch(r.log, /curl /);
+    assert.notEqual(r.conf, null);
+    // no network: a warning, not a failed module
+    r = devDotnet({ offline: true });
+    assert.match(r.log, /cần mạng/);
+    assert.equal(r.sdk, null);
 });
 
 // Google Antigravity: the app and its CLI (CachyOS repo, AUR elsewhere), off by default, in the AI group

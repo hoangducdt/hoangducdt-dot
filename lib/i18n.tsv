@@ -520,3 +520,10 @@ Không sửa được %1	Could not edit %1	无法修改 %1
 %1 — xem log, sửa rồi chạy install.sh --resume để làm tiếp từ phần lỗi.	%1 — see the log, fix it, then run install.sh --resume to go on from the failed part.	%1 — 请查看日志，修复后运行 install.sh --resume 从失败的部分继续。
 Đường dẫn bộ cài (%1) có ký tự không dùng được trong script của root — chưa cài hook Qt; chuyển bộ cài sang thư mục khác rồi chạy lại: install.sh --repair sell	The installer's path (%1) has a character root's script can't take — the Qt hook is not installed; move the installer to another folder, then run again: install.sh --repair sell	安装程序路径（%1）含有 root 脚本无法使用的字符——未安装 Qt 钩子；将安装程序移到其他文件夹后重新运行：install.sh --repair sell
 Đăng nhập Claude Code: chạy claude trong terminal rồi làm theo hướng dẫn	Sign in to Claude Code: run claude in a terminal and follow the steps	登录 Claude Code：在终端中运行 claude 并按提示操作
+.NET SDK của Microsoft đã có trong %1	Microsoft's .NET SDK is already in %1	微软的 .NET SDK 已在 %1 中
+Không cài được .NET SDK của Microsoft (cần mạng) — C# Dev Kit cần SDK 10.0.400 trở lên	Could not install Microsoft's .NET SDK (network needed) — C# Dev Kit needs SDK 10.0.400 or later	无法安装微软的 .NET SDK（需要网络）——C# Dev Kit 需要 SDK 10.0.400 或更高版本
+Giữ %1 (không phải tệp của bộ cài)	Keeping %1 (not the installer's file)	保留 %1（不是安装程序的文件）
+Danh sách bản .NET của Microsoft không đọc được — không cài SDK %1	Microsoft's .NET release list could not be read — SDK %1 not installed	无法读取微软的 .NET 版本列表——未安装 SDK %1
+Tệp .NET SDK %1 tải về sai mã sha512 — không cài	The downloaded .NET SDK %1 has the wrong sha512 — not installed	下载的 .NET SDK %1 的 sha512 不符——未安装
+Không giải nén được .NET SDK %1 vào %2	Could not unpack .NET SDK %1 into %2	无法将 .NET SDK %1 解压到 %2
+.NET SDK %1 của Microsoft đã cài vào %2	Microsoft's .NET SDK %1 installed in %2	微软的 .NET SDK %1 已安装到 %2

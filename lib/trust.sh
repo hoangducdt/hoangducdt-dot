@@ -25,7 +25,7 @@ _ut_scope_ok() {
     if [ -z "$_ut_scope" ]; then
         _ut_scope=0
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "$XDG_RUNTIME_DIR/systemd/private" ] && command -v systemd-run >/dev/null \
-            && systemd-run --user --scope -q --collect -- true </dev/null >/dev/null 2>&1; then _ut_scope=1; fi
+            && systemd-run --user --scope -q --collect --expand-environment=no -- true </dev/null >/dev/null 2>&1; then _ut_scope=1; fi
     fi
     [ "$_ut_scope" = 1 ]
 }
@@ -59,7 +59,10 @@ untrusted() {
     for v in $(compgen -e); do case "$v" in DOT|DOT_*) cmd+=(-u "$v") ;; esac; done
     if _ut_scope_ok; then
         unit="hoangducdt-untrusted-$BASHPID-$RANDOM"
-        cmd+=(systemd-run --user --scope -q --collect --unit="$unit" --)
+        # --expand-environment=no: systemd 262 expands ${…} in a scope's command line too — a module's
+        # `bash -c '…$HOME…'` ran with the text changed (and ${DOT-unset} read as an empty name). A systemd
+        # without the option fails the probe above: no scope, as before.
+        cmd+=(systemd-run --user --scope -q --collect --expand-environment=no --unit="$unit" --)
     fi
     "${cmd[@]}" setsid -w "$@" </dev/null &
     pid=$!

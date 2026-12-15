@@ -62,10 +62,10 @@ doctor_main() {
     # rebuild still has it. Any version apart counts, a patch release too — quickshell uses Qt's
     # private API: scripts/quickshell-qt-check.sh, audit 5 R3#5/R3#14)
     if [ -n "$(sh "${DOT:-.}/scripts/quickshell-qt-check.sh" "${DOCTOR_QS_BIN:-}" 2>/dev/null)" ]; then
-        row no "$(t "Quickshell được build trên bản Qt khác bản của máy (dễ crash) — build lại: %1" "${DOT:-.}/scripts/rebuild-quickshell.sh")"
+        row no "$(t "Quickshell được build trên bản Qt khác bản của máy (dễ crash) — build lại: %1" "${DOT_REPO:-${DOT:-.}}/scripts/rebuild-quickshell.sh")"
     else row ok "$(t "Quickshell cùng bản Qt với máy")"; fi
     n="$(qs_hook_stale)"
-    [ -z "$n" ] || row no "$(t "Bản cài của hook tự build lại quickshell đã cũ (%1) — chạy: %2" "$n" "${DOT:-.}/install.sh --update")"
+    [ -z "$n" ] || row no "$(t "Bản cài của hook tự build lại quickshell đã cũ (%1) — chạy: %2" "$n" "${DOT_REPO:-${DOT:-.}}/install.sh --update")"
     v="$(doctor_digest <<< "$log")"
     if [ -n "$v" ]; then echo; t "Cảnh báo / lỗi trong log shell (qs log -c %1):" "$DOCTOR_CFG"; echo; printf '%s\n' "$v"; fi
     return $bad
@@ -87,7 +87,7 @@ qs_hook_stale() {
     # hook at it — audit 6 R3#M4)
     local at
     at="$(sed -n 's|.*Rebuild it: \(/.*\)/scripts/rebuild-quickshell\.sh (.*|\1|p' "$r$QSH_CHK" 2>/dev/null | head -n 1)"
-    cmp -s "$r$QSH_CHK" <(qsh_check_text "${at:-${DOT:-.}}" "${DOT:-.}/scripts/quickshell-qt-check.sh" 2>/dev/null) || out+=("quickshell-qt-check.sh")
+    cmp -s "$r$QSH_CHK" <(qsh_check_text "${at:-${DOT_REPO:-${DOT:-.}}}" "${DOT:-.}/scripts/quickshell-qt-check.sh" 2>/dev/null) || out+=("quickshell-qt-check.sh")
     cmp -s "$r$QSH_HOOK" <(qsh_hook_text) || out+=("${QSH_HOOK##*/}")
     cmp -s "$r$QSH_UNIT" <(qsh_unit_text) || out+=("${QSH_UNIT##*/}")
     [ ${#out[@]} -eq 0 ] || echo "${out[*]}"

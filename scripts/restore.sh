@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Undo one install run from its manifest (lib/common.sh `manifest`), newest change first:
 #   scripts/restore.sh [<run, e.g. 20260101-120000>] [--dry-run]   (default: the latest run)
-# Home files moved aside come back, links into the repo go, system files are put back (or removed
+# Home files moved aside come back, links into the repo go, files the installer wrote (gen) go, system files are put back (or removed
 # when the run created them). Packages stay installed (remove them with pacman if wanted).
 set -uo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -63,17 +63,22 @@ while IFS=$'\t' read -r kind path how; do
         # a copy from the repo: removed when unchanged; changed since → kept aside (path.da-sua)
         copy) rel="${path#"$HOME"/}"
               if [ -f "$path" ] && ! [ -L "$path" ] && ! original_back "$path"; then
-                  if cmp -s "$path" "$DOT/home/$rel"; then do_ rm -f "$path" || fail=1
+                  if cmp -s "$path" "${DOT_REPO:-$DOT}/home/$rel"; then do_ rm -f "$path" || fail=1
                   else say "Đã sửa sau khi cài, giữ lại: %1" "$path.da-sua" >&2; do_ mv "$path" "$path.da-sua" || fail=1; fi
               fi
               st="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}"
               [ $dry = 1 ] || { sed -i "\|^$rel\$|d" "$st/copied.list" 2>/dev/null; rm -f "$st/copied/$rel" "$st/copied/$rel.prev"; } ;;
         # rendered from a template: removed when still as rendered; changed since → kept aside
         render) if [ -f "$path" ] && ! [ -L "$path" ] && ! original_back "$path"; then
-                    if cmp -s "$path" <(sed "s|@HOME@|$HOME|g" "$DOT/home/$how" 2>/dev/null); then do_ rm -f "$path" || fail=1
+                    if cmp -s "$path" <(sed "s|@HOME@|$HOME|g" "${DOT_REPO:-$DOT}/home/$how" 2>/dev/null); then do_ rm -f "$path" || fail=1
                     else say "Đã sửa sau khi cài, giữ lại: %1" "$path.da-sua" >&2; do_ mv "$path" "$path.da-sua" || fail=1; fi
                 fi ;;
-        link) if [ -L "$path" ] && [[ "$(readlink "$path")" == "$DOT/home/"* ]]; then do_ rm -f "$path" || fail=1; fi ;;
+        # a small file the installer wrote itself (lib/common.sh home_gen): removed when still as written
+        gen) if [[ "$path" == "$HOME"/* ]] && [ -f "$path" ] && ! [ -L "$path" ]; then
+                 if cmp -s "$path" "$B/gen/${path#"$HOME"/}"; then do_ rm -f "$path" || fail=1
+                 else say "Đã sửa sau khi cài, giữ lại: %1" "$path.da-sua" >&2; do_ mv "$path" "$path.da-sua" || fail=1; fi
+             fi ;;
+        link) if [ -L "$path" ] && [[ "$(readlink "$path")" == "${DOT_REPO:-$DOT}/home/"* ]]; then do_ rm -f "$path" || fail=1; fi ;;
         home) src="$B/${path#"$HOME"/}"
               if [ -e "$src" ] || [ -L "$src" ]; then
                   if [ -e "$path" ] || [ -L "$path" ]; then say "Bỏ qua (đã có file khác): %1" "$path" >&2

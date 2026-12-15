@@ -47,18 +47,28 @@
 ## 安全设计
 
 - **下载的代码无法复用 sudo 凭据。** 密码只在 TTY 上输入一次；sudo 凭据属于该终端，只在 `install.sh` 运行期间保持，
-  结束时被清除（`sudo -k`）。从互联网获取的第三方代码（fisher、Claude Code 安装程序）与 TTY 分离运行
-  （`untrusted`：`setsid`，无标准输入），因此无法使用该凭据。例外是外壳自己的安装程序（姊妹项目），它因为要安装
-  软件包而带着凭据运行——请用 `SELL_REF` 固定其版本。AUR 软件包不是例外：它们的 PKGBUILD（不向你展示）
-  只在与 TTY 分离的 `makepkg` 中运行，不用 `--syncdeps`；依赖按 `.SRCINFO` 从仓库安装，再由安装程序自己对构建出的
-  软件包执行 `pacman -U`——恶意 PKGBUILD 在构建时只有你的用户权限（安装的软件包仍是你信任的代码：其脚本以 root 运行）。
+  结束时被清除（`sudo -k`）。从互联网获取的第三方代码（构建时的 AUR 软件包、Claude Code 安装程序、fisher、rustup）
+  与 TTY 分离运行（`untrusted`：独立会话，无标准输入，不接收安装程序的 `DOT*` 变量），因此无法使用该凭据；它返回时，
+  它在会话中（以及在它自己的 systemd scope 中，如果有用户 systemd）遗留的所有进程都会被停止。该代码仍以你自己的账户运行，
+  所以可以修改你的任何文件——因此在你输入密码之后、第一个模块之前，安装程序会把自己复制到 `/run` 下仅 root 可写的目录，
+  并从该副本继续运行：持有凭据的 TTY 绝不会以 root 身份 source、运行或复制一个在下载的代码运行之后你的账户还能修改的文件
+  （`install.sh --update` 在拉取新版本后立即这样做）。外壳自己的安装程序（姊妹项目）因为要安装软件包而带着凭据运行——但
+  使用的是 root 自己下载的副本，版本正是来自 `SELL_REPO` 的克隆所在的那个 commit，而不是主目录中的克隆；请用 `SELL_REF`
+  固定其版本。安装程序的所有 git 命令都与 TTY 分离运行，并忽略你的 git 配置（`~/.gitconfig`：钩子、`core.hooksPath`、
+  `core.fsmonitor`、模板）。AUR 软件包：PKGBUILD 只在与 TTY 分离的 `makepkg` 中运行，不用 `--syncdeps`；依赖按
+  `.SRCINFO` 从仓库安装，再由安装程序自己对构建出的软件包执行 `pacman -U`——恶意 PKGBUILD 在构建时只有你的用户权限
+  （安装的软件包仍是你信任的代码：其脚本以 root 运行）。
+- **限制。** 下载的代码的某个进程若自行逃逸（通过 D-Bus / `systemd-run --user`），仍可在安装期间修改你的文件，但碰不到
+  TTY 所运行的 root 副本。已以你的账户运行过的代码可能影响之后由你自己启动的运行（例如修改登录 shell 的配置来截获
+  sudo 密码）——如果你怀疑某个 AUR 软件包或已安装的程序是恶意的，请把该账户视为已被入侵。
 - **root 服务自动重建 quickshell。** pacman 钩子 `/etc/pacman.d/hooks/hoangducdt-quickshell-qt.hook`
   在 Qt 更新而 quickshell 仍基于旧 Qt 构建时启动 `hoangducdt-quickshell-rebuild.service`（root，不询问密码）。
   root 不使用登录账户可控制的任何内容：`git`/`makepkg` 以 `nobody` 身份在 root 新建的目录中运行；PKGBUILD
   取已安装版本对应的标签；依赖名经检查后才交给 pacman（放在 `--` 之后）；构建出的包仅在名为 `quickshell`、
   无安装脚本、所有文件位于 `/usr` 下且无 setuid/setgid 文件时才安装。
-- **固定版本并校验 sha256。** fisher 固定在某一版本，运行前校验 sha256；外壳下载的 whisper 模型同样校验 sha256。
-  `SELL_REF`（tag 或 commit）可以安装确定的已发布外壳版本，而不是分支上的最新代码。
+- **固定版本并校验 sha256。** fisher 固定在某一版本，运行前校验 sha256；外壳下载的 whisper 模型同样校验 sha256。微软的 .NET SDK（编程模块）按微软发布列表中的 sha512 校验
+  （与下载文件在同一服务器——只能发现损坏 / 被截断的文件，不能代替签名），并通过 `https` 下载且有时间限制；
+  安装器在持有 sudo 票据期间，不运行 `~/.dotnet`、主目录中的 Claude Code 或 Codex 里的任何程序。`SELL_REF`（tag 或 commit）可以安装确定的已发布外壳版本，而不是分支上的最新代码。
 - **可撤销的内容会被备份。** `$HOME` 中被替换的文件会移到 `~/.dotfiles-backup/<时间>/`，系统文件在每次安装首次
   修改前保存，二者都记录在 `manifest.tsv` 中；`install.sh --restore` 根据该列表撤销一次安装。**不**备份的有：
   已安装/已移除的软件包，以及 README “不会撤销”列表中的改动（显示管理器、防火墙、docker 组、登录 shell、服务、

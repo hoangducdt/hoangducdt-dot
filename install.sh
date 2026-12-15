@@ -26,7 +26,11 @@ umask 022
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/paths.sh
 . "$DOT/lib/paths.sh"
+# shellcheck source=lib/trust.sh
+. "$DOT/lib/trust.sh"
 export DOT
+# (running from the root-owned copy — below: it goes when this script ends, however it ends)
+[ "${DOT_SEALED:-}" = "$DOT" ] && trap dot_unseal EXIT
 # the language first (every message below, even an error about another argument, is in it)
 args=("$@"); skip=""
 for i in "${!args[@]}"; do
@@ -54,6 +58,8 @@ if [ "$(id -u)" -eq 0 ]; then
         case "${args[$i]}" in -h|--help|-V|--version|--list|--lang|--lang=*|--dry-run|-n) ;; *) __root_no ;; esac
     done
 fi
+# a real run: no program from a folder the user can write, on the TTY that will hold the sudo ticket
+[ -n "$DRY" ] || { PATH="$(trusted_path "$PATH" "$(test_bin)")"; export PATH; }
 # a dry run's logs beside the real install's, never over them (audit 5 R4#6): dry-run-*
 LOGPFX=install GUILOG=installer-gui-latest.log
 [ -z "$DRY" ] || LOGPFX=dry-run GUILOG=dry-run-gui-latest.log
@@ -184,11 +190,26 @@ esac
 # sudo once, here on the TTY (its credentials are kept per terminal: the graphical front-end has
 # none, so every command runs from this script), kept alive while THIS script runs — and dropped
 # when it ends (keep-alive killed, `sudo -k`), whatever way it ends.
+# The rest of the run, from here on, from a root-owned copy of this installer (lib/trust.sh dot_seal):
+# a module's downloaded code (an AUR build…) runs as this user and could change this checkout —
+# lib/common.sh, a module, config.env, a script copied as root, this very file (bash reads it as it
+# goes) — and the TTY would run that with the ticket (audit 9 R2-H1). Made after the password, before
+# any module; this script runs again from it (DOT = the copy, DOT_REPO = this checkout) and removes it
+# at the end.
 main_pid=$$ keepalive=""
-stop_sudo() { [ -n "$keepalive" ] && kill "$keepalive" 2>/dev/null; [ -z "$DRY" ] && sudo -k 2>/dev/null; return 0; }
+stop_sudo() {
+    [ -n "$keepalive" ] && kill "$keepalive" 2>/dev/null
+    [ "${DOT_SEALED:-}" = "$DOT" ] && dot_unseal
+    [ -z "$DRY" ] && sudo -k 2>/dev/null; return 0
+}
 if [ -z "$DRY" ]; then
-    say "Bộ cài cần quyền quản trị (sudo) — nhập mật khẩu một lần:"
-    sudo -v || exit 1
+    if [ "${DOT_SEALED:-}" != "$DOT" ]; then
+        say "Bộ cài cần quyền quản trị (sudo) — nhập mật khẩu một lần:"
+        sudo -v || exit 1
+        dot_seal "$DOT" || { say "Không tạo được bản sao chỉ root ghi được của bộ cài (trong %1) — chưa cài gì." "$DOT_SEAL_BASE" >&2; sudo -k; exit 1; }
+        DOT_REPO="$DOT" exec bash "$DOT_SEALED/install.sh" "${args[@]}"
+    fi
+    sudo -n true 2>/dev/null || sudo -v || exit 1
     ( while sleep 50; do kill -0 "$main_pid" 2>/dev/null || exit; sudo -n true 2>/dev/null || exit; done ) &
     keepalive=$!
 fi

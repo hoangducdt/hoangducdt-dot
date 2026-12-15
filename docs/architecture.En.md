@@ -15,7 +15,7 @@ Parallel repo: `../hoangducdt-sell` (the Quickshell shell, installed by `modules
 mindmap
   root((hoangducdt-dot))
     install.sh
-      sudo -v · network/desktop preflight
+      sudo -v · root-only copy in /run – lib/trust.sh · network/desktop preflight
       cage + installer/ or lib/tui.sh
       --update – lib/update.sh: preview, try the shell, roll back automatically · --rollback · --restore · --doctor – lib/doctor.sh, read-only
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
@@ -59,7 +59,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["User runs install.sh on a TTY"] --> B["sudo -v, keep the sudo session"]
-    B --> PF["lib/preflight.sh: network? machine, target system (CachyOS, niri ≥ 26.04)? machine already has a desktop?"]
+    B --> SEAL["lib/trust.sh dot_seal: copy the installer into /run (root-only write), continue from there; downloaded code runs through untrusted / ugit"]
+    SEAL --> PF["lib/preflight.sh: network? machine, target system (CachyOS, niri ≥ 26.04)? machine already has a desktop?"]
     PF -->|"any ✗ line"| STOP["stop, nothing installed"]
     PF --> C["pacman -Syu + the minimum: cage, quickshell, fonts, paru"]
     C --> D{"UI up within 15 s?"}

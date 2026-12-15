@@ -8,11 +8,30 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Sửa
+
+- Cửa sổ cài: bỏ chọn hết gói AUR (hoặc chọn module không có gói AUR) không còn khoá nút **Cài đặt**.
+- Bộ cài không còn chạy chương trình trong thư mục nhà (`~/.dotnet/dotnet`, `claude`, `codex`) trên TTY đang giữ
+  vé sudo, và bỏ khỏi `PATH` các thư mục bạn ghi được trước khi chạy lệnh bằng sudo.
+- SDK .NET: tải có giới hạn thời gian, giải nén vào chỗ riêng rồi mới chép (bị cắt giữa chừng thì lần sau giải nén lại),
+  thêm `~/.config/environment.d/60-dotnet.conf` để cả phiên đăng nhập (không chỉ fish) thấy `dotnet`, tắt telemetry;
+  không ghi vào repo khi `~/.config/fish` là liên kết vào repo; `--restore` gỡ hai tệp môi trường; bản mới nhất của
+  Microsoft chưa tới 10.0.400 thì không tải lại mỗi lần. Máy đã cài: `install.sh --repair dev`.
+- Antigravity: bước đăng nhập `agy` hiện trong Cài đặt → Giới thiệu của shell cho tới khi đăng nhập xong.
+- Bộ cài chạy từ một bản sao chỉ root ghi được (trong `/run`) ngay sau khi nhập mật khẩu: mã tải về (gói AUR khi build,
+  trình cài Claude Code, fisher…) không còn sửa được những gì bộ cài chạy sau đó bằng vé sudo; tiến trình nó để lại bị
+  dừng; git của bộ cài bỏ qua `~/.gitconfig`; bộ cài của shell chạy từ đúng commit root tự tải về.
+- SDK .NET: `~/.dotnet/tools` đứng sau thư mục hệ thống trong `PATH`; shell đăng nhập không phải fish cũng thấy `dotnet`
+  (`/etc/profile.d/hoangducdt-dotnet.sh`); bộ cài nhắc đăng xuất rồi đăng nhập lại.
+- Duyệt PKGBUILD: gói đã chọn "Không duyệt" không bị hỏi lại khi đổi lựa chọn ở trang Tóm tắt.
+- `fprintd` không còn được cài trên máy không có đầu đọc vân tay (shell được cài với mọi nhóm tuỳ chọn trừ nhóm vân tay,
+  việc này do module "Cảm biến vân tay" quyết định).
+
 ## v1.0.0 — 2026-12-15
 
 ### Thêm
 
-- Module Antigravity (nhóm AI, tắt sẵn): ứng dụng Google Antigravity (`antigravity`) và CLI đi kèm (`antigravity-cli`, lệnh `agy`); kho CachyOS, trên Arch lấy từ AUR.
+- Module Antigravity (nhóm AI, tắt sẵn): ứng dụng Google Antigravity (`antigravity`) và CLI đi kèm (`antigravity-cli`, lệnh `agy`), lấy từ AUR.
 - Module "Cảm biến vân tay" (tự bật khi máy có đầu đọc libfprint hỗ trợ — dò theo mã USB, nhận cả đầu đọc ELAN /
   Synaptics không có tên trong lsusb): cài `fprintd` (+ `python-gobject`) để mở màn
   khoá của shell bằng vân tay (shell 5.84); thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn (shell 5.87).
@@ -75,7 +94,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
   — gói `dotnet-sdk` của Arch chỉ có dòng 10.0.1xx, C# Dev Kit (C# Doctor) cần 10.0.400 trở lên nên báo thiếu SDK.
   Máy đã cài: `install.sh --repair dev`.
 - Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
-- Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB; trên Arch không có kho CachyOS thì lấy
+- Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB, lấy
   từ AUR) — trước chỉ có CLI. Máy đã cài: `install.sh --repair codex`.
 - Đăng nhập Codex / Claude Code / GitHub CLI, tải trình duyệt cho playwright-cli và đăng ký vân tay giờ hiện ở
   Cài đặt → Giới thiệu của shell như việc còn lại sau khi cài (tự mất khi đã làm), không chỉ nằm trong log.

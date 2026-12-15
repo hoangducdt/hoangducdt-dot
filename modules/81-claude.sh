@@ -11,8 +11,9 @@
 # default: off
 # group: AI
 main() {
-    if [ -x "$HOME/.local/bin/claude" ] && "$HOME/.local/bin/claude" --version >/dev/null 2>&1; then
-        info "Claude Code đã có: %1" "$("$HOME/.local/bin/claude" --version)"
+    # (~/.local/bin/claude: the user's, run detached from the TTY holding the sudo ticket — audit 8 R2#H1)
+    if [ -x "$HOME/.local/bin/claude" ] && untrusted "$HOME/.local/bin/claude" --version >/dev/null 2>&1; then
+        info "Claude Code đã có: %1" "$(untrusted "$HOME/.local/bin/claude" --version)"
         claude_login_step
         return 0
     fi
@@ -26,7 +27,7 @@ main() {
     # (pipefail: curl failing — no network, 403 — handed bash an empty script and the pipe still said 0;
     # then claude itself must answer: the module said "✓" once with nothing installed — audit 7 R3#H1)
     SHELL="${login:-$SHELL}" untrusted bash -c 'set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash' || { warn "Không cài được Claude Code (cần mạng)"; return 1; }
-    "$HOME/.local/bin/claude" --version >/dev/null 2>&1 || { warn "Cài Claude Code xong mà không chạy được ~/.local/bin/claude"; return 1; }
+    untrusted "$HOME/.local/bin/claude" --version >/dev/null 2>&1 || { warn "Cài Claude Code xong mà không chạy được ~/.local/bin/claude"; return 1; }
     # an old npm install would shadow the native one in PATH
     if command -v npm >/dev/null && npm ls -g @anthropic-ai/claude-code >/dev/null 2>&1; then npm uninstall -g @anthropic-ai/claude-code >/dev/null 2>&1 || true; fi
     claude_login_step

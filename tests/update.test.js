@@ -20,7 +20,7 @@ function sandbox({ newShell = "ok-2" } = {}) {
     fs.mkdirSync(so); git(so, "init", "-q", "-b", "main");
     fs.writeFileSync(path.join(so, "shell.qml"), "ok-1\n"); git(so, "add", "."); git(so, "commit", "-qm", "1");
     fs.mkdirSync(path.join(dto, "lib"), { recursive: true }); fs.mkdirSync(path.join(dto, "scripts")); git(dto, "init", "-q", "-b", "main");
-    sh(path.join(dto, "lib/tui.sh"), 'git -C "$SELL_DIR" pull -q --ff-only; mkdir -p "$DOT_BACKUP"; printf "link\\t%s\\n" "$HOME/x" > "$DOT_BACKUP/manifest.tsv"; echo "$DOT_UPDATE" > "$HOME/tui.ran"');
+    sh(path.join(dto, "lib/tui.sh"), 'git -C "$SELL_DIR" pull -q --ff-only; mkdir -p "$DOT_BACKUP"; printf "link\\t%s\\n" "$HOME/x" > "$DOT_BACKUP/manifest.tsv"; echo "$DOT_UPDATE" > "$HOME/tui.ran"; echo "$0" > "$HOME/tui.from"');
     sh(path.join(dto, "scripts/restore.sh"), 'echo "$@" >> "$HOME/restore.calls"');
     fs.writeFileSync(path.join(dto, "v"), "1\n"); git(dto, "add", "."); git(dto, "commit", "-qm", "1");
     const sell = path.join(d, "sell"), dot = path.join(d, "dot");
@@ -42,7 +42,8 @@ function sandbox({ newShell = "ok-2" } = {}) {
         'if grep -q broken "$SELL_DIR/shell.qml"; then echo "ERROR: Failed to load configuration"; exit 255; fi',
         'echo $$ > "$P"; echo "INFO: Configuration Loaded"; echo "$(cat "$SELL_DIR/shell.qml")" >> "$HOME/started"; exec sleep 60',
     ].join("\n"));
-    const env = { ...process.env, ...GIT, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT: dot, SELL_DIR: sell, NIRI_SOCKET: path.join(d, "niri.sock"), UPD_WAIT: "8", DOT_LANG: "vi" };
+    const env = { ...process.env, ...GIT, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT: dot, SELL_DIR: sell, NIRI_SOCKET: path.join(d, "niri.sock"), UPD_WAIT: "8", DOT_LANG: "vi", DOT_SEAL_BASE: path.join(d, "run") };
+    fs.mkdirSync(path.join(d, "run"));
     // the shell already running, as in a desktop session
     const running = () => { const p = spawn("sleep", ["60"], { detached: true, stdio: "ignore" }); p.unref(); fs.writeFileSync(path.join(d, "qs.pid"), String(p.pid)); };
     const call = (fn, extra = {}) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/update.sh"; ${fn}`], { encoding: "utf8", env: { ...env, ...extra }, timeout: 60000 });
@@ -77,6 +78,9 @@ test("--update: the new shell loads → it stays, exit 0", () => {
         assert.deepEqual(s.heads(), s.neu);
         assert.equal(s.read("restore.calls"), "");
         assert.match(s.read("started"), /ok-2/);
+        // (the parts ran from a root-owned copy of the version pulled, removed after — audit 9 R2-H1)
+        assert.ok(s.read("tui.from").startsWith(path.join(s.d, "run", "hoangducdt-dot.")), s.read("tui.from"));
+        assert.deepEqual(fs.readdirSync(path.join(s.d, "run")), []);
     } finally { s.done(); }
 });
 

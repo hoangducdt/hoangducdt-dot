@@ -78,4 +78,6 @@
 - [x] `4.29` Duyệt PKGBUILD AUR trong giao diện cài — phần nền: `aur-review.sh --gui-*`, không hỏi TTY khi cài bằng cửa sổ (2026-12-07) → `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` Duyệt PKGBUILD AUR trong giao diện cài — ô ở trang Tóm tắt: Đọc / Duyệt / Không duyệt (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`
 - [x] `4.31` Sửa lỗi audit lần 6 — bộ cài (Steam đang chạy báo ok, giao diện chữ áp lựa chọn đã lưu thay giá trị đang hiện, `options.env` `eval`, manifest `--restore`, font luôn "thiếu", `--doctor` báo sai) (2026-12-10) → `docs/4.31-audit6-fixes.md`
+- [x] `4.35` Sửa lỗi audit lần 9 — bộ cài (bộ cài chạy từ bản sao chỉ root ghi được, `untrusted` giết tiến trình sót, git bỏ cấu hình người dùng, bộ cài shell từ commit root tự lấy, .NET PATH, AurReview nhớ "Không duyệt") (2026-12-15, test fail trước; chưa kiểm chứng trên máy thật) → `docs/4.35-audit9-fixes.md`
+- [x] `4.34` Sửa lỗi audit lần 8 — bộ cài (nút Cài đặt khoá, chương trình trong thư mục nhà trên TTY giữ vé sudo, PATH, .NET, Antigravity, fprintd luôn cài) (2026-12-15, test fail trước) → `docs/4.34-audit8-fixes.md`
 - [x] `4.33` Sửa lỗi audit lần 7 — bộ cài `HIGH` (Claude báo ✓ khi tải lỗi, đầu đọc vân tay) + tag / Release `v1.0.0` (2026-12-15) → `docs/4.33-audit7-fixes.md`

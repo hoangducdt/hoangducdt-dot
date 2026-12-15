@@ -175,7 +175,7 @@ install → undo round trip); installed packages are only listed with the comman
 | User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
 | Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, `/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf` (SDDM failing for good → a text login on tty1), the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, drop-in, helper, services) |
 | Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
-| Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: Microsoft's newest .NET 10 SDK in `~/.dotnet` (C# Dev Kit needs 10.0.400 or later, Arch's package has only 10.0.1xx) and `~/.config/fish/conf.d/dotnet.fish` | docker service and group back as before; `~/.dotnet` kept |
+| Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: Microsoft's newest .NET 10 SDK in `~/.dotnet` (C# Dev Kit needs 10.0.400 or later, Arch's package has only 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` and `~/.config/environment.d/60-dotnet.conf` (the whole login session; telemetry off) | docker service and group back as before; the two environment files are removed (unless you edited them); `~/.dotnet` kept |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
 | System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
@@ -198,6 +198,8 @@ repos, the packages that come from the AUR are:
 | Games | `proton-ge-custom-bin` |
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
+| Codex | `chatgpt-desktop` |
+| Antigravity | `antigravity`, `antigravity-cli` |
 
 Installing with the graphical interface: the **Summary** page has an "AUR packages to build" box — exactly the AUR packages of the
 chosen parts and software (including the shell's). Choose **Read and approve the PKGBUILDs first** (turns on `AUR_REVIEW=yes`), then

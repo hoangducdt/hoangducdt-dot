@@ -7,7 +7,7 @@
 # Architecture — hoangducdt-dot
 
 A map for finding files: check this diagram first, then open only the directory/file you need (do not scan the whole repo).
-Parallel repo: `../hoangducdt-sell` (the Quickshell shell, installed by `modules/20-sell.sh`).
+Shell: `../hoangducdt-sell` (an independent repo, installed by `modules/20-sell.sh`; tests here check only the interface with it).
 
 ## Diagram 1 — Structure & main modules
 

@@ -101,7 +101,7 @@ sell_update() {
 main() {
     local dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" ref="${SELL_REF:-}"
     # a release of this installer (checked out at a tag) installs the shell's release of the same
-    # name — both repos are tagged together (docs/RELEASE.md) — never the newest commit on its branch
+    # name — both repos are tagged together (CONTRIBUTING.md → Phát hành) — never the newest commit on its branch
     # while the installer holds a sudo ticket (audit 3 R2#7)
     [ -n "$ref" ] || ref="$(git -C "$DOT" describe --exact-match --tags HEAD 2>/dev/null || true)"
     # a usable clone: a commit checked out and the installer there (a clone cut off half-way has

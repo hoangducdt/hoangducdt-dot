@@ -60,7 +60,7 @@
 - [x] `4.15` `HIGH` Gói AUR build tách TTY (không dùng được vé sudo), bộ cài `pacman -U` gói đã build — kiểm thật 11/11 gói (2026-12-06) → `docs/4.15-aur-no-sudo-ticket.md`
 - [x] `4.16` `MEDIUM` Sửa lỗi từ đợt khảo sát 2026-12-05: helper SDDM chạy từ bản của root, lệnh test Node 22, test khi chạy root (2026-12-06) → `docs/4.16-survey-fixes.md`
 - [x] `5.8` Module KDE Connect tùy chọn: cổng 1714–1764 chỉ mạng riêng, daemon khi đăng nhập (2026-12-06) → `docs/5.8-kdeconnect.md`
-- [x] `5.9` Phát hành cho cộng đồng: ảnh/GIF README, tag `v1.0.0` + CHANGELOG + Release, Discussions (2026-12-14) → `docs/5.9-community-release.md`
+- [x] `5.9` Phát hành cho cộng đồng: ảnh/GIF README, tag `v1.0.0` + CHANGELOG + Release, Discussions (2026-12-15) → `docs/5.9-community-release.md`
 - [x] `5.10` Phần bộ cài cho đợt tính năng shell 2026-12-14: CSDL plocate + `plocate-updatedb.timer` (tìm tệp `@`), module vân tay cài `fprintd` khi có đầu đọc (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.10-sell-batch-support.md`
 - [x] `4.17` Rule ngôn ngữ + tài liệu ba bản đồng bộ — việc chung, nhật ký ở repo shell (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` Kiểm tra máy trước khi cài: báo đủ thứ thiếu (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), không cài dở (2026-12-06) → `docs/4.18-preflight-system.md`
@@ -78,3 +78,4 @@
 - [x] `4.29` Duyệt PKGBUILD AUR trong giao diện cài — phần nền: `aur-review.sh --gui-*`, không hỏi TTY khi cài bằng cửa sổ (2026-12-07) → `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` Duyệt PKGBUILD AUR trong giao diện cài — ô ở trang Tóm tắt: Đọc / Duyệt / Không duyệt (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`
 - [x] `4.31` Sửa lỗi audit lần 6 — bộ cài (Steam đang chạy báo ok, giao diện chữ áp lựa chọn đã lưu thay giá trị đang hiện, `options.env` `eval`, manifest `--restore`, font luôn "thiếu", `--doctor` báo sai) (2026-12-10) → `docs/4.31-audit6-fixes.md`
+- [x] `4.33` Sửa lỗi audit lần 7 — bộ cài `HIGH` (Claude báo ✓ khi tải lỗi, đầu đọc vân tay) + tag / Release `v1.0.0` (2026-12-15) → `docs/4.33-audit7-fixes.md`

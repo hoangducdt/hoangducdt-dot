@@ -29,7 +29,7 @@ main() {
     fi
     command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
     # Downloads / Documents / Music / Pictures / Videos pinned in the Nautilus sidebar
-    run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh" "$DOT"
+    run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh" "${DOT_REPO:-$DOT}"
     local fish
     fish="$(command -v fish || true)"
     if [ "${LOGIN_SHELL:-keep}" = fish ] && [ -n "$fish" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then

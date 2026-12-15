@@ -198,6 +198,8 @@ repos, the packages that come from the AUR are:
 | Games | `proton-ge-custom-bin` |
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
+| Codex | `chatgpt-desktop` |
+| Antigravity | `antigravity`, `antigravity-cli` |
 
 Installing with the graphical interface: the **Summary** page has an "AUR packages to build" box — exactly the AUR packages of the
 chosen parts and software (including the shell's). Choose **Read and approve the PKGBUILDs first** (turns on `AUR_REVIEW=yes`), then

@@ -15,7 +15,7 @@
 mindmap
   root((hoangducdt-dot))
     install.sh
-      sudo -v · 网络/桌面预检
+      sudo -v · 在 /run 下仅 root 可写的副本 – lib/trust.sh · 网络/桌面预检
       cage + installer/ 或 lib/tui.sh
       --update – lib/update.sh：预览、试运行 shell、自动回滚 · --rollback · --restore · --doctor – lib/doctor.sh，只读
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
@@ -59,7 +59,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["用户在 TTY 上运行 install.sh"] --> B["sudo -v，保持 sudo 会话"]
-    B --> PF["lib/preflight.sh：有网络？机器、目标系统（CachyOS、niri ≥ 26.04）？机器已有桌面？"]
+    B --> SEAL["lib/trust.sh dot_seal：把安装程序复制到 /run（仅 root 可写），从那里继续运行；下载的代码通过 untrusted / ugit 运行"]
+    SEAL --> PF["lib/preflight.sh：有网络？机器、目标系统（CachyOS、niri ≥ 26.04）？机器已有桌面？"]
     PF -->|"有 ✗ 行"| STOP["停止，尚未安装任何东西"]
     PF --> C["pacman -Syu + 最小组件：cage、quickshell、字体、paru"]
     C --> D{"界面在 15 秒内启动？"}

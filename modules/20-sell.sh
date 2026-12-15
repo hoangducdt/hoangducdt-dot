@@ -82,20 +82,44 @@ qs_pin() {
 sell_update() {
     local dir="$1" ref="$2" br
     if [ -n "$ref" ]; then
-        run git -C "$dir" fetch -q --tags origin && run git -C "$dir" checkout -q --detach "$ref" || soft_fail "Không chuyển được shell sang %1 — dùng bản đang có" "$ref"
+        run ugit -C "$dir" fetch -q --tags origin && run ugit -C "$dir" checkout -q --detach "$ref" || soft_fail "Không chuyển được shell sang %1 — dùng bản đang có" "$ref"
         return 0
     fi
-    if ! git -C "$dir" symbolic-ref -q HEAD >/dev/null 2>&1; then
-        run git -C "$dir" fetch -q origin || { soft_fail "Không cập nhật được shell (không tải được từ origin) — dùng bản đang có"; return 0; }
-        br="$(git -C "$dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null)"
-        [ -n "$br" ] || { run git -C "$dir" remote set-head origin -a >/dev/null 2>&1; br="$(git -C "$dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null)"; }
+    if ! ugit -C "$dir" symbolic-ref -q HEAD >/dev/null 2>&1; then
+        run ugit -C "$dir" fetch -q origin || { soft_fail "Không cập nhật được shell (không tải được từ origin) — dùng bản đang có"; return 0; }
+        br="$(ugit -C "$dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null)"
+        [ -n "$br" ] || { run ugit -C "$dir" remote set-head origin -a >/dev/null 2>&1; br="$(ugit -C "$dir" symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null)"; }
         br="${br#origin/}"
-        if [ -z "$br" ] || ! run git -C "$dir" checkout -q "$br"; then
+        if [ -z "$br" ] || ! run ugit -C "$dir" checkout -q "$br"; then
             soft_fail "Không cập nhật được shell (không về được nhánh mặc định%1) — dùng bản đang có" "${br:+ $br}"; return 0
         fi
     fi
-    run git -C "$dir" pull --ff-only -q || soft_fail "Không cập nhật được shell — dùng bản đang có"
+    run ugit -C "$dir" pull --ff-only -q || soft_fail "Không cập nhật được shell — dùng bản đang có"
     return 0
+}
+
+# The shell's installer runs on the TTY with the ticket (packages, its root helpers): never from the
+# clone, which is this user's — an AUR build of this run (qs_build, the shell's own AUR packages, an
+# earlier module's) could have changed it, or its .git (audit 9 R2-H1). Root fetches the commit the
+# clone is at from SELL_REPO itself (by its id, into a root-owned folder: only a commit that is
+# SELL_REPO's — never what is in the clone), and the installer runs from there: SELL_SEALED.
+SELL_SEALED=""
+sell_seal() {
+    local c s
+    c="$(ugit -C "$1" rev-parse --verify -q HEAD 2>/dev/null)" && [[ "$c" =~ ^[0-9a-f]{40}$ ]] || return 1
+    s="$(_seal_dir hoangducdt-sell)" || return 1
+    SELL_SEALED="$s"; trap sell_unseal EXIT
+    # (root's git: no config but the system's, no hook, no template; the proxy the user's has)
+    local -a ge=(env GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0) v
+    for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do [ -n "${!v:-}" ] && ge+=("$v=${!v}"); done
+    ge+=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c init.templateDir= -C "$s")
+    sudo "${ge[@]}" init -q && sudo "${ge[@]}" fetch -q --depth 1 -- "$SELL_REPO" "$c" \
+        && sudo "${ge[@]}" checkout -q --detach FETCH_HEAD && [ "$(sudo "${ge[@]}" rev-parse HEAD)" = "$c" ] \
+        && sudo rm -rf -- "$s/.git" && _seal_close "$s" || { sell_unseal; return 1; }
+}
+sell_unseal() {
+    case "$SELL_SEALED" in "$DOT_SEAL_BASE"/hoangducdt-sell.??????) sudo rm -rf --one-file-system -- "$SELL_SEALED" ;; esac
+    SELL_SEALED=""
 }
 
 main() {
@@ -103,10 +127,10 @@ main() {
     # a release of this installer (checked out at a tag) installs the shell's release of the same
     # name — both repos are tagged together (CONTRIBUTING.md → Phát hành) — never the newest commit on its branch
     # while the installer holds a sudo ticket (audit 3 R2#7)
-    [ -n "$ref" ] || ref="$(git -C "$DOT" describe --exact-match --tags HEAD 2>/dev/null || true)"
+    [ -n "$ref" ] || ref="$(ugit -C "${DOT_REPO:-$DOT}" describe --exact-match --tags HEAD 2>/dev/null || true)"
     # a usable clone: a commit checked out and the installer there (a clone cut off half-way has
     # .git but neither)
-    if [ -d "$dir/.git" ] && git -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1 && [ -f "$dir/scripts/install.sh" ]; then
+    if [ -d "$dir/.git" ] && ugit -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1 && [ -f "$dir/scripts/install.sh" ]; then
         info "Cập nhật shell (%1)" "$dir"
         sell_update "$dir" "$ref"
     else
@@ -118,24 +142,35 @@ main() {
         run mkdir -p "$(dirname "$dir")"
         # cloned beside, moved in place only once complete
         run rm -rf "$dir.part"          # (left by a clone cut off before)
-        run git clone -q "$SELL_REPO" "$dir.part" || { run rm -rf "$dir.part"; return 1; }
-        if [ -n "$ref" ]; then run git -C "$dir.part" checkout -q --detach "$ref" || { warn "Không có phiên bản %1" "$ref"; run rm -rf "$dir.part"; return 1; }; fi
+        run ugit clone -q "$SELL_REPO" "$dir.part" || { run rm -rf "$dir.part"; return 1; }
+        if [ -n "$ref" ]; then run ugit -C "$dir.part" checkout -q --detach "$ref" || { warn "Không có phiên bản %1" "$ref"; run rm -rf "$dir.part"; return 1; }; fi
         run mv "$dir.part" "$dir" || return 1
+    fi
+    # the shell's installer from now on: the root-owned copy of the clone's commit (a dry run: the
+    # clone — nothing in it gets the ticket). None (offline, a commit SELL_REPO doesn't have): its
+    # packages and root helpers not done this time, only the link (said; the module "warn")
+    local src="$dir"
+    if ! dry && sell_seal "$dir"; then src="$SELL_SEALED"
+    elif ! dry; then
+        src=""
+        soft_fail "Không lấy được bản shell đang có (%1) từ %2 để chạy bộ cài của nó — chưa cài gói và trợ giúp hệ thống của shell lần này (có mạng thì chạy lại: install.sh --repair sell)" "$(ugit -C "$dir" rev-parse --short HEAD 2>/dev/null)" "$SELL_REPO"
     fi
     # an update (install.sh --update): the required packages, the links, and only the optional groups
     # the shell added since (noted in $known) — the ones known before stay as the user left them
     # (removed ones are not installed again). No note yet (installed before it was kept): the groups
     # whose packages are all there count as known — one missing a package is installed (once).
     local SELL_GROUPS_OWNED="fingerprint"
-    local known="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-groups" groups="all" now="" g base
-    [ -f "$dir/scripts/install.sh" ] && now="$(bash "$dir/scripts/install.sh" --list groups 2>/dev/null | awk -F'\t' 'NF >= 3 && $1 ~ /^[a-z0-9-]+$/ { print $1 }')"
+    # (no group listed — an installer that lists none, or its list failed: none, never "all", which
+    # put fprintd on every machine — audit 9 R3-E4)
+    local known="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-groups" groups="" now="" g base
+    [ -n "$src" ] && [ -f "$src/scripts/install.sh" ] && now="$(bash "$src/scripts/install.sh" --list groups 2>/dev/null | awk -F'\t' 'NF >= 3 && $1 ~ /^[a-z0-9-]+$/ { print $1 }')"
     if [ "${DOT_UPDATE:-}" = 1 ]; then
         if [ -f "$known" ]; then base="$(cat "$known")"
         else
             base=""
             for g in $now; do
                 # shellcheck disable=SC2046  # (package names: one word each)
-                pacman -T $(bash "$dir/scripts/install.sh" --list "$g") >/dev/null 2>&1 && base+="$g"$'\n'
+                pacman -T $(bash "$src/scripts/install.sh" --list "$g") >/dev/null 2>&1 && base+="$g"$'\n'
             done
         fi
         groups="$(comm -13 <(printf '%s\n' "$base" | sed '/^$/d' | sort -u) <(printf '%s\n' "$now" | sed '/^$/d' | sort -u) | paste -sd, -)"
@@ -150,18 +185,23 @@ main() {
     # its own list once cloned, else the same list as of this release (tests/plan.test.js checks it)
     if dry && [ -n "${DOT_PLAN:-}" ]; then
         local sf
-        sf="$(bash "$dir/scripts/install.sh" --list system 2>/dev/null)" || sf=""
+        sf="$(bash "$src/scripts/install.sh" --list system 2>/dev/null)" || sf=""
         [ -n "$sf" ] || sf="$SELL_SYSTEM_FILES"
         while IFS= read -r g; do [ -n "$g" ] && plan shellfile "$g"; done <<< "$sf"
     fi
     local args=(--yes --groups "${groups:-none}" --no-services --progress)
     dry && args+=(--dry-run)
     if dry && [ ! -x "$dir/scripts/install.sh" ]; then echo "[dry-run] $dir/scripts/install.sh ${args[*]}"
+    elif [ -z "$src" ]; then untrusted bash "$dir/scripts/link.sh" || return 1
     else
         # (its AUR packages built this installer's way: never beside the sudo ticket, AUR_REVIEW kept)
         # (its step lines translated for the window: progress_tr)
-        SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$dir/scripts/install.sh" "${args[@]}" | progress_tr
-        [ "${PIPESTATUS[0]}" = 0 ] || return 1
+        SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$src/scripts/install.sh" "${args[@]}" | progress_tr
+        local rc=${PIPESTATUS[0]}
+        # its link points at where it ran: the clone again — its own script, as this user, off the TTY
+        # (the clone is theirs)
+        if [ "$src" != "$dir" ]; then untrusted bash "$dir/scripts/link.sh" || rc=1; sell_unseal; fi
+        [ "$rc" = 0 ] || return 1
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
     fi
     quickshell_qt_hook

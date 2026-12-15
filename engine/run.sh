@@ -173,7 +173,8 @@ runmods() {
     # where this repo is: the shell's Settings → About runs install.sh --update / --restore from it
     if [ "${DOT_DRY:-0}" != 1 ]; then
         local st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot"
-        mkdir -p "$st" && printf '%s\n' "$DOT" > "$st/dot-dir"
+        # (the user's checkout, not the root-owned copy this run runs from — lib/trust.sh)
+        mkdir -p "$st" && printf '%s\n' "${DOT_REPO:-$DOT}" > "$st/dot-dir"
     fi
     # one backup dir per run; install.sh --update names it first (DOT_BACKUP: its snapshot points at it)
     export BACKUP="${DOT_BACKUP:-$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)}"

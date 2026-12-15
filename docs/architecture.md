@@ -15,7 +15,7 @@ Repo song song: `../hoangducdt-sell` (shell Quickshell, được cài bởi `mod
 mindmap
   root((hoangducdt-dot))
     install.sh
-      sudo -v · preflight mạng/desktop
+      sudo -v · bản sao chỉ root ghi trong /run – lib/trust.sh · preflight mạng/desktop
       cage + installer/ hoặc lib/tui.sh
       --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
       --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
@@ -59,7 +59,8 @@ mindmap
 ```mermaid
 flowchart TD
     A["Người dùng chạy install.sh trên TTY"] --> B["sudo -v, giữ phiên sudo"]
-    B --> PF["lib/preflight.sh: có mạng? máy, hệ đích (CachyOS, niri ≥ 26.04)? máy đã có desktop?"]
+    B --> SEAL["lib/trust.sh dot_seal: chép bộ cài vào /run (chỉ root ghi), chạy tiếp từ đó; mã tải về chạy qua untrusted / ugit"]
+    SEAL --> PF["lib/preflight.sh: có mạng? máy, hệ đích (CachyOS, niri ≥ 26.04)? máy đã có desktop?"]
     PF -->|"có dòng ✗"| STOP["dừng, chưa cài gì"]
     PF --> C["pacman -Syu + phần tối thiểu: cage, quickshell, phông, paru"]
     C --> D{"Giao diện lên trong 15 s?"}

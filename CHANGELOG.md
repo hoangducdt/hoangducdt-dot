@@ -18,6 +18,12 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
   không ghi vào repo khi `~/.config/fish` là liên kết vào repo; `--restore` gỡ hai tệp môi trường; bản mới nhất của
   Microsoft chưa tới 10.0.400 thì không tải lại mỗi lần. Máy đã cài: `install.sh --repair dev`.
 - Antigravity: bước đăng nhập `agy` hiện trong Cài đặt → Giới thiệu của shell cho tới khi đăng nhập xong.
+- Bộ cài chạy từ một bản sao chỉ root ghi được (trong `/run`) ngay sau khi nhập mật khẩu: mã tải về (gói AUR khi build,
+  trình cài Claude Code, fisher…) không còn sửa được những gì bộ cài chạy sau đó bằng vé sudo; tiến trình nó để lại bị
+  dừng; git của bộ cài bỏ qua `~/.gitconfig`; bộ cài của shell chạy từ đúng commit root tự tải về.
+- SDK .NET: `~/.dotnet/tools` đứng sau thư mục hệ thống trong `PATH`; shell đăng nhập không phải fish cũng thấy `dotnet`
+  (`/etc/profile.d/hoangducdt-dotnet.sh`); bộ cài nhắc đăng xuất rồi đăng nhập lại.
+- Duyệt PKGBUILD: gói đã chọn "Không duyệt" không bị hỏi lại khi đổi lựa chọn ở trang Tóm tắt.
 - `fprintd` không còn được cài trên máy không có đầu đọc vân tay (shell được cài với mọi nhóm tuỳ chọn trừ nhóm vân tay,
   việc này do module "Cảm biến vân tay" quyết định).
 

@@ -83,23 +83,40 @@ dotnet_ms_fetch() {
 # the environment: fish (the login shell, terminals), and the session (systemd --user reads
 # environment.d at login: niri, what it starts, apps opened from a file manager or a link — R3#M3)
 dotnet_env() {
-    # (no SDK in ~/.dotnet — none could be put in: nothing points there)
-    dry || [ -x "$HOME/.dotnet/dotnet" ] || return 0
+    # (no whole 4xx SDK in ~/.dotnet — none could be put in, one cut off: nothing points there — audit 9 R5-L4)
+    dry || dotnet_has_4xx "$HOME/.dotnet" || return 0
     home_gen "$HOME/.config/fish/conf.d/dotnet.fish" <<'FISH'
 # hoangducdt-dot (module 60-dev): the .NET SDK from Microsoft in ~/.dotnet comes first —
 # Arch's dotnet-sdk has only the 10.0.1xx SDKs, C# Dev Kit needs 10.0.400 or later
 if test -x $HOME/.dotnet/dotnet
     set -gx DOTNET_ROOT $HOME/.dotnet
     set -gx DOTNET_CLI_TELEMETRY_OPTOUT 1
-    fish_add_path -g $HOME/.dotnet $HOME/.dotnet/tools
+    fish_add_path -g $HOME/.dotnet
+    fish_add_path -g -a $HOME/.dotnet/tools
 end
 FISH
     home_gen "$HOME/.config/environment.d/60-dotnet.conf" <<'ENVD'
 # hoangducdt-dot (module 60-dev): the .NET SDK from Microsoft in ~/.dotnet, for the whole session
 DOTNET_ROOT=${HOME}/.dotnet
 DOTNET_CLI_TELEMETRY_OPTOUT=1
-PATH=${HOME}/.dotnet:${HOME}/.dotnet/tools:${PATH}
+PATH=${HOME}/.dotnet:${PATH}:${HOME}/.dotnet/tools
 ENVD
+    # a login shell other than fish: niri-session puts its PATH in the session, over environment.d's —
+    # /etc/profile.d is read by every POSIX login shell; each user's own ~/.dotnet, when there
+    # (audit 9 R3-E1)
+    dotnet_profile | root_write /etc/profile.d/hoangducdt-dotnet.sh || soft_fail "Không ghi được %1" /etc/profile.d/hoangducdt-dotnet.sh
+    info "PATH mới cho .NET có hiệu lực sau khi đăng xuất rồi đăng nhập lại"
+}
+# (the SDK first; the tools a user installs into ~/.dotnet/tools after the system's — never ahead of
+# /usr/bin, audit 9 R2-M3)
+dotnet_profile() {
+    cat <<'PROFILE'
+# hoangducdt-dot (module 60-dev): Microsoft's .NET SDK in the user's own ~/.dotnet, for POSIX login shells
+if [ -n "${HOME:-}" ] && [ -x "$HOME/.dotnet/dotnet" ]; then
+    export DOTNET_ROOT="$HOME/.dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1
+    case ":$PATH:" in *":$HOME/.dotnet:"*) ;; *) PATH="$HOME/.dotnet:$PATH:$HOME/.dotnet/tools"; export PATH ;; esac
+fi
+PROFILE
 }
 
 main() {

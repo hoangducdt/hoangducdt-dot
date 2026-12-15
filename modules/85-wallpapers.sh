@@ -10,7 +10,7 @@
 # detail[zh]: 将壁纸仓库（WALLPAPER_REPO，按主题分类的图片与视频）下载到 ~/Pictures——约 20 GB（下载时需约 40 GB 可用空间，不足则跳过），可能需要一小时（进度显示在状态行）；只保留文件（不保留 .git），之后仅在仓库有新版本时重新下载
 # default: off
 # group: Ứng dụng
-# Only the files are kept, not a git clone: the repo is ~16 GB of images, and a clone keeps them a
+# Only the files are kept, not a ugit clone: the repo is ~16 GB of images, and a clone keeps them a
 # second time in .git (32 GB). The commit and the list of the repo's files are noted in the state
 # dir; an update downloads again only when the repo has a new commit, puts the new files in place,
 # removes the repo's files that are gone upstream, and never touches the user's own files.
@@ -18,8 +18,8 @@ WP_STATE="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}"
 # wp_note <clone>: note its commit and files, then drop its .git
 wp_note() {
     mkdir -p "$WP_STATE" &&
-        git -C "$1" rev-parse HEAD > "$WP_STATE/wallpapers.rev" &&
-        git -C "$1" ls-files -z > "$WP_STATE/wallpapers.files" &&
+        ugit -C "$1" rev-parse HEAD > "$WP_STATE/wallpapers.rev" &&
+        ugit -C "$1" ls-files -z > "$WP_STATE/wallpapers.files" &&
         rm -rf "$1/.git"
 }
 # wp_media_only <dir> <list>: of the repo's files (the list), only those in its folders stay — its
@@ -62,26 +62,26 @@ wp_sync() {
     if [ -d "$dir/.git" ]; then
         # a clone made before: updated, then plain files when nothing in it is the user's
         info "Cập nhật hình nền"
-        run git -C "$dir" pull --ff-only -q || { warn "Không cập nhật được hình nền"; return 0; }
-        if [ -z "$(git -C "$dir" status --porcelain 2>/dev/null)" ] && [ -z "$(git -C "$dir" log --oneline '@{u}..' 2>/dev/null)" ]; then
+        run ugit -C "$dir" pull --ff-only -q || { warn "Không cập nhật được hình nền"; return 0; }
+        if [ -z "$(ugit -C "$dir" status --porcelain 2>/dev/null)" ] && [ -z "$(ugit -C "$dir" log --oneline '@{u}..' 2>/dev/null)" ]; then
             info "Bỏ .git của repo hình nền (chỉ giữ ảnh — bớt một nửa dung lượng)"
             if dry; then echo "[dry-run] rm -rf $dir/.git"; else wp_note "$dir" || warn "Không bỏ được %1/.git" "$dir"; fi
         else
             info "%1 có thay đổi riêng — giữ nguyên repo git" "$dir"
         fi
     elif [ -s "$rev" ] && [ -d "$dir" ]; then
-        local remote; remote="$(git ls-remote "$WALLPAPER_REPO" HEAD 2>/dev/null | cut -f1)"
+        local remote; remote="$(ugit ls-remote "$WALLPAPER_REPO" HEAD 2>/dev/null | cut -f1)"
         [ -n "$remote" ] || { warn "Không kiểm tra được repo hình nền (%1)" "$WALLPAPER_REPO"; return 0; }
         [ "$remote" = "$(cat "$rev")" ] && { info "Hình nền đã mới nhất"; return 0; }
         info "Tải bản mới của hình nền (%1)" "$WALLPAPER_REPO"
         if dry; then echo "[dry-run] git clone --depth 1 $WALLPAPER_REPO $part → $dir"; return 0; fi
         wp_room "$dir" || return 0
         rm -rf "$part"
-        git clone --depth 1 --progress "$WALLPAPER_REPO" "$part" || { rm -rf "$part"; warn "Không tải được hình nền"; return 0; }
+        ugit clone --depth 1 --progress "$WALLPAPER_REPO" "$part" || { rm -rf "$part"; warn "Không tải được hình nền"; return 0; }
         # the commit + file list are noted only once the new files are in: a copy that fails (or is
         # cut short) is downloaded again next time instead of "up to date" with the old files
         local new="$list.new" f commit
-        if ! commit="$(git -C "$part" rev-parse HEAD)" || ! git -C "$part" ls-files -z > "$new"; then
+        if ! commit="$(ugit -C "$part" rev-parse HEAD)" || ! ugit -C "$part" ls-files -z > "$new"; then
             rm -rf "$part" "$new"; soft_fail "Không cập nhật được hình nền"; return 0
         fi
         rm -rf "$part/.git"
@@ -103,7 +103,7 @@ wp_sync() {
         if [ -d "$dir" ] && ! dry; then rmdir "$dir"; fi
         # (a clone cut off — a full disk, the network — leaves .git and half the files: the folder,
         # empty before, made empty again)
-        run git clone --depth 1 --progress "$WALLPAPER_REPO" "$dir" || { dry || { rm -rf -- "$dir"; mkdir -p -- "$dir"; }; warn "Không tải được hình nền"; return 1; }
+        run ugit clone --depth 1 --progress "$WALLPAPER_REPO" "$dir" || { dry || { rm -rf -- "$dir"; mkdir -p -- "$dir"; }; warn "Không tải được hình nền"; return 1; }
         dry || wp_note "$dir" || warn "Không bỏ được %1/.git" "$dir"
     else
         warn "%1 đã có file nhưng không phải repo hình nền — bỏ qua (chuyển file đi rồi chạy lại)." "$dir"

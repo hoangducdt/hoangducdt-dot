@@ -448,7 +448,7 @@ test("AUR_REVIEW=yes: an AUR package is built only with its files approved (hash
         assert.match(fs.readFileSync(log, "utf8"), /makepkg aurpkg/);
         assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /--aur-review\) [\s\S]*scripts\/aur-review\.sh/);
         // the shell's installer builds its AUR packages this way too (not paru -S beside the ticket)
-        assert.match(fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8"), /SELL_AUR_CMD="bash \$DOT\/scripts\/aur-build\.sh" bash "\$dir\/scripts\/install\.sh"/);
+        assert.match(fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8"), /SELL_AUR_CMD="bash \$DOT\/scripts\/aur-build\.sh" bash "\$src\/scripts\/install\.sh"/);
         fs.writeFileSync(appr, ""); fs.writeFileSync(log, "");
         r = spawnSync("bash", [path.join(root, "scripts/aur-build.sh"), "aurpkg"], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT: root, HOME: d, XDG_CACHE_HOME: path.join(d, "cache"), XDG_STATE_HOME: path.join(d, "state"), DOT_DRY: "0", AUR_REVIEW: "yes", AUR_APPROVED: appr, DOT_LANG: "vi" } });
         assert.notEqual(r.status, 0, "aur-build.sh: refused unapproved");
@@ -1460,12 +1460,16 @@ test("wallpapers: an update whose copy fails is tried again next time (the new c
 test("sell --update: optional groups added to the shell since the last install are installed; the ones known before are left as the user has them (audit 3 R3#5)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sellg-"));
     try {
-        const sell = path.join(d, "sell"), state = path.join(d, "state"), log = path.join(d, "args.log");
-        fs.mkdirSync(path.join(sell, "scripts"), { recursive: true });
-        const g = (...a) => spawnSync("git", ["-C", sell, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
-        const inst = groups => fs.writeFileSync(path.join(sell, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`);
-        inst(["record", "input", "fingerprint"]); g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-qm", "1");
-        const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; git() { [ "$1" = -C ] && [ "$3" = pull ] && return 0; command git "$@"; }; main`], { encoding: "utf8", env: { ...process.env, HOME: d, SELL_DIR: sell, DOT_STATE: state, DOT_DRY: "0", ...env } });
+        const sell = path.join(d, "sell"), up = path.join(d, "up"), state = path.join(d, "state"), log = path.join(d, "args.log");
+        fs.mkdirSync(path.join(up, "scripts"), { recursive: true });
+        const g = (cwd, ...a) => spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        // (the shell's upstream: the module runs its installer from a root-owned copy of the clone's
+        // commit, fetched from SELL_REPO — audit 9 R2-H1; a fake sudo, the copy under the test's folder)
+        const inst = groups => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`); g(up, "add", "-A"); g(up, "commit", "-qm", groups.join(" ")); };
+        g(d, "init", "-q", "-b", "main", up); fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); inst(["record", "input", "fingerprint"]); g(d, "clone", "-q", up, sell);
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
+        fs.mkdirSync(path.join(d, "run"));
+        const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: state, DOT_DRY: "0", ...env } });
         let r = go({});                                   // the install: every group but fingerprint (module 94's)
         assert.equal(r.status, 0, r.stdout + r.stderr);
         inst(["record", "input", "fingerprint", "codes"]);   // a group added later
@@ -2344,18 +2348,21 @@ function devDotnet(opts) {
     fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": opts.latest || "10.0.405", releases: [{ sdks: [{ version: "10.0.405", files: [
         { name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/x.tar.gz", hash: opts.badHash ? "0".repeat(128) : sha },
         { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/a.tar.gz", hash: sha }] }] }] }));
+    // (root's files: a stand-in sudo — the profile.d file lands in the scratch folder, never /etc)
+    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$1" in test) exit 1;; mkdir) exit 0;; tee) cat > "$(dirname "$REL")/profile.d";; esac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "curl"), opts.offline ? "#!/bin/sh\nexit 7\n"
         : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
     const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000") } });
     const read = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null;
     const out = { log: r.stdout + r.stderr, conf: read(path.join(home, ".config/fish/conf.d/dotnet.fish")),
         env: read(path.join(home, ".config/environment.d/60-dotnet.conf")),
+        profile: read(path.join(d, "profile.d")),
         sdk: read(path.join(home, ".dotnet/dotnet")), ran: fs.existsSync(ran),
         dll: read(path.join(home, ".dotnet/sdk/10.0.405/dotnet.dll")),
         unpacking: fs.existsSync(path.join(home, ".dotnet/.hoangducdt-dot-unpacking")),
         cache: fs.existsSync(path.join(home, ".cache/hoangducdt-dot")) ? fs.readdirSync(path.join(home, ".cache/hoangducdt-dot")) : [],
         inRepo: opts.fold ? fs.readdirSync(path.join(dot, "home/.config/fish/conf.d")) : [] };
-    if (opts.after) opts.after(home);
+    if (opts.after) opts.after(home, bin);
     fs.rmSync(d, { recursive: true });
     return out;
 }
@@ -2376,9 +2383,15 @@ test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), fi
     assert.equal(r.unpacking, false);
     assert.deepEqual(r.cache, [], "the download is removed");
     assert.match(r.conf, /set -gx DOTNET_ROOT \$HOME\/\.dotnet/);
-    assert.match(r.conf, /fish_add_path -g \$HOME\/\.dotnet \$HOME\/\.dotnet\/tools/);
+    // (the SDK first; the tools a user installs into ~/.dotnet/tools last — never ahead of /usr/bin; audit 9 R2-M3)
+    assert.match(r.conf, /fish_add_path -g \$HOME\/\.dotnet\n\s*fish_add_path -g -a \$HOME\/\.dotnet\/tools/);
     assert.match(r.env, /^DOTNET_ROOT=\$\{HOME\}\/\.dotnet$/m);
-    assert.match(r.env, /^PATH=\$\{HOME\}\/\.dotnet:\$\{HOME\}\/\.dotnet\/tools:\$\{PATH\}$/m);
+    assert.match(r.env, /^PATH=\$\{HOME\}\/\.dotnet:\$\{PATH\}:\$\{HOME\}\/\.dotnet\/tools$/m);
+    // a login shell other than fish: niri-session takes PATH from it (audit 9 R3-E1)
+    assert.match(r.log, /sudo tee \/etc\/profile\.d\/hoangducdt-dotnet\.sh/);
+    assert.match(r.profile, /PATH="\$HOME\/\.dotnet:\$PATH:\$HOME\/\.dotnet\/tools"/);
+    assert.equal(spawnSync("sh", ["-n", "-c", r.profile]).status, 0, "valid sh");
+    assert.match(r.log, /đăng nhập lại/i, "says a new login is needed (audit 9 R4-9)");
     assert.match(r.env, /^DOTNET_CLI_TELEMETRY_OPTOUT=1$/m, "no telemetry (audit 8 R2-L1)");
     assert.match(r.conf, /set -gx DOTNET_CLI_TELEMETRY_OPTOUT 1/);
     // the archive not matching the list's sha512: nothing unpacked
@@ -2409,10 +2422,11 @@ test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), fi
     assert.match(r.log, /liên kết vào repo/);
     assert.notEqual(r.env, null);
     // --restore takes the files away again; one changed since is kept aside (audit 8 R4-L10)
-    devDotnet({ have: "10.0.405", after: home => {
+    // (the stand-in sudo on PATH: the run's root line — /etc/profile.d — never reaches the real one)
+    devDotnet({ have: "10.0.405", after: (home, bin) => {
         const envd = path.join(home, ".config/environment.d/60-dotnet.conf");
         fs.appendFileSync(envd, "X=1\n");
-        const x = spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_LANG: "vi" } });
+        const x = spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_LANG: "vi" } });
         assert.equal(fs.existsSync(path.join(home, ".config/fish/conf.d/dotnet.fish")), false, x.stdout + x.stderr);
         assert.equal(fs.existsSync(envd), false);
         assert.equal(fs.existsSync(envd + ".da-sua"), true);
@@ -2424,7 +2438,7 @@ test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), fi
     assert.equal(r.env, null, "no SDK: no session PATH for it");
 });
 
-// Google Antigravity: the app and its CLI (CachyOS repo, AUR elsewhere), off by default, in the AI group
+// Google Antigravity: the app and its CLI (from the AUR, built with paru), off by default, in the AI group
 test("antigravity: puts in the app and its CLI, in the AI group, off by default", () => {
     const out = runMod("antigravity", {}, {});
     assert.match(out, /pkg_install antigravity$/m);

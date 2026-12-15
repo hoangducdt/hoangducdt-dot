@@ -294,5 +294,5 @@ test("install.sh: a real run drops every PATH folder the user can change (theirs
         const test = spawnSync("bash", ["-c", '. "$T_ROOT/lib/paths.sh"; trusted_path "$1" "$2"', "_", mine + ":/usr/bin", mine], { encoding: "utf8", env: { ...process.env, T_ROOT: root } });
         assert.equal(test.stdout, mine + ":/usr/bin", "the tests' fake commands");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
-    assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /\[ -n "\$DRY" \] \|\| \{ PATH="\$\(trusted_path "\$PATH" "\$\{DOT_TEST_BIN:-\}"\)"; export PATH; \}/);
+    assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /\[ -n "\$DRY" \] \|\| \{ PATH="\$\(trusted_path "\$PATH" "\$\(test_bin\)"\)"; export PATH; \}/);
 });

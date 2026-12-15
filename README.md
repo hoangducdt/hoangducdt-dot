@@ -190,6 +190,8 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | Game | `proton-ge-custom-bin` |
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | OneDrive | `onedrive-abraunegg`, `onedrivegui` |
+| Codex | `chatgpt-desktop` |
+| Antigravity | `antigravity`, `antigravity-cli` |
 
 Cài bằng giao diện đồ hoạ: trang **Tóm tắt** có ô "Gói AUR sẽ build" — đúng các gói AUR của những phần và phần
 mềm đã chọn (kể cả của shell). Chọn **Đọc và duyệt PKGBUILD trước** (bật `AUR_REVIEW=yes`), rồi bấm **Đọc** từng

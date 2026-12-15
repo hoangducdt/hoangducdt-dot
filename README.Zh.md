@@ -181,6 +181,8 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 | 游戏 | `proton-ge-custom-bin` |
 | 编程 | `visual-studio-code-bin`、`rider`、`playwright-cli`、`powershell-bin` |
 | OneDrive | `onedrive-abraunegg`、`onedrivegui` |
+| Codex | `chatgpt-desktop` |
+| Antigravity | `antigravity`、`antigravity-cli` |
 
 用图形界面安装：“摘要”页有一个“将构建的 AUR 软件包”框 — 正是所选部分和软件的 AUR 软件包（包括外壳的）。选择
 **先阅读并批准 PKGBUILD**（开启 `AUR_REVIEW=yes`），然后逐个软件包点击 **阅读**：文件列表、PKGBUILD 和其他文件

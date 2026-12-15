@@ -52,14 +52,14 @@ main() {
             warn "OneDrive: bỏ qua thư mục %1 — không dùng thư mục hệ thống (chọn trong thư mục nhà hoặc trên ổ)" "$d"; continue
         fi
         # a drive not mounted (yet): never a folder on the root disk in its place
-        if drive_unmounted "$d"; then warn "OneDrive: ổ chứa %1 chưa được gắn — chưa tạo thư mục (gắn ổ rồi chạy %2/scripts/onedrive.sh)" "$d" "$DOT"; continue; fi
+        if drive_unmounted "$d"; then warn "OneDrive: ổ chứa %1 chưa được gắn — chưa tạo thư mục (gắn ổ rồi chạy %2/scripts/onedrive.sh)" "$d" "${DOT_REPO:-$DOT}"; continue; fi
         if dry; then echo "[dry-run] mkdir -p $d"
         elif mkdir -p "$d" 2>/dev/null; then info "+ %1" "$d"
         else as_root mkdir -p "$d"; as_root chown "$USER:" "$d"; fi
     done
     # the client config + a OneDriveGUI profile pointing at it: OneDriveGUI lists the account at
     # once, only the Microsoft sign-in is left (its Login button)
-    bash "$DOT/scripts/onedrive-profile.sh" || warn "OneDrive: chưa tạo được profile — chạy %1/scripts/onedrive.sh" "$DOT"
+    bash "$DOT/scripts/onedrive-profile.sh" || warn "OneDrive: chưa tạo được profile — chạy %1/scripts/onedrive.sh" "${DOT_REPO:-$DOT}"
     # Signing in needs a browser and the keyboard: never during the install (under cage there is
     # neither, and the install would wait forever). It is the first thing to do on the desktop.
     # the sync tray icon at login; OneDriveGUI writes its settings back on exit, so right before it
@@ -70,6 +70,6 @@ main() {
     # both left for the desktop: the shell lists them (Settings → About → Left to do after the install)
     next_step onedrive-login
     next_step onedrive-mount
-    info "OneDrive: đã cài, tạo thư mục và profile. Sau khi vào desktop: Cài đặt → Giới thiệu → Việc còn lại (OneDriveGUI → Login; ổ rclone: %1/scripts/onedrive.sh --mount-only)" "$DOT"
+    info "OneDrive: đã cài, tạo thư mục và profile. Sau khi vào desktop: Cài đặt → Giới thiệu → Việc còn lại (OneDriveGUI → Login; ổ rclone: %1/scripts/onedrive.sh --mount-only)" "${DOT_REPO:-$DOT}"
     return 0
 }

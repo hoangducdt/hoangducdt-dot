@@ -53,14 +53,24 @@ advisory được công bố sau đó, ghi công bạn nếu bạn muốn.
 
 ## Thiết kế bảo mật
 
-- **Vé sudo không cho mã tải về dùng lại.** Mật khẩu chỉ nhập một lần trên TTY; vé sudo gắn với
-  terminal đó, được giữ khi `install.sh` còn chạy và huỷ (`sudo -k`) khi kết thúc. Mã của bên thứ ba
-  tải từ Internet (fisher, trình cài Claude Code) chạy tách khỏi TTY (`untrusted`: `setsid`, không
-  stdin) nên không dùng được vé đó. Riêng bộ cài của shell (dự án anh em) chạy với vé vì nó cài gói —
-  ghim nó bằng `SELL_REF`. Gói AUR thì không: PKGBUILD (không hiện ra
-  cho bạn xem) chỉ chạy trong `makepkg` tách khỏi TTY, không `--syncdeps`; gói phụ thuộc lấy từ repo
-  theo `.SRCINFO`, và chính bộ cài `pacman -U` gói đã build — một PKGBUILD xấu chỉ có quyền người dùng
-  khi build (gói cài vào thì vẫn là mã bạn tin: scriptlet của nó chạy bằng root).
+- **Vé sudo không cho mã tải về dùng lại.** Mật khẩu chỉ nhập một lần trên TTY; vé sudo gắn với terminal đó, được giữ
+  khi `install.sh` còn chạy và huỷ (`sudo -k`) khi kết thúc. Mã của bên thứ ba tải từ Internet (gói AUR khi build, trình
+  cài Claude Code, fisher, rustup) chạy tách khỏi TTY (`untrusted`: phiên riêng, không stdin, không nhận các biến `DOT*`
+  của bộ cài) nên không dùng được vé đó; khi nó trả về, mọi tiến trình nó còn để lại trong phiên (và trong scope systemd
+  riêng của nó, khi có systemd của người dùng) bị dừng. Mã đó vẫn chạy bằng chính tài khoản của bạn, nên có thể sửa mọi
+  tệp của bạn — vì vậy ngay sau khi nhập mật khẩu, trước module đầu tiên, bộ cài chép chính nó sang một thư mục chỉ root
+  ghi được trong `/run` rồi chạy tiếp từ bản đó: TTY giữ vé không bao giờ source, chạy hay chép bằng root một tệp mà tài
+  khoản của bạn sửa được sau khi mã tải về đã chạy (`install.sh --update` làm như vậy ngay sau khi kéo bản mới). Bộ cài
+  của shell (dự án anh em) chạy với vé vì nó cài gói — nhưng từ một bản do root tự tải đúng commit của bản clone từ
+  `SELL_REPO`, không phải từ bản clone trong thư mục nhà; ghim nó bằng `SELL_REF`. Mọi lệnh git của bộ cài chạy tách khỏi
+  TTY và bỏ qua cấu hình git của bạn (`~/.gitconfig`: hook, `core.hooksPath`, `core.fsmonitor`, template). Gói AUR:
+  PKGBUILD chỉ chạy trong `makepkg` tách khỏi TTY, không `--syncdeps`; gói phụ thuộc lấy từ repo theo `.SRCINFO`, và chính
+  bộ cài `pacman -U` gói đã build — một PKGBUILD xấu chỉ có quyền người dùng khi build (gói cài vào thì vẫn là mã bạn
+  tin: scriptlet của nó chạy bằng root).
+- **Giới hạn.** Một tiến trình của mã tải về tự thoát ra ngoài (qua D-Bus / `systemd-run --user`) vẫn có thể sửa tệp của
+  bạn trong lúc cài, nhưng không chạm được bản sao root mà TTY chạy. Mã đã chạy bằng tài khoản của bạn có thể ảnh hưởng
+  tới lần chạy sau do chính bạn khởi động (ví dụ đổi cấu hình shell đăng nhập để bắt mật khẩu sudo) — nếu nghi một gói
+  AUR hay chương trình đã cài là độc, coi tài khoản đó như đã bị xâm nhập.
 - **Dịch vụ root tự build lại quickshell.** Hook pacman `/etc/pacman.d/hooks/hoangducdt-quickshell-qt.hook`
   chạy `hoangducdt-quickshell-rebuild.service` (root, không hỏi mật khẩu) khi Qt được cập nhật mà
   quickshell còn build trên Qt cũ. Root không dùng gì do tài khoản đăng nhập kiểm soát: `git`/`makepkg`

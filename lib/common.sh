@@ -2,6 +2,9 @@
 # Helpers for modules/*.sh (sourced by engine/run.sh). Every side effect goes through these so
 # DOT_DRY=1 (--dry-run) prints instead of doing.
 DOT="${DOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# the user's checkout: where home/ is linked from (a real run runs DOT from a root-owned copy of it —
+# lib/trust.sh dot_seal; links into that copy would die with it)
+DOT_REPO="${DOT_REPO:-$DOT}"
 # Values picked in the installer (engine/run.sh --set, or the options' defaults) win over config.env.
 declare -A __picked=()
 if [ -n "${DOT_OPTKEYS:-}" ] && [ -f "$DOT_OPTKEYS" ]; then
@@ -82,9 +85,10 @@ progress_tr() {
         esac
     done
 }
-# Run code fetched from the Internet detached from the TTY: sudo keeps its ticket per terminal, so
-# what runs here can't reuse the password given at the start (it gets no sudo at all).
-untrusted() { setsid -w "$@" </dev/null; }
+# untrusted (code fetched from the Internet: off the TTY, nothing left running), ugit (git off the
+# TTY, without the user's git config): lib/trust.sh
+# shellcheck source=trust.sh
+. "$(dirname "${BASH_SOURCE[0]}")/trust.sh"
 
 # packages/<group>.txt → names (comments and blanks dropped)
 pkgs() { sed -e 's/#.*//' "$DOT/packages/$1.txt" | awk 'NF {print $1}'; }
@@ -267,7 +271,7 @@ home_gen() {
     local p="$1" rel="${1#"$HOME"/}" body
     if dry; then echo "[dry-run] write $p"; cat >/dev/null; return 0; fi
     body="$(cat)"
-    case "$(realpath -m -- "$(dirname "$p")")/" in "$(realpath -m -- "$DOT/home")"/*)
+    case "$(realpath -m -- "$(dirname "$p")")/" in "$(realpath -m -- "$DOT_REPO/home")"/*)
         info "Không ghi %1: thư mục này là liên kết vào repo" "$p"; return 0 ;; esac
     if [ -e "$p" ] && ! grep -q 'hoangducdt-dot' "$p"; then info "Giữ %1 (không phải tệp của bộ cài)" "$p"; return 0; fi
     mkdir -p "$(dirname "$p")" && printf '%s\n' "$body" > "$p" || return 1
@@ -457,7 +461,7 @@ drop_dead_links() {
     local l
     while IFS= read -r -d '' l; do
         [ -e "$l" ] && continue
-        case "$(readlink "$l")" in "$DOT/home/"*) run rm -f "$l" ;; esac
+        case "$(readlink "$l")" in "$DOT_REPO/home/"*) run rm -f "$l" ;; esac
     done < <(find "$HOME/.config" "$HOME/.local" -maxdepth 6 -type l -print0 2>/dev/null)
 }
 
@@ -468,17 +472,17 @@ drop_dead_links() {
 link_home() {
     local src rel dst
     while IFS= read -r -d '' src; do
-        rel="${src#"$DOT/home/"}"; dst="$HOME/$rel"
-        grep -qxF "$rel" "$DOT/home.local" 2>/dev/null && continue
+        rel="${src#"$DOT_REPO/home/"}"; dst="$HOME/$rel"
+        grep -qxF "$rel" "$DOT_REPO/home.local" 2>/dev/null && continue
         # a folder on the way is already a link into the repo (a "folded" layout): the file is
         # reached already — linking/backing up there would act on the repo's own file
-        case "$(realpath -m -- "$(dirname "$dst")")/" in "$(realpath -m -- "$DOT/home")"/*) continue ;; esac
+        case "$(realpath -m -- "$(dirname "$dst")")/" in "$(realpath -m -- "$DOT_REPO/home")"/*) continue ;; esac
         run mkdir -p "$(dirname "$dst")"
         # files the shell / the apps change (home.copy): a copy, never a link — their edits stay in $HOME,
         # the repo stays clean. Placed once (listed in $COPIED); after that the copy is the user's.
         # The repo's version as copied is kept ($state/copied/<rel>): when a pull changes it, that is
         # said once, with the diff of what changed (the user's file is never touched).
-        if grep -qxF "$rel" "$DOT/home.copy" 2>/dev/null; then
+        if grep -qxF "$rel" "$DOT_REPO/home.copy" 2>/dev/null; then
             local state="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}"
             local copied="$state/copied.list" base="$state/copied/$rel"
             if [ ! -L "$dst" ] && [ -e "$dst" ] && grep -qxF "$rel" "$copied" 2>/dev/null; then
@@ -491,7 +495,7 @@ link_home() {
                 fi
                 continue
             fi
-            if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$DOT/home/"* ]]; then run rm -f "$dst"; else backup "$dst"; fi
+            if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$DOT_REPO/home/"* ]]; then run rm -f "$dst"; else backup "$dst"; fi
             if dry; then echo "[dry-run] chép $rel"
             elif cp -- "$src" "$dst"; then
                 manifest copy "$dst"; mkdir -p "$(dirname "$copied")" && { grep -qxF "$rel" "$copied" 2>/dev/null || echo "$rel" >> "$copied"; }
@@ -515,7 +519,7 @@ link_home() {
                 backup "$dst"
                 if run ln -s "$src" "$dst"; then manifest link "$dst"; else soft_fail "$(t "Không liên kết được") ~/$rel"; fi ;;
         esac
-    done < <(find "$DOT/home" -type f -print0)
+    done < <(find "$DOT_REPO/home" -type f -print0)
     return 0
 }
 

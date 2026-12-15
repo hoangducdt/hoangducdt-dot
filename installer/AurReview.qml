@@ -52,6 +52,7 @@ Rectangle {
     // (one still running for another choice: stopped, its output dropped, started again once it ended)
     property bool relistWanted: false
     property bool refetchWanted: false
+    property var refusedBefore: []    // rows refused before a relist (Aur.merge keeps them refused)
     function relist(): void {
         listed = false; listing = true; names = []; viewing = -1;
         if (lister.running) { relistWanted = true; lister.running = false; return; }
@@ -61,7 +62,8 @@ Rectangle {
     }
     function refetch(): void {
         if (!reviewOn) return;
-        if (!names.length) { rows = []; viewing = -1;
+        // (the refusals kept: a relist empties names first, then lists them again — audit 9 R4-6)
+        if (!names.length) { refusedBefore = refusedBefore.concat(rows.filter(r => r.state === "refused")); rows = []; viewing = -1;
             // (one still fetching for the earlier choice: its output dropped)
             if (fetcher.running) { refetchWanted = true; fetcher.running = false; } else fetching = false;
             return; }
@@ -104,7 +106,7 @@ Rectangle {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (root.refetchWanted) return;
-                root.rows = Aur.merge(root.rows, text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { name: f[0], hash: f[1], state: f[2], dir: f[3] }; }));
+                root.rows = Aur.merge(root.rows.concat(root.refusedBefore), text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { name: f[0], hash: f[1], state: f[2], dir: f[3] }; }));
                 root.fetching = false;
             }
         }

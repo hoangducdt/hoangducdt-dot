@@ -53,16 +53,26 @@ when the fix is on `main`; the advisory is published after that, crediting you i
 
 ## Security design
 
-- **Downloaded code cannot reuse the sudo ticket.** The password is typed once on the TTY; the sudo
-  ticket belongs to that terminal, is kept alive only while `install.sh` runs and is dropped
-  (`sudo -k`) when it ends. Third-party code fetched from the Internet (fisher, the Claude Code
-  installer) runs detached from the TTY (`untrusted`: `setsid`, no stdin), so it cannot use that
-  ticket. The exception is the shell's own installer (the sibling project), which runs with the ticket
-  because it installs packages — pin it with `SELL_REF`. AUR packages are not an exception: their PKGBUILD
-  (not shown to you) runs only inside `makepkg` detached from the TTY, without `--syncdeps`;
-  dependencies come from the repos per `.SRCINFO`, and the installer itself runs `pacman -U` on the
-  package built — a malicious PKGBUILD gets only your user's rights while it builds (the package you
-  install is still code you trust: its scriptlet runs as root).
+- **Downloaded code cannot reuse the sudo ticket.** The password is typed once on the TTY; the sudo ticket belongs to that
+  terminal, is kept alive only while `install.sh` runs and is dropped (`sudo -k`) when it ends. Third-party code fetched
+  from the Internet (AUR packages while building, the Claude Code installer, fisher, rustup) runs detached from the TTY
+  (`untrusted`: its own session, no stdin, does not receive the installer's `DOT*` variables), so it cannot use that
+  ticket; when it returns, every process it left behind in the session (and in its own systemd scope, when there is a
+  user systemd) is stopped. That code still runs as your own account, so it can modify any of your files — that is why,
+  right after you type the password and before the first module, the installer copies itself to a root-only directory
+  in `/run` and continues from that copy: the TTY holding the ticket never sources, runs or copies as root a file that
+  your account could change after downloaded code has run (`install.sh --update` does the same right after pulling the
+  new version). The shell's own installer (the sibling project) runs with the ticket because it installs packages — but
+  from a copy that root itself fetched, at exactly the commit of the clone from `SELL_REPO`, not from the clone in your
+  home folder; pin it with `SELL_REF`. Every git command of the installer runs detached from the TTY and ignores your
+  git configuration (`~/.gitconfig`: hooks, `core.hooksPath`, `core.fsmonitor`, templates). AUR packages: the PKGBUILD
+  runs only inside `makepkg` detached from the TTY, without `--syncdeps`; dependencies come from the repos per
+  `.SRCINFO`, and the installer itself runs `pacman -U` on the package built — a malicious PKGBUILD gets only your
+  user's rights while it builds (the package you install is still code you trust: its scriptlet runs as root).
+- **Limits.** A process of downloaded code that escapes by itself (via D-Bus / `systemd-run --user`) can still modify
+  your files during the install, but cannot touch the root copy that the TTY runs. Code that has run as your account can
+  affect a later run that you start yourself (for example by changing the login shell's configuration to capture the
+  sudo password) — if you suspect an AUR package or an installed program is malicious, treat that account as compromised.
 - **A root service rebuilds quickshell.** The pacman hook `/etc/pacman.d/hooks/hoangducdt-quickshell-qt.hook`
   starts `hoangducdt-quickshell-rebuild.service` (root, no password asked) when Qt is updated and
   quickshell was built on the old Qt. Root uses nothing the login account controls: `git`/`makepkg` run

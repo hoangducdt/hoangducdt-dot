@@ -8,6 +8,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.0 — 2026-12-15
+
 ### Thêm
 
 - Module Antigravity (nhóm AI, tắt sẵn): ứng dụng Google Antigravity (`antigravity`) và CLI đi kèm (`antigravity-cli`, lệnh `agy`); kho CachyOS, trên Arch lấy từ AUR.
@@ -16,31 +18,6 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
   khoá của shell bằng vân tay (shell 5.84); thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn (shell 5.87).
 - Dịch vụ hệ thống: tạo CSDL plocate lúc cài và bật `plocate-updatedb.timer`, để launcher của shell tìm tệp
   bằng `@` (shell 5.80) có dữ liệu ngay và luôn mới.
-
-### Sửa
-
-- Module Lập trình cài thêm SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (đặt `DOTNET_ROOT` và PATH cho fish)
-  — gói `dotnet-sdk` của Arch chỉ có dòng 10.0.1xx, C# Dev Kit (C# Doctor) cần 10.0.400 trở lên nên báo thiếu SDK.
-  Máy đã cài: `install.sh --repair dev`.
-- Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
-- Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB; trên Arch không có kho CachyOS thì lấy
-  từ AUR) — trước chỉ có CLI. Máy đã cài: `install.sh --repair codex`.
-- Đăng nhập Codex / Claude Code / GitHub CLI, tải trình duyệt cho playwright-cli và đăng ký vân tay giờ hiện ở
-  Cài đặt → Giới thiệu của shell như việc còn lại sau khi cài (tự mất khi đã làm), không chỉ nằm trong log.
-- Giao diện chữ: mỗi nhóm một tiêu đề, số gõ đúng số hiện; câu hỏi duyệt PKGBUILD hỏi sau khi chọn ngôn ngữ, một lần;
-  lỗi cuối chỉ `install.sh --resume`.
-- `install.sh` kiểm tham số (`--repair`, `--resume`, `--config`, `--plan`) trước khi hỏi mật khẩu sudo; `KEY=-` trong
-  tệp `--config` là để trống; đặt `umask 022`.
-- Cài Claude Code bỏ qua cài đặt khi thiếu `jq` thì báo (và `jq` nay có trong gói lõi).
-- Card mạng dây không còn nhận nhầm card ảo (`ifb`, `veth`…); trên btrfs, tìm tệp `@` thấy cả thư mục home.
-- Logo fastfetch động chạy 3 vòng rồi đứng yên (trước lặp mãi, terminal vẽ lại liên tục).
-- Dịch vụ build lại Quickshell build bằng một uid riêng, có `PrivateTmp`/`ProtectHome`/`NoNewPrivileges`; đường dẫn bộ
-  cài có ký tự lạ không còn lọt vào script của root.
-
-## v1.0.0 — 2026-12-14
-
-### Thêm
-
 - Giao diện cài đồ hoạ: đọc và duyệt PKGBUILD các gói AUR ngay ở trang Tóm tắt (Đọc / Duyệt / Không duyệt) —
   không còn câu hỏi `[Y/n]` trên TTY trước khi cửa sổ mở và không phải đọc trong `less`; giao diện chữ vẫn hỏi.
 - `install.sh --aur-review [<gói>…]`: đọc và duyệt PKGBUILD các gói AUR trước khi build; tuỳ chọn
@@ -94,6 +71,23 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Module Lập trình cài thêm SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (đặt `DOTNET_ROOT` và PATH cho fish)
+  — gói `dotnet-sdk` của Arch chỉ có dòng 10.0.1xx, C# Dev Kit (C# Doctor) cần 10.0.400 trở lên nên báo thiếu SDK.
+  Máy đã cài: `install.sh --repair dev`.
+- Module Claude Code không còn báo xong khi tải bộ cài lỗi (mất mạng, bị chặn) hay cài xong mà `claude` không chạy.
+- Module Codex cài kèm ứng dụng ChatGPT desktop (`chatgpt-desktop`, ~1,5 GB; trên Arch không có kho CachyOS thì lấy
+  từ AUR) — trước chỉ có CLI. Máy đã cài: `install.sh --repair codex`.
+- Đăng nhập Codex / Claude Code / GitHub CLI, tải trình duyệt cho playwright-cli và đăng ký vân tay giờ hiện ở
+  Cài đặt → Giới thiệu của shell như việc còn lại sau khi cài (tự mất khi đã làm), không chỉ nằm trong log.
+- Giao diện chữ: mỗi nhóm một tiêu đề, số gõ đúng số hiện; câu hỏi duyệt PKGBUILD hỏi sau khi chọn ngôn ngữ, một lần;
+  lỗi cuối chỉ `install.sh --resume`.
+- `install.sh` kiểm tham số (`--repair`, `--resume`, `--config`, `--plan`) trước khi hỏi mật khẩu sudo; `KEY=-` trong
+  tệp `--config` là để trống; đặt `umask 022`.
+- Cài Claude Code bỏ qua cài đặt khi thiếu `jq` thì báo (và `jq` nay có trong gói lõi).
+- Card mạng dây không còn nhận nhầm card ảo (`ifb`, `veth`…); trên btrfs, tìm tệp `@` thấy cả thư mục home.
+- Logo fastfetch động chạy 3 vòng rồi đứng yên (trước lặp mãi, terminal vẽ lại liên tục).
+- Dịch vụ build lại Quickshell build bằng một uid riêng, có `PrivateTmp`/`ProtectHome`/`NoNewPrivileges`; đường dẫn bộ
+  cài có ký tự lạ không còn lọt vào script của root.
 - `install.sh` chạy bằng root bị từ chối trước mọi lệnh (`--update`, `--restore`, `--uninstall`, `--rollback`…),
   không chỉ lúc cài; chỉ `--help`, `--version`, `--list` trả lời.
 - Máy không có `XDG_RUNTIME_DIR` và không ghi được thư mục trạng thái: bộ cài báo "Không tạo được tệp khoá: …"

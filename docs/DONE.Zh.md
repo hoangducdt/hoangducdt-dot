@@ -60,7 +60,7 @@
 - [x] `4.15` `HIGH` AUR 包在单独的 TTY 中构建（用不到 sudo 票据），安装器对构建好的包执行 `pacman -U` — 11/11 个包已真实验证（2026-12-06）→ `docs/4.15-aur-no-sudo-ticket.md`
 - [x] `4.16` `MEDIUM` 修复 2026-12-05 调查中发现的问题：SDDM helper 从 root 所有的副本运行、Node 22 测试命令、以 root 运行时的测试（2026-12-06）→ `docs/4.16-survey-fixes.md`
 - [x] `5.8` 可选的 KDE Connect 模块：端口 1714–1764 仅限私有网络，登录时启动守护进程（2026-12-06）→ `docs/5.8-kdeconnect.md`
-- [x] `5.9` 面向社区发布：README 截图/GIF、tag `v1.0.0` + CHANGELOG + Release、Discussions（2026-12-14）→ `docs/5.9-community-release.md`
+- [x] `5.9` 面向社区发布：README 截图/GIF、tag `v1.0.0` + CHANGELOG + Release、Discussions（2026-12-15）→ `docs/5.9-community-release.md`
 - [x] `5.10` 面向 2026-12-14 shell 功能批次的安装器部分：plocate 数据库 + `plocate-updatedb.timer`（`@` 文件搜索），检测到读取器时指纹模块安装 `fprintd`（2026-12-14，未在真机验证）→ `docs/5.10-sell-batch-support.md`
 - [x] `4.17` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` 安装前检查系统：报告所有缺失项（CachyOS、内核、limine、btrfs、snapper、niri ≥ 26.04），不半途安装（2026-12-06）→ `docs/4.18-preflight-system.md`
@@ -78,3 +78,4 @@
 - [x] `4.29` 在安装界面中审阅 AUR 的 PKGBUILD — 基础部分：`aur-review.sh --gui-*`，用窗口安装时不在 TTY 上询问（2026-12-07）→ `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` 在安装界面中审阅 AUR 的 PKGBUILD — “摘要”页上的框：阅读 / 批准 / 不批准（2026-12-07）→ `docs/4.29.1-aur-review-gui-ui.md`
 - [x] `4.31` 第 6 轮审计修复 — 安装器（Steam 正在运行却报告 ok、文字界面应用已保存的选择而非显示的值、`options.env` 的 `eval`、`--restore` 清单、字体总是"缺失"、`--doctor` 误报）（2026-12-10）→ `docs/4.31-audit6-fixes.md`
+- [x] `4.33` 修复第 7 轮审计问题——安装程序 `HIGH`（下载失败时 Claude 仍显示 ✓、指纹读取器）+ tag / Release `v1.0.0`（2026-12-15）→ `docs/4.33-audit7-fixes.md`

@@ -34,4 +34,3 @@
 ## 4. Optimization & pre-release verification
 
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*
-- [ ] `4.33` Fix audit round 7 — installer `HIGH` (Claude said ✓ when the download failed, fingerprint readers; tag `v1.0.0` left) → `docs/4.33-audit7-fixes.En.md`

@@ -34,4 +34,3 @@
 ## 4. Tối ưu & Kiểm định trước Release
 
 - *(audit `4.3` / lần 6 (sửa phần shell + chung: `4.30*`) + reset lịch sử `4.3.1` + việc chung hai repo: `../hoangducdt-sell/ROADMAP.md`)*
-- [ ] `4.33` Sửa lỗi audit lần 7 — bộ cài `HIGH` (Claude báo ✓ khi tải lỗi, đầu đọc vân tay; còn tag `v1.0.0`) → `docs/4.33-audit7-fixes.md`

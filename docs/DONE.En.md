@@ -60,7 +60,7 @@
 - [x] `4.15` `HIGH` AUR packages build on a separate TTY (cannot use the sudo ticket), the installer runs `pacman -U` on the built package — verified for real on 11/11 packages (2026-12-06) → `docs/4.15-aur-no-sudo-ticket.md`
 - [x] `4.16` `MEDIUM` Fixes from the 2026-12-05 survey: SDDM helper runs from the root-owned copy, Node 22 test command, tests when run as root (2026-12-06) → `docs/4.16-survey-fixes.md`
 - [x] `5.8` Optional KDE Connect module: ports 1714–1764 private network only, daemon at login (2026-12-06) → `docs/5.8-kdeconnect.md`
-- [x] `5.9` Community release: README screenshots/GIFs, tag `v1.0.0` + CHANGELOG + Release, Discussions (2026-12-14) → `docs/5.9-community-release.md`
+- [x] `5.9` Community release: README screenshots/GIFs, tag `v1.0.0` + CHANGELOG + Release, Discussions (2026-12-15) → `docs/5.9-community-release.md`
 - [x] `5.10` Installer part for the shell feature round of 2026-12-14: plocate database + `plocate-updatedb.timer` (`@` file search), fingerprint module installs `fprintd` when a reader is present (2026-12-14, not verified on a real machine) → `docs/5.10-sell-batch-support.md`
 - [x] `4.17` Language rule + three synchronized documentation versions — shared work, log in the shell repo (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` Pre-install system check: reports everything missing (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), never half-installs (2026-12-06) → `docs/4.18-preflight-system.md`
@@ -78,3 +78,4 @@
 - [x] `4.29` Reviewing AUR PKGBUILDs in the installer UI — the groundwork: `aur-review.sh --gui-*`, no TTY question when installing with the window (2026-12-07) → `docs/4.29-aur-review-gui.md`
 - [x] `4.29.1` Reviewing AUR PKGBUILDs in the installer UI — the box on the Summary page: Read / Approve / Don't approve (2026-12-07) → `docs/4.29.1-aur-review-gui-ui.md`
 - [x] `4.31` Fixes for audit round 6 — installer (Steam running reports ok, the text UI applies the saved choice instead of the displayed value, `options.env` `eval`, `--restore` manifest, font always "missing", `--doctor` reports wrongly) (2026-12-10) → `docs/4.31-audit6-fixes.md`
+- [x] `4.33` Fixes for audit round 7 — installer `HIGH` (Claude said ✓ when the download failed, fingerprint readers) + tag / Release `v1.0.0` (2026-12-15) → `docs/4.33-audit7-fixes.md`

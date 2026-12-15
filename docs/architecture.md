@@ -7,7 +7,7 @@
 # Kiến trúc — hoangducdt-dot
 
 Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
-Repo song song: `../hoangducdt-sell` (shell Quickshell, được cài bởi `modules/20-sell.sh`).
+Shell: `../hoangducdt-sell` (repo độc lập, được cài bởi `modules/20-sell.sh`; test ở đây chỉ kiểm phần giao tiếp với nó).
 
 ## Sơ đồ 1 — Cấu trúc & module chính
 

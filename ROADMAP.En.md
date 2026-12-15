@@ -33,4 +33,4 @@
 
 ## 4. Optimization & pre-release verification
 
-- *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` + work shared by both repos: `../hoangducdt-sell/ROADMAP.En.md`)*
+- *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` (done, in the shell): `../hoangducdt-sell/ROADMAP.En.md`)*

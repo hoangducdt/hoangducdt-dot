@@ -1,6 +1,6 @@
 # hoangducdt-dot — rule chung cho agent
 
-Dotfiles + bộ cài cả hệ thống (CachyOS "No Desktop" → niri + shell Hoàng Đức Sell). Repo song song với `../hoangducdt-sell` (shell; bộ cài clone nó từ GitHub, nên bản cài sạch chỉ có những gì đã push); làm việc ở repo nào cũng được, nhưng giữ ROADMAP hai bên khớp nhau. Trả lời theo mục **Ngôn ngữ** ngay dưới.
+Dotfiles + bộ cài cả hệ thống (CachyOS "No Desktop" → niri + shell Hoàng Đức Sell). Shell `hoangducdt-sell` là repo độc lập mà bộ cài dùng (clone từ GitHub, nên bản cài sạch chỉ có những gì đã push; CI clone nó cạnh repo này): dot chỉ kiểm phần giao tiếp nó thật sự dùng (`scripts/install.sh`, bảng màu, phím tắt, id bước tiếp theo…); rule, công cụ phát triển, ROADMAP hai repo tách riêng. Trả lời theo mục **Ngôn ngữ** ngay dưới.
 
 ## Ngôn ngữ (Việt · Anh · Trung)
 
@@ -10,7 +10,7 @@ Dotfiles + bộ cài cả hệ thống (CachyOS "No Desktop" → niri + shell Ho
 
 ## Công cụ (Claude Code · Codex · Antigravity)
 
-Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`); phần "Ngôn ngữ", "Công cụ" và "Quy tắc chung" giống hệt ở hai repo.
+Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`). Mỗi repo tự giữ rule và công cụ phát triển của mình (git-guard, test, bảng kiểm audit…), được phép khác repo kia: sửa repo này không bắt sửa repo kia.
 
 | Việc | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Sau mỗi đợt tính năng lớn và trước mỗi lần release: **5 sub-age
 2. **Mọi thay đổi hệ thống trong module đi qua `lib/common.sh`** (`as_root`, `run`, `pkg_install`, `pkg_remove_present`, `backup`, `link_home`) để `--dry-run` không đụng gì. Gỡ gói: so **đúng tên** (một gói `-bin` có thể "provides" tên khác).
 3. AUR helper là **paru** (không dùng yay); terminal duy nhất **kitty**; shell **fish**.
 4. Giao diện cài đặt theo style của shell (`installer/Ui.qml`); chuỗi hiển thị viết tiếng Việt qua `I18n.tr("…")` (QML) / `t "…"` (bash) + một dòng Việt⇥Anh⇥Trung trong `lib/i18n.tsv`; header module mới cần `# title[en]/[zh]`, `# desc[en]/[zh]`, `# label[en]/[zh]` (test báo nếu thiếu).
-5. **Audit (F):** audit **cả hai** repo hoangducdt-sell/hoangducdt-dot theo **toàn văn** `docs/4.3-pre-release-audit.md` (giống hệt ở hai repo); chạy thật trên máy có cài: đo ≥ 10 phút, ảnh `grim`; không khởi động lại shell trong lúc audit.
+5. **Audit (F):** audit repo này cùng phần giao tiếp với shell (`../hoangducdt-sell` ở bản bộ cài dùng) theo **toàn văn** `docs/4.3-pre-release-audit.md`; chạy thật trên máy có cài: đo ≥ 10 phút, ảnh `grim`; không khởi động lại shell trong lúc audit.
 6. File cấu hình của người dùng ở `home/` là bản chạy thật trên máy (symlink) — sửa cẩn thận; kiểm tra niri bằng `niri validate -c` trên bản sao.
 
 ## Kiến trúc nhanh

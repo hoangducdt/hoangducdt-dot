@@ -7,7 +7,7 @@
 # 架构 — hoangducdt-dot
 
 用于查找文件的地图：先查看此图，再只打开需要的目录/文件（不要扫描整个仓库）。
-并行仓库：`../hoangducdt-sell`（Quickshell shell，由 `modules/20-sell.sh` 安装）。
+Shell：`../hoangducdt-sell`（独立仓库，由 `modules/20-sell.sh` 安装；此处测试只检查与它的接口）。
 
 ## 图 1 — 结构与主要模块
 

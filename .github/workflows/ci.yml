@@ -47,7 +47,7 @@ jobs:
           [ -z "$out" ] || { echo "$out"; exit 1; }
   installer:
     # the graphical installer shown in a real niri (headless), every step, and Install held back while
-    # AUR packages wait for their review (docs/4.34)
+    # AUR packages wait for their review (docs/4.29.1)
     runs-on: ubuntu-latest
     container: archlinux:latest
     timeout-minutes: 20

@@ -18,6 +18,15 @@ test("Install waits for the review: listing, fetching, unread, changed, failed, 
     assert.equal(A.ready(S({ rows: [row("a", "approved"), row("b", "approved"), row("dep", "new")] })), false, "a package one of them needs");
     assert.equal(A.ready(S({ reviewOn: false, listed: false, rows: [] })), true, "review off");
 });
+// audit 8 R1#H1: the rows of an earlier choice (one with AUR packages) held Install back for good once the
+// choice had none left — the review box hid itself and nothing could be pressed
+test("a choice with no AUR package left: the rows of the earlier choice don't hold Install back", () => {
+    const stale = [row("rider", "new"), row("dep", "new")];
+    assert.deepEqual(A.undecided([], stale), []);
+    assert.equal(A.ready(S({ names: [], rows: stale })), true);
+    assert.deepEqual(A.undecided(["rider"], stale), ["rider", "dep"], "still asked while the package is picked");
+    assert.match(qml("AurReview.qml"), /function refetch\(\): void \{\s*if \(!reviewOn\) return;\s*if \(!names\.length\) \{ rows = \[\];/);
+});
 test("skip the rest refuses only the undecided ones; a fetch again keeps a refusal of the same files", () => {
     const r = A.refuseRest(["a", "b", "c"], [row("a", "approved"), row("b", "new")]);
     assert.deepEqual(r.map(x => x.name + ":" + x.state), ["a:approved", "b:refused", "c:refused"]);

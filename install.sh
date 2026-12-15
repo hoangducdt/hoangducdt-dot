@@ -54,6 +54,8 @@ if [ "$(id -u)" -eq 0 ]; then
         case "${args[$i]}" in -h|--help|-V|--version|--list|--lang|--lang=*|--dry-run|-n) ;; *) __root_no ;; esac
     done
 fi
+# a real run: no program from a folder the user can write, on the TTY that will hold the sudo ticket
+[ -n "$DRY" ] || { PATH="$(trusted_path "$PATH" "${DOT_TEST_BIN:-}")"; export PATH; }
 # a dry run's logs beside the real install's, never over them (audit 5 R4#6): dry-run-*
 LOGPFX=install GUILOG=installer-gui-latest.log
 [ -z "$DRY" ] || LOGPFX=dry-run GUILOG=dry-run-gui-latest.log

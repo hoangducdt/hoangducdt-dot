@@ -259,6 +259,22 @@ pkg_remove_present() {
 #   root<TAB>path<TAB>new      a system file the run created
 manifest() { dry && return 0; mkdir -p "$BACKUP" && printf '%s\n' "$(IFS=$'\t'; echo "$*")" >> "$BACKUP/manifest.tsv"; }
 
+# A small home file the installer writes itself (stdin; its text names hoangducdt-dot): kept when it is
+# there and is not the installer's; not written into the repo when a folder on the way is a link into
+# it (a "folded" layout); recorded (gen<TAB>path, what was written at $BACKUP/gen/<path>) so --restore
+# takes it away again unless it was changed since (audit 8 R3-L2, R4-L10).
+home_gen() {
+    local p="$1" rel="${1#"$HOME"/}" body
+    if dry; then echo "[dry-run] write $p"; cat >/dev/null; return 0; fi
+    body="$(cat)"
+    case "$(realpath -m -- "$(dirname "$p")")/" in "$(realpath -m -- "$DOT/home")"/*)
+        info "Không ghi %1: thư mục này là liên kết vào repo" "$p"; return 0 ;; esac
+    if [ -e "$p" ] && ! grep -q 'hoangducdt-dot' "$p"; then info "Giữ %1 (không phải tệp của bộ cài)" "$p"; return 0; fi
+    mkdir -p "$(dirname "$p")" && printf '%s\n' "$body" > "$p" || return 1
+    mkdir -p "$BACKUP/gen/$(dirname "$rel")" && printf '%s\n' "$body" > "$BACKUP/gen/$rel"
+    noted gen "$p" || manifest gen "$p"
+}
+
 backup() {   # move an existing file/dir aside into $BACKUP (same relative path)
     local p="$1"
     if [ -e "$p" ] || [ -L "$p" ]; then

@@ -70,8 +70,11 @@ when the fix is on `main`; the advisory is published after that, crediting you i
   names are checked before pacman gets them (after `--`); the built package is installed only when it is
   named `quickshell`, has no scriptlet, keeps every file under `/usr` and has no setuid/setgid file.
 - **Pinned versions and sha256 checks.** fisher is pinned to one version and checked against its
-  sha256 before it runs; the whisper model the shell downloads is checked against its sha256 too.
-  `SELL_REF` (a tag or commit) installs exactly a released shell instead of the latest code on the
+  sha256 before it runs; the whisper model the shell downloads is checked against its sha256 too. Microsoft's
+  .NET SDK (Development module) is checked against sha512 from Microsoft's release list (same server as the
+  download — it only catches a damaged / truncated file, it cannot replace a signature) and downloaded over
+  `https` with a time limit; the installer runs no program in `~/.dotnet`, Claude Code or Codex in the home
+  folder while it holds the sudo ticket. `SELL_REF` (a tag or commit) installs exactly a released shell instead of the latest code on the
   branch.
 - **What can be undone is backed up.** Files replaced in `$HOME` are moved to
   `~/.dotfiles-backup/<time>/`, system files are saved before a run's first change to them, and both are

@@ -68,7 +68,10 @@ advisory được công bố sau đó, ghi công bạn nếu bạn muốn.
   phụ thuộc được kiểm rồi mới đưa cho pacman (sau `--`); gói build ra chỉ được cài khi đúng tên
   `quickshell`, không có scriptlet, mọi tệp nằm dưới `/usr`, không có tệp setuid/setgid.
 - **Ghim phiên bản và kiểm tra sha256.** fisher được ghim một phiên bản và kiểm tra sha256 trước khi
-  chạy; model whisper do shell tải cũng được kiểm tra sha256. `SELL_REF` (tag hoặc commit) cho phép cài
+  chạy; model whisper do shell tải cũng được kiểm tra sha256. SDK .NET của Microsoft (module Lập trình) được
+  kiểm sha512 theo danh sách phát hành của Microsoft (cùng máy chủ với tệp tải về — chỉ bắt tệp hỏng / bị cắt,
+  không thay được chữ ký) và tải qua `https` có giới hạn thời gian; bộ cài không chạy chương trình nào trong
+  `~/.dotnet`, Claude Code hay Codex trong thư mục nhà khi đang giữ vé sudo. `SELL_REF` (tag hoặc commit) cho phép cài
   đúng bản shell đã phát hành thay vì mã mới nhất trên nhánh.
 - **Sao lưu những gì có thể hoàn tác.** File trong `$HOME` bị thay được chuyển sang
   `~/.dotfiles-backup/<thời-gian>/`, file hệ thống được lưu trước lần sửa đầu tiên của mỗi lần cài, và

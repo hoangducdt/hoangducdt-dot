@@ -276,3 +276,23 @@ test("install.sh: fonts already there are not listed to install, however long fc
         assert.doesNotMatch(r.stdout, /ttf-jetbrains-mono-nerd|ttf-material-symbols-variable/, r.stdout.slice(0, 600));
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
+
+// audit 8 R2#H2: the installer took sudo, pacman, setsid… from the PATH it was started with; an AUR
+// build (run as the user, same install) could put a "sudo" in ~/.local/bin or ~/.dotnet/tools and the
+// next as_root ran it on the TTY holding the ticket. A real run keeps only folders the user can't change.
+test("install.sh: a real run drops every PATH folder the user can change (theirs, writable, or under one)", asUser, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-path-"));
+    try {
+        const mine = path.join(d, "bin"); fs.mkdirSync(mine);
+        const r = spawnSync("bash", ["-c", '. "$T_ROOT/lib/paths.sh"; trusted_path "$1" "$2"', "_",
+            [mine, "relative/bin", "/usr/bin", d, "/nonexistent", "/usr/bin", "/bin"].join(":"), ""], { encoding: "utf8", env: { ...process.env, HOME: d, T_ROOT: root } });
+        const kept = r.stdout.split(":");
+        assert.ok(!kept.includes(mine) && !kept.includes(d) && !kept.includes("relative/bin"), r.stdout);
+        assert.equal(kept.filter(x => x === "/usr/bin").length, 1, r.stdout);
+        const only = spawnSync("bash", ["-c", '. "$T_ROOT/lib/paths.sh"; trusted_path "$1" "$2"', "_", mine, ""], { encoding: "utf8", env: { ...process.env, T_ROOT: root } });
+        assert.equal(only.stdout, "/usr/bin", "nothing left: the system's");
+        const test = spawnSync("bash", ["-c", '. "$T_ROOT/lib/paths.sh"; trusted_path "$1" "$2"', "_", mine + ":/usr/bin", mine], { encoding: "utf8", env: { ...process.env, T_ROOT: root } });
+        assert.equal(test.stdout, mine + ":/usr/bin", "the tests' fake commands");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /\[ -n "\$DRY" \] \|\| \{ PATH="\$\(trusted_path "\$PATH" "\$\{DOT_TEST_BIN:-\}"\)"; export PATH; \}/);
+});

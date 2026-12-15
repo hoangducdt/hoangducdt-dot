@@ -23,55 +23,83 @@
 # the 10.0.1xx SDKs, and C# Dev Kit (C# Doctor) asks for 10.0.400 or later — a global.json pinning a 4xx
 # SDK found none. The newest 10.0 SDK named in Microsoft's release list, checked against the sha512 that
 # list gives (dotnet-install.sh checks only the size). Kept when ~/.dotnet already has a 4xx or later.
+# Nothing in ~/.dotnet is run here: the user can write it (an AUR build of this module too), and the
+# installer's TTY holds the sudo ticket (4.15) — what is there is read from its folders (audit 8 R2#H1).
 DOTNET_RELEASES="${DOTNET_RELEASES:-https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json}"
+# (left while unpacking: an SDK cut off then is unpacked again, not taken as there — audit 8 R1#M2)
+DOTNET_UNPACKING=.hoangducdt-dot-unpacking
+# an SDK 10.0.400 or later, whole, in the folder $1
+dotnet_has_4xx() {
+    local d
+    [ -e "$1/$DOTNET_UNPACKING" ] && return 1
+    for d in "$1"/sdk/10.0.*; do
+        [[ "${d##*/}" =~ ^10\.0\.([4-9]|[1-9][0-9])[0-9]{2}$ && -f "$d/dotnet.dll" ]] && return 0
+    done
+    return 1
+}
 dotnet_ms_sdk() {
-    local dir="$HOME/.dotnet" rid tmp
+    local dir="$HOME/.dotnet" rid tmp cache="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-dot"
     case "$(uname -m)" in x86_64) rid=linux-x64 ;; aarch64) rid=linux-arm64 ;; *) return 0 ;; esac
-    if [ -x "$dir/dotnet" ] && "$dir/dotnet" --list-sdks 2>/dev/null | grep -qE '^10\.0\.([4-9]|[1-9][0-9])[0-9]{2} '; then
+    if dotnet_has_4xx "$dir"; then
         info ".NET SDK của Microsoft đã có trong %1" "$dir"
     elif dry; then
         echo "[dry-run] .NET SDK 10.0 ($rid, sha512 from $DOTNET_RELEASES) -> $dir"
     else
-        tmp="$(mktemp -d)" || return 0
+        # (~230 MB: in the cache, not /tmp — a tmpfs holds it in RAM)
+        # (one left by a run cut off while downloading goes first — audit 8 R1-L5)
+        mkdir -p "$cache" && rm -rf "$cache"/dotnet.?????? && tmp="$(mktemp -d "$cache/dotnet.XXXXXX")" || return 0
         dotnet_ms_fetch "$tmp" "$rid" "$dir"; rm -rf "$tmp"
     fi
-    dotnet_fish_env
+    dotnet_env
 }
+# curl for the release list and the SDK: a stalled link fails, not hangs the install (audit 8 R5#F5)
+dotnet_curl() { untrusted curl -fsSL --proto =https --tlsv1.2 --connect-timeout 20 --retry 2 --speed-time 60 --speed-limit 1024 "$@"; }
 # download + check + unpack into $3, in the folder $1 (removed by the caller)
 dotnet_ms_fetch() {
     local tmp="$1" rid="$2" dir="$3" v url hash
-    untrusted curl -fsSL --proto =https --tlsv1.2 -o "$tmp/releases.json" "$DOTNET_RELEASES" \
+    dotnet_curl -o "$tmp/releases.json" "$DOTNET_RELEASES" \
         || { soft_fail "Không cài được .NET SDK của Microsoft (cần mạng) — C# Dev Kit cần SDK 10.0.400 trở lên"; return 0; }
     v="$(jq -r '."latest-sdk" // empty' "$tmp/releases.json" 2>/dev/null)"
+    # (an older band would not count as there: downloaded again on every run — audit 8 R1-L5)
+    if [[ "$v" =~ ^10\.0\.[0-9]+$ ]] && ! [[ "$v" =~ ^10\.0\.([4-9]|[1-9][0-9])[0-9]{2}$ ]]; then
+        info "Microsoft chưa có .NET SDK 10.0.400 trở lên (bản mới nhất: %1) — không tải" "$v"; return 0
+    fi
     url="$(jq -r --arg v "$v" --arg rid "$rid" '[.releases[] | ((.sdks // []) + [.sdk])[] | select(. != null and .version == $v)][0].files[]
         | select(.rid == $rid and (.name | endswith(".tar.gz"))) | .url + " " + .hash' "$tmp/releases.json" 2>/dev/null | head -n1)"
     hash="${url#* }"; url="${url%% *}"
     if ! [[ "$v" =~ ^10\.0\.[0-9]+$ && "$url" == https://builds.dotnet.microsoft.com/* && "$hash" =~ ^[0-9a-f]{128}$ ]]; then
         soft_fail "Danh sách bản .NET của Microsoft không đọc được — không cài SDK %1" "10.0"; return 0
     fi
-    untrusted curl -fsSL --proto =https --tlsv1.2 -o "$tmp/sdk.tar.gz" "$url" \
+    dotnet_curl -o "$tmp/sdk.tar.gz" "$url" \
         || { soft_fail "Không cài được .NET SDK của Microsoft (cần mạng) — C# Dev Kit cần SDK 10.0.400 trở lên"; return 0; }
     (cd "$tmp" && printf '%s  sdk.tar.gz\n' "$hash" | sha512sum -c --quiet >/dev/null 2>&1) \
         || { soft_fail "Tệp .NET SDK %1 tải về sai mã sha512 — không cài" "$v"; return 0; }
-    mkdir -p "$dir" && tar -xzf "$tmp/sdk.tar.gz" -C "$dir" \
+    # unpacked beside it first and checked; then copied in, marked while copying
+    mkdir -p "$tmp/x" && tar -xzf "$tmp/sdk.tar.gz" -C "$tmp/x" && [ -f "$tmp/x/sdk/$v/dotnet.dll" ] \
+        && mkdir -p "$dir" && : > "$dir/$DOTNET_UNPACKING" && cp -a "$tmp/x/." "$dir/" && rm -f "$dir/$DOTNET_UNPACKING" \
         || { soft_fail "Không giải nén được .NET SDK %1 vào %2" "$v" "$dir"; return 0; }
     info ".NET SDK %1 của Microsoft đã cài vào %2" "$v" "$dir"
 }
-# the environment: fish (the login shell); apps opened from the shell get it from there
-dotnet_fish_env() {
-    local conf="$HOME/.config/fish/conf.d/dotnet.fish"
-    if [ -e "$conf" ] && ! grep -q 'hoangducdt-dot' "$conf"; then
-        info "Giữ %1 (không phải tệp của bộ cài)" "$conf"; return 0
-    fi
-    if dry; then echo "[dry-run] write $conf"; return 0; fi
-    mkdir -p "${conf%/*}" && cat > "$conf" <<'FISH'
+# the environment: fish (the login shell, terminals), and the session (systemd --user reads
+# environment.d at login: niri, what it starts, apps opened from a file manager or a link — R3#M3)
+dotnet_env() {
+    # (no SDK in ~/.dotnet — none could be put in: nothing points there)
+    dry || [ -x "$HOME/.dotnet/dotnet" ] || return 0
+    home_gen "$HOME/.config/fish/conf.d/dotnet.fish" <<'FISH'
 # hoangducdt-dot (module 60-dev): the .NET SDK from Microsoft in ~/.dotnet comes first —
 # Arch's dotnet-sdk has only the 10.0.1xx SDKs, C# Dev Kit needs 10.0.400 or later
 if test -x $HOME/.dotnet/dotnet
     set -gx DOTNET_ROOT $HOME/.dotnet
+    set -gx DOTNET_CLI_TELEMETRY_OPTOUT 1
     fish_add_path -g $HOME/.dotnet $HOME/.dotnet/tools
 end
 FISH
+    home_gen "$HOME/.config/environment.d/60-dotnet.conf" <<'ENVD'
+# hoangducdt-dot (module 60-dev): the .NET SDK from Microsoft in ~/.dotnet, for the whole session
+DOTNET_ROOT=${HOME}/.dotnet
+DOTNET_CLI_TELEMETRY_OPTOUT=1
+PATH=${HOME}/.dotnet:${HOME}/.dotnet/tools:${PATH}
+ENVD
 }
 
 main() {

@@ -60,7 +60,11 @@ Rectangle {
         lister.running = true;
     }
     function refetch(): void {
-        if (!reviewOn || !names.length) return;
+        if (!reviewOn) return;
+        if (!names.length) { rows = []; viewing = -1;
+            // (one still fetching for the earlier choice: its output dropped)
+            if (fetcher.running) { refetchWanted = true; fetcher.running = false; } else fetching = false;
+            return; }
         fetching = true; viewing = -1;
         if (fetcher.running) { refetchWanted = true; fetcher.running = false; return; }
         prog = Aur.progressStart(names);

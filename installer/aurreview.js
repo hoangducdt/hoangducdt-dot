@@ -3,8 +3,10 @@
 // rows: [{ name, hash, state: approved | refused | new | changed | failed, dir }]; names: the packages
 // the parts picked would build (rows also holds the AUR packages those need).
 
-// the packages nobody decided on yet: not read, changed since, not fetched — or named but not in rows
+// the packages nobody decided on yet: not read, changed since, not fetched — or named but not in rows.
+// No AUR package picked: nothing to decide, whatever rows an earlier choice left (audit 8 R1#H1)
 function undecided(names, rows) {
+    if (!(names || []).length) return [];
     const list = rows || [];
     const open = list.filter(r => r.state !== "approved" && r.state !== "refused").map(r => r.name);
     return open.concat((names || []).filter(n => !list.some(r => r.name === n)));

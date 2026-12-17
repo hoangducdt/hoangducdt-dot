@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit lần 10 (2026-12-17)
 
-- [ ] `4.36` `HIGH` Sửa lỗi audit lần 10 — bộ cài: HIGH 3, MEDIUM 5, LOW 4 (hook Qt, Vulkan khi không nhận ra GPU, .NET, preflight, tự chạy lần đầu, LocalSend ufw) → `docs/4.36-audit10-fixes.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 5. Tối ưu & Kiểm định trước Release
 

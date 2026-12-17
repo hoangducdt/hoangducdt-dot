@@ -103,11 +103,13 @@ qs_unpin() {
 # The shell's clone brought up to date: at $2 (a tag of a release, detached), or ($2 empty) at the
 # newest commit of its default branch — also when it was installed from a release (HEAD detached at
 # the tag: `git pull` there is an error, the shell stuck at that release — audit 5 R1#1). A pull that
-# fails is a soft failure (the module "warn"), never a plain line beside "updated".
+# fails is a soft failure (the module "warn"), never a plain line beside "updated". Tags fetched with
+# --force: a release tag moved upstream (re-tagged) replaces the clone's old copy — without it git keeps
+# the old one and the shell stays on the old commit.
 sell_update() {
     local dir="$1" ref="$2" br
     if [ -n "$ref" ]; then
-        run ugit -C "$dir" fetch -q --tags origin && run ugit -C "$dir" checkout -q --detach "$ref" || soft_fail "Không chuyển được shell sang %1 — dùng bản đang có" "$ref"
+        run ugit -C "$dir" fetch -q --tags --force origin && run ugit -C "$dir" checkout -q --detach "$ref" || soft_fail "Không chuyển được shell sang %1 — dùng bản đang có" "$ref"
         return 0
     fi
     if ! ugit -C "$dir" symbolic-ref -q HEAD >/dev/null 2>&1; then

@@ -126,8 +126,10 @@ upd_pull() {
 # What the update brings (5.6 B1), before anything changes: the new commits of this installer and
 # the files they touch; on a terminal, asked first (DOT_YES=1: not asked). 1 = declined.
 upd_preview() {
-    # (out of reach: UPD_OFFLINE — update_main then leaves the pull out, as said here)
-    ugit -C "${DOT_REPO:-$DOT}" fetch -q 2>/dev/null || { say "Không tải được thông tin bản mới (mạng?) — vẫn cập nhật shell và liên kết."; UPD_OFFLINE=1; return 0; }
+    # (out of reach: UPD_OFFLINE — update_main then leaves the pull out, as said here). Tags with --force:
+    # a release tag moved upstream (re-tagged) replaces the old copy, so the installer still knows which
+    # release it is at (20-sell pins the shell to the same tag)
+    ugit -C "${DOT_REPO:-$DOT}" fetch -q --tags --force 2>/dev/null || { say "Không tải được thông tin bản mới (mạng?) — vẫn cập nhật shell và liên kết."; UPD_OFFLINE=1; return 0; }
     local n; n=$(ugit -C "${DOT_REPO:-$DOT}" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)
     if [ "$n" = 0 ]; then say "Bộ cài đã là bản mới nhất."; return 0; fi
     say "Bản mới của bộ cài: %1 thay đổi" "$n"

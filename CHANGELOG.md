@@ -10,7 +10,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
-- `--update` theo được tag phát hành bị gắn lại trên GitHub: shell trước đó vẫn ở commit cũ vì `git fetch --tags` không ghi đè tag đã có trong clone.
+- `--update` (nút Cập nhật của shell) kéo đúng bản khi tag phát hành bị gắn lại trên GitHub: trước đó `git fetch --tags` không ghi đè tag đã có trong clone, nên shell vẫn ở commit cũ và bộ cài không nhận ra tag của chính nó.
 
 ## v1.0.0 — 2026-12-18
 

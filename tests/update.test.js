@@ -50,7 +50,7 @@ function sandbox({ newShell = "ok-2" } = {}) {
     const heads = () => ({ shell: git(sell, "rev-parse", "HEAD"), dot: git(dot, "rev-parse", "HEAD") });
     const read = f => { try { return fs.readFileSync(path.join(d, f), "utf8"); } catch { return ""; } };
     const done = () => { const pid = Number(read("qs.pid")); if (pid > 1) try { process.kill(pid); } catch { /* gone */ } fs.rmSync(d, { recursive: true, force: true }); };
-    return { d, old, neu, running, call, heads, read, done };
+    return { d, dto, old, neu, running, call, heads, read, done };
 }
 
 test("--update: the new shell doesn't load → the repo, the shell and the home links go back, the old shell runs again", () => {
@@ -183,6 +183,22 @@ test("--update shows what it brings first — the installer's new commits and ho
         // nothing new: said, the shell and links still updated
         const again = s.call("update_main", { NIRI_SOCKET: "", DOT_LANG: "vi" });
         assert.match(again.stdout + again.stderr, /đã là bản mới nhất/);
+    } finally { s.done(); }
+});
+
+// a release tag of the installer moved upstream (re-tagged onto a newer commit): the update's fetch
+// kept the clone's old copy of the tag, so the installer at the new commit no longer knew it was that
+// release (describe --exact-match) and the shell was not pinned to the same tag
+test("--update: the installer's release tag moved upstream → its clone has the tag on the new commit", () => {
+    const s = sandbox();
+    try {
+        const dot = path.join(s.d, "dot");
+        git(s.dto, "tag", "v1.0.0", "HEAD~1"); git(dot, "fetch", "-q", "--tags");
+        git(s.dto, "tag", "-f", "v1.0.0", "HEAD");
+        const r = s.call("update_main", { NIRI_SOCKET: "", DOT_LANG: "vi" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(git(dot, "rev-parse", "v1.0.0^{commit}"), s.neu.dot);
+        assert.equal(git(dot, "describe", "--exact-match", "--tags", "HEAD"), "v1.0.0");
     } finally { s.done(); }
 });
 

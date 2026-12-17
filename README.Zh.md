@@ -28,7 +28,7 @@
 - 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（若你选择，也可用
   AUR 的 `quickshell-git`，见 [`QS_BUILD`](#quickshell-版本qs_build)）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
 - 安装任何东西之前，安装程序会检查机器并**一次**列出所有缺少的项：在系统不是 CachyOS、没有 pacman、仓库中的 niri 低于 26.04、
-  或 `/` 剩余空间不足 15 GB 时停止；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
+  或 `/` 剩余空间不足 15 GB 时停止（首次安装——已安装过的机器上 `--repair` / `--resume` / `--config` 只发出警告）；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
   仍想在其他系统上安装（风险自负）：`DOT_PREFLIGHT=warn ~/dotfiles/install.sh`。
 
 ## 安装前：创建快照

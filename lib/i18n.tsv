@@ -171,7 +171,8 @@ Sửa đổi của bạn trong %1 trùng chỗ với bản mới — đã giữ 
 --set: không có tuỳ chọn '%1'	--set: there is no option '%1'	--set：没有选项 '%1'
 Không tạo được tệp khoá: %1	Can't make the lock file: %1	无法创建锁文件：%1
 Bộ cài đang chạy ở nơi khác (chờ nó xong rồi chạy lại).	The installer is already running elsewhere (wait for it to finish, then run it again).	安装程序已在别处运行（等它完成后再运行）。
-Còn %1 GB trống trên / — cần ít nhất 15 GB (gói, hình nền).	%1 GB free on / — at least 15 GB is needed (packages, wallpapers).	/ 上剩余 %1 GB——至少需要 15 GB（软件包、壁纸）。
+Còn %1 GB trống trên / — lần cài đầu cần ít nhất 15 GB cho các gói (vẫn cài, tự chịu rủi ro: DOT_PREFLIGHT=warn ./install.sh).	%1 GB free on / — a first install needs at least 15 GB for the packages (to go on anyway, at your own risk: DOT_PREFLIGHT=warn ./install.sh).	/ 上剩余 %1 GB——首次安装至少需要 15 GB 用于软件包（仍要安装、风险自负：DOT_PREFLIGHT=warn ./install.sh）。
+Còn %1 GB trống trên / — phần cài thêm nhiều gói có thể thiếu chỗ (lần cài đầu cần 15 GB).	%1 GB free on / — a part that installs many packages may run out of room (a first install needs 15 GB).	/ 上剩余 %1 GB——安装大量软件包的部分可能空间不足（首次安装需要 15 GB）。
 Máy có %1 GB RAM — dưới 4 GB shell và trình duyệt sẽ chậm.	This computer has %1 GB of RAM — under 4 GB the shell and the browser will be slow.	本机内存 %1 GB——低于 4 GB 时外壳和浏览器会很慢。
 Đang chạy pin (%1%) — cắm sạc trước khi cài (mất điện giữa chừng làm hỏng hệ thống).	Running on battery (%1%) — plug in before installing (power lost half-way breaks the system).	正在使用电池（%1%）——安装前请接通电源（中途断电会损坏系统）。
 Máy khởi động kiểu BIOS (không UEFI): màn khởi động Plymouth và snapshot khi khởi động có thể không dùng được.	This computer boots in BIOS mode (not UEFI): the Plymouth splash and boot-time snapshots may not work.	本机以 BIOS 模式启动（非 UEFI）：Plymouth 启动画面和启动时快照可能无法使用。

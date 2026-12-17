@@ -32,7 +32,7 @@ GPUs by itself. Once it is done, reboot into a complete system.
 - The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (or
   `quickshell-git` from the AUR if you choose it, see [`QS_BUILD`](#quickshell-build-qs_build)), **paru** for AUR packages (from the CachyOS repo; yay is left alone unless you choose to remove it).
 - Before installing anything, the installer checks the machine and lists **everything** missing at once: it stops when the
-  system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free; it only warns about a missing
+  system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free (a first install — on a machine installed before, `--repair` / `--resume` / `--config` are only warned); it only warns about a missing
   kernel `linux-cachyos`, limine, btrfs, snapper, less than 4 GB of RAM, running on battery, or a BIOS boot. To install
   on another system anyway (at your own risk): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 

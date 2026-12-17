@@ -176,7 +176,7 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
         const bin = path.join(d, "bin"), proc = path.join(d, "proc"), sys = path.join(d, "sys");
         for (const x of [bin, proc, path.join(sys, "class/power_supply/BAT0"), path.join(sys, "firmware/efi")]) fs.mkdirSync(x, { recursive: true });
         const df = kb => fs.writeFileSync(path.join(bin, "df"), `#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted"\necho "/dev/x 100 1 ${kb} 1% /"\n`, { mode: 0o755 });
-        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; machine_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_PROC: proc, DOT_SYS: sys } }).stdout;
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; machine_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_PROC: proc, DOT_SYS: sys, XDG_STATE_HOME: path.join(d, "state") } }).stdout;
         fs.writeFileSync(path.join(proc, "meminfo"), "MemTotal: 32000000 kB\n");
         fs.writeFileSync(path.join(sys, "class/power_supply/BAT0/status"), "Charging\n"); fs.writeFileSync(path.join(sys, "class/power_supply/BAT0/capacity"), "20\n");
         df(200 * 1048576);
@@ -189,6 +189,30 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
         assert.deepEqual(out.map(l => l[0]), ["stop", "warn", "warn", "warn"]);
         assert.deepEqual(out.map(l => l[2] ?? ""), ["9", "2", "20", ""]);
         assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /done < <\(machine_check; system_check\)/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 10 R3#8 / R4#3: 15 GB free asked of every run — `--repair network` on an installed machine
+// with 11 GB free stopped ("nothing was installed"), naming wallpapers that weren't picked and never
+// DOT_PREFLIGHT=warn. A first install still stops; a machine installed before is only warned.
+test("preflight: --repair network with 11 GB free runs (a warning, not a stop)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-mc2-"));
+    try {
+        const bin = path.join(d, "bin"), proc = path.join(d, "proc"), sys = path.join(d, "sys"), st = path.join(d, "state");
+        for (const x of [bin, proc, path.join(sys, "firmware/efi")]) fs.mkdirSync(x, { recursive: true });
+        fs.writeFileSync(path.join(bin, "df"), `#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted"\necho "/dev/x 100 1 ${11 * 1048576} 1% /"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(proc, "meminfo"), "MemTotal: 32000000 kB\n");
+        const run = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; machine_check`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_PROC: proc, DOT_SYS: sys, XDG_STATE_HOME: st } }).stdout.trim().split("\t");
+        let l = run();
+        assert.equal(l[0], "stop", "a first install stops");
+        assert.match(l[1], /DOT_PREFLIGHT=warn/, "the stop says how to go on anyway");
+        assert.doesNotMatch(l[1], /hình nền/, "wallpapers check their own room (85-wallpapers)");
+        fs.mkdirSync(path.join(st, "hoangducdt-dot"), { recursive: true }); fs.writeFileSync(path.join(st, "hoangducdt-dot/last-run"), "x\n");
+        l = run();
+        assert.equal(l[0], "warn", "installed before (--repair / --resume / --config): only a warning");
+        assert.equal(l[2], "11");
+        const tsv = fs.readFileSync(path.join(root, "lib/i18n.tsv"), "utf8");
+        assert.ok(tsv.split("\n").some(r => r.startsWith(l[1] + "\t")), "translated: " + l[1]);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

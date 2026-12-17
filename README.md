@@ -31,7 +31,7 @@ là có hệ thống hoàn chỉnh.
 - Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (hoặc
   `quickshell-git` từ AUR nếu bạn chọn, xem [`QS_BUILD`](#bản-quickshell-qs_build)), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
 - Trước khi cài gì, bộ cài kiểm tra máy và liệt kê **mọi** thứ thiếu cùng lúc: dừng khi không phải
-  CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB; chỉ cảnh báo khi thiếu
+  CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB (lần cài đầu — máy đã cài thì `--repair` / `--resume` / `--config` chỉ cảnh báo); chỉ cảnh báo khi thiếu
   kernel `linux-cachyos`, limine, btrfs, snapper, RAM dưới 4 GB, chạy pin, khởi động BIOS. Vẫn muốn cài
   trên hệ khác (tự chịu rủi ro): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 

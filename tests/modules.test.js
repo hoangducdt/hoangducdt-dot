@@ -131,6 +131,14 @@ test("gpu: drivers for the detected maker (or the picked one)", () => {
     assert.match(runMod("gpu", { GPU: "intel" }, { lspci: "echo 'VGA compatible controller: NVIDIA'" }), /pkg_install .*vulkan-intel/);
 });
 
+// audit 10 R3#11: intel-media-driver is VA-API for Broadwell and later only — an older Intel (Haswell,
+// Ivy Bridge) decoded / encoded video on the CPU. libva-intel-driver covers those.
+test("intel: both VA-API drivers listed", () => {
+    const out = runMod("gpu", { GPU: "intel" }, { lspci: "echo 'VGA compatible controller: Intel'" });
+    assert.match(out, /pkg_install [^\n]*intel-media-driver/);
+    assert.match(out, /pkg_install [^\n]*libva-intel-driver/);
+});
+
 test("ollama: no model is downloaded by the install — the description says so and a step is left for the desktop (ollama-model); a store with a model already needs none (audit 5 R4#5)", () => {
     let out = runMod("ollama", {}, { lspci: "echo VGA: Intel", ollama: "exit 1" });
     assert.match(out, /^\[dry-run\] next_step ollama-model$/m);

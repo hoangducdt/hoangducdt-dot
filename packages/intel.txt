@@ -4,3 +4,5 @@ lib32-mesa
 vulkan-intel
 lib32-vulkan-intel
 intel-media-driver
+# VA-API cho Intel đời trước Broadwell (Haswell, Ivy Bridge…): intel-media-driver không hỗ trợ
+libva-intel-driver

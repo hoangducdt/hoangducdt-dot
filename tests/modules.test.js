@@ -2598,3 +2598,20 @@ test("claude / codex: their programs in the home never run on the installer's TT
         assert.doesNotMatch(seen, /\/dev\//, `${name} saw the TTY: ${seen}`);
     }
 });
+
+// sell 6.143.3: RGB / ARGB lighting — OpenRGB (its udev rules let the user reach the devices) and i2c-dev
+// at every boot (RAM / motherboards on SMBus); the shell's own switch is left to the user
+test("rgb: off by default; openrgb, i2c-dev loaded now and at boot, udev rules applied; shell setting untouched", () => {
+    const src = fs.readFileSync(path.join(root, "modules/56-rgb.sh"), "utf8");
+    assert.match(src, /^# default: off$/m);
+    assert.match(src, /^# title\[en\]: /m);
+    assert.match(src, /^# title\[zh\]: /m);
+    const out = runMod("rgb", {}, {});
+    assert.match(out, /openrgb/);
+    assert.match(out, /ghi \/etc\/modules-load\.d\/hoangducdt-i2c-dev\.conf|write \/etc\/modules-load\.d\/hoangducdt-i2c-dev\.conf/);
+    assert.match(out, /sudo modprobe i2c-dev/);
+    assert.match(out, /sudo udevadm control --reload-rules/);
+    assert.match(out, /sudo udevadm trigger/);
+    assert.doesNotMatch(out, /rgb\.enabled/);
+    assert.doesNotMatch(out, /REAL CALL/);
+});

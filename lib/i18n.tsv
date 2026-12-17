@@ -537,3 +537,5 @@ Không lấy được bản shell đang có (%1) từ %2 để chạy bộ cài 
 .NET SDK của hệ thống đã đủ (10.0.400 trở lên) — không tải SDK của Microsoft	The system's .NET SDK is enough (10.0.400 or later) — not downloading Microsoft's	系统的 .NET SDK 已满足要求（10.0.400 或更高）— 不下载 Microsoft 的 SDK
 Bỏ ghim Quickshell: gỡ quickshell khỏi IgnorePkg (%1)	Unpinning Quickshell: quickshell removed from IgnorePkg (%1)	取消锁定 Quickshell：从 IgnorePkg 中移除 quickshell（%1）
 ufw: không mở được cổng LocalSend (%1) cho %2	ufw: could not open the LocalSend port (%1) for %2	ufw：无法为 %2 开放 LocalSend 端口（%1）
+Không nạp được module %1	Could not load the %1 module	无法加载 %1 模块
+Bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell	Turn it on and pick the effects in the shell's Settings → RGB lighting	在 shell 的 设置 → RGB 灯光 中开启并选择灯效

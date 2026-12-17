@@ -40,7 +40,7 @@ mindmap
     modules/NN-*.sh
       08 语言 · 10 核心 · 15 GPU · 20 sell – QS_BUILD 发布版 / quickshell-git
       30 home · 35 style · 40 登录 – root 辅助程序 /usr/lib/hoangducdt · 45 输入法
-      50 应用 · 55 游戏 · 60 开发
+      50 应用 · 55 游戏 · 56 RGB 灯光 · 60 开发
       70 网络 · 71 kdeconnect · 72 磁盘 · 75 steam · 76 onedrive · 77 备份
       80 ollama · 81 claude · 82 codex · 83 antigravity · 85 壁纸 · 90 服务 · 92 打印机 · 93 笔记本 · 94 指纹 · 96 secure boot
     packages/*.txt

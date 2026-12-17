@@ -33,7 +33,7 @@
 
 ## 4. 第 10 次审核修复（2026-12-17）
 
-- [ ] `4.36` `HIGH` 第 10 次审核修复 — 安装器：HIGH 3、MEDIUM 5、LOW 4（Qt 钩子、未识别 GPU 时的 Vulkan、.NET、预检、首次登录自启动、LocalSend ufw）→ `docs/4.36-audit10-fixes.Zh.md`
+- *（无进行中的工作——已完成：`docs/DONE.md`）*
 
 ## 5. 优化与发布前审核
 

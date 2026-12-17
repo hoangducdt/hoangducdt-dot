@@ -43,7 +43,7 @@ main() {
         else soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$out"; fi
     fi
     # the Game HUD measures only games given the launch option by default (sell docs/5.72)
-    [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Game HUD → Đo cho → Mọi game" "SELL_FPS=1 %command%"
+    [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Gaming → Game HUD → Đo cho → Mọi game" "SELL_FPS=1 %command%"
     # Steam in the tray at login (when it is installed — cachyos-gaming-meta brings it), once an account
     # signed in on it: before, its "Sign in to Steam" box at every login (audit 10 R4#1)
     if dry || command -v steam >/dev/null; then autostart_add steam "[ -s ~/.local/share/Steam/config/loginusers.vdf ] && exec steam -silent"; fi

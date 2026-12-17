@@ -3,11 +3,11 @@
 # desc: Trình duyệt, chat, ghi màn hình, xem video, chỉnh ảnh… — chọn từng phần mềm bên dưới.
 # desc[en]: Browsers, chat, screen recording, video, image editing… — pick each program below.
 # desc[zh]: 浏览器、聊天、录屏、视频、图片编辑…——可在下方逐个选择。
-# detail: Brave, Edge, Discord, Claude, OBS, VLC, GIMP, Inkscape, GitHub Desktop, Ghost Downloader (packages/apps.txt)
+# detail: Brave, Edge, Discord, Claude, OBS, VLC, GIMP, Inkscape, Krita (+ G'MIC), GitHub Desktop, Ghost Downloader (packages/apps.txt)
 # title[en]: Applications
-# detail[en]: Brave, Edge, Discord, Claude, OBS, VLC, GIMP, Inkscape, GitHub Desktop, Ghost Downloader (packages/apps.txt)
+# detail[en]: Brave, Edge, Discord, Claude, OBS, VLC, GIMP, Inkscape, Krita (+ G'MIC), GitHub Desktop, Ghost Downloader (packages/apps.txt)
 # title[zh]: 应用程序
-# detail[zh]: Brave、Edge、Discord、Claude、OBS、VLC、GIMP、Inkscape、GitHub Desktop、Ghost Downloader（packages/apps.txt）
+# detail[zh]: Brave、Edge、Discord、Claude、OBS、VLC、GIMP、Inkscape、Krita（+ G'MIC）、GitHub Desktop、Ghost Downloader（packages/apps.txt）
 # default: on
 # group: Ứng dụng
 # option: PKGS_APPS | packages:apps | all | Phần mềm

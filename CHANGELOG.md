@@ -8,6 +8,10 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Thêm
+
+- Nhóm Ứng dụng: Krita (`krita`) và plugin G'MIC (`krita-plugin-gmic`) — shell mở ảnh clipboard bằng Krita (shell 6.97).
+
 ## v1.0.0 — 2026-12-15
 
 ### Thêm

@@ -2362,7 +2362,15 @@ function devDotnet(opts) {
     fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$1" in test) exit 1;; mkdir) exit 0;; tee) cat > "$(dirname "$REL")/profile.d";; esac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "curl"), opts.offline ? "#!/bin/sh\nexit 7\n"
         : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000") } });
+    // the system's SDKs (Arch's dotnet-sdk: /usr/share/dotnet) — none unless given
+    const sys = path.join(d, "sysdotnet");
+    for (const v of opts.system || []) sdkDir(sys, v);
+    if (opts.oldEnv) {
+        fs.mkdirSync(path.join(home, ".config/fish/conf.d"), { recursive: true }); fs.mkdirSync(path.join(home, ".config/environment.d"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/fish/conf.d/dotnet.fish"), "# hoangducdt-dot (module 60-dev): x\n");
+        fs.writeFileSync(path.join(home, ".config/environment.d/60-dotnet.conf"), "# hoangducdt-dot (module 60-dev): x\n");
+    }
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys } });
     const read = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null;
     const out = { log: r.stdout + r.stderr, conf: read(path.join(home, ".config/fish/conf.d/dotnet.fish")),
         env: read(path.join(home, ".config/environment.d/60-dotnet.conf")),
@@ -2376,6 +2384,22 @@ function devDotnet(opts) {
     fs.rmSync(d, { recursive: true });
     return out;
 }
+// audit 10 R3#3: Arch's dotnet-sdk moved to 11.0.1xx — Microsoft's 10.0.4xx, downloaded anyway and first in
+// PATH with DOTNET_ROOT, hid it: `dotnet` had only 10.0.405. A system SDK 10.0.400 or later (11 too) is enough.
+test("dev: system SDK ≥ 10.0.400 → no download, no DOTNET_ROOT; the env files the module wrote are taken away", () => {
+    for (const v of ["11.0.101", "10.0.402"]) {
+        const r = devDotnet({ system: [v], oldEnv: true });
+        assert.doesNotMatch(r.log, /curl /, v);
+        assert.equal(r.sdk, null, v);
+        assert.equal(r.conf, null, "fish env taken away: " + v);
+        assert.equal(r.env, null, "environment.d taken away: " + v);
+        assert.match(r.log, /sudo rm -f -- \S*\/etc\/profile\.d\/hoangducdt-dotnet\.sh|sudo rm -f -- \/etc\/profile\.d\/hoangducdt-dotnet\.sh/, v);
+    }
+    // only a 1xx system SDK: Microsoft's still goes in
+    const r = devDotnet({ system: ["10.0.114"] });
+    assert.match(r.log, /curl .*sdk\.tar\.gz/);
+});
+
 test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), first in PATH for fish and the session, when it has no 4xx SDK", () => {
     // dry run: says what it would do, writes nothing, runs nothing of the home
     let r = devDotnet({ dry: true, have: "10.0.114" });

@@ -1672,6 +1672,28 @@ test("sell: installed from a tag, then updated from the branch → the shell bac
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// a release tag moved to a newer commit upstream (re-tagged): `git fetch --tags` keeps the clone's
+// own copy of the tag (never clobbers it), so --update checked the old commit out again and the
+// shell stayed on the old release while the tag on GitHub named the new one
+test("sell: the release tag moved upstream → --update follows it to the new commit", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-retag-"));
+    try {
+        const up = path.join(d, "upstream"), dir = path.join(d, "sell");
+        const g = (cwd, ...a) => spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        fs.mkdirSync(up); g(up, "init", "-q", "-b", "main");
+        fs.writeFileSync(path.join(up, "f"), "1"); g(up, "add", "-A"); g(up, "commit", "-qm", "1"); g(up, "tag", "v1.0.0");
+        assert.equal(g(d, "clone", "-q", up, dir).status, 0);
+        g(dir, "checkout", "-q", "--detach", "v1.0.0");
+        fs.writeFileSync(path.join(up, "f"), "2"); g(up, "commit", "-qam", "2"); g(up, "tag", "-f", "v1.0.0");
+        const want = g(up, "rev-parse", "HEAD").stdout.trim();
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; sell_update "$1" v1.0.0`, "x", dir],
+            { encoding: "utf8", env: { ...process.env, HOME: d, DOT_DRY: "0", DOT_WARNFILE: path.join(d, "warn") } });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(g(dir, "rev-parse", "HEAD").stdout.trim(), want, "at the tag's new commit\n" + r.stdout + r.stderr);
+        assert.ok(!fs.existsSync(path.join(d, "warn")), "no warning");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("ui_scale: the installer window and the login screen follow the screen's pixel density (built-in panel first) (audit 3 R3#9)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-dpi-"));
     try {

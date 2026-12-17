@@ -8,6 +8,10 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Sửa
+
+- `--update` theo được tag phát hành bị gắn lại trên GitHub: shell trước đó vẫn ở commit cũ vì `git fetch --tags` không ghi đè tag đã có trong clone.
+
 ## v1.0.0 — 2026-12-18
 
 ### Thêm

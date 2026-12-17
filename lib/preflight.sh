@@ -57,12 +57,20 @@ aur_review_ask() {
 }
 
 # The machine itself (5.5 A6): one line per finding, "stop<TAB>…" (the install can't go on) or
-# "warn<TAB>…"; messages are i18n keys with %1. Free space on / (the packages, the wallpapers),
-# memory, a laptop on battery, legacy BIOS boot. DOT_PROC / DOT_SYS: tests.
+# "warn<TAB>…"; messages are i18n keys with %1. Free space on / (the packages: the wallpapers check
+# their own room, 85-wallpapers) — a stop for a first install only: a machine installed before
+# (--repair / --resume / --config of a part or two) is warned (audit 10 R3#8, R4#3) —, memory, a
+# laptop on battery, legacy BIOS boot. DOT_PROC / DOT_SYS: tests.
 machine_check() {
     local proc="${DOT_PROC:-/proc}" sys="${DOT_SYS:-/sys}" free mem b st cap
     free=$(df -Pk / 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }')
-    [ -n "$free" ] && [ "$free" -lt 15 ] && printf 'stop\tCòn %%1 GB trống trên / — cần ít nhất 15 GB (gói, hình nền).\t%s\n' "$free"
+    if [ -n "$free" ] && [ "$free" -lt 15 ]; then
+        if [ -e "${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/last-run" ]; then
+            printf 'warn\tCòn %%1 GB trống trên / — phần cài thêm nhiều gói có thể thiếu chỗ (lần cài đầu cần 15 GB).\t%s\n' "$free"
+        else
+            printf 'stop\tCòn %%1 GB trống trên / — lần cài đầu cần ít nhất 15 GB cho các gói (vẫn cài, tự chịu rủi ro: DOT_PREFLIGHT=warn ./install.sh).\t%s\n' "$free"
+        fi
+    fi
     mem=$(awk '/^MemTotal:/ { print int($2 / 1048576 + 0.5) }' "$proc/meminfo" 2>/dev/null)
     [ -n "$mem" ] && [ "$mem" -lt 4 ] && printf 'warn\tMáy có %%1 GB RAM — dưới 4 GB shell và trình duyệt sẽ chậm.\t%s\n' "$mem"
     for b in "$sys"/class/power_supply/BAT*; do

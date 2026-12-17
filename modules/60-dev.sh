@@ -3,11 +3,11 @@
 # desc: Công cụ lập trình: trình soạn code, .NET, Node, Docker.
 # desc[en]: Programming tools: code editors, .NET, Node, Docker.
 # desc[zh]: 编程工具：代码编辑器、.NET、Node、Docker。
-# detail: VSCode, Rider, .NET (gói Arch + SDK 10.0 mới nhất của Microsoft trong ~/.dotnet, cho C# Dev Kit), Node, Docker, Rust… (packages/dev.txt); bật Docker, thêm bạn vào nhóm docker; Rust: toolchain stable + target wasm32
+# detail: VSCode, Rider, .NET (gói Arch + SDK 10.0 mới nhất của Microsoft trong ~/.dotnet, cho C# Dev Kit), Node, Docker, Rust, Go, Java, CMake / Ninja / Meson, LLDB, Git LFS, uv… (packages/dev.txt); bật Docker, thêm bạn vào nhóm docker; Rust: toolchain stable + target wasm32
 # title[en]: Development
-# detail[en]: VSCode, Rider, .NET (Arch's package + Microsoft's newest 10.0 SDK in ~/.dotnet, for C# Dev Kit), Node, Docker, Rust… (packages/dev.txt); turns Docker on and adds you to the docker group; Rust: stable toolchain + wasm32 target
+# detail[en]: VSCode, Rider, .NET (Arch's package + Microsoft's newest 10.0 SDK in ~/.dotnet, for C# Dev Kit), Node, Docker, Rust, Go, Java, CMake / Ninja / Meson, LLDB, Git LFS, uv… (packages/dev.txt); turns Docker on and adds you to the docker group; Rust: stable toolchain + wasm32 target
 # title[zh]: 编程开发
-# detail[zh]: VSCode、Rider、.NET（Arch 软件包 + 微软最新的 10.0 SDK，位于 ~/.dotnet，供 C# Dev Kit 使用）、Node、Docker、Rust…（packages/dev.txt）；启用 Docker 并将你加入 docker 组；Rust：stable 工具链 + wasm32 目标
+# detail[zh]: VSCode、Rider、.NET（Arch 软件包 + 微软最新的 10.0 SDK，位于 ~/.dotnet，供 C# Dev Kit 使用）、Node、Docker、Rust、Go、Java、CMake / Ninja / Meson、LLDB、Git LFS、uv…（packages/dev.txt）；启用 Docker 并将你加入 docker 组；Rust：stable 工具链 + wasm32 目标
 # warn: Thêm bạn vào nhóm docker — tương đương quyền root (ai trong nhóm cũng điều khiển được cả máy qua docker).
 # warn[en]: Adds you to the docker group — the same as root (anyone in it controls the whole machine through docker).
 # warn[zh]: 将你加入 docker 组——等同 root 权限（组内成员可通过 docker 控制整台机器）。
@@ -37,8 +37,33 @@ dotnet_has_4xx() {
     done
     return 1
 }
+# the system's SDKs (Arch's dotnet-sdk) — one 10.0.400 or later (a newer major too) is all C# Dev Kit needs
+DOTNET_SYSTEM="${DOTNET_SYSTEM:-/usr/share/dotnet}"
+dotnet_sys_ok() {
+    local d v
+    for d in "$DOTNET_SYSTEM"/sdk/*; do
+        v="${d##*/}"
+        [ -f "$d/dotnet.dll" ] && [[ "$v" =~ ^([0-9]+)\.[0-9]+\.([0-9]+)$ ]] || continue
+        if [ "${BASH_REMATCH[1]}" -gt 10 ] || { [ "${BASH_REMATCH[1]}" -eq 10 ] && [ "${BASH_REMATCH[2]}" -ge 400 ]; }; then return 0; fi
+    done
+    return 1
+}
+# the env files this module wrote, taken away: Microsoft's SDK first in PATH with DOTNET_ROOT hid the
+# system's newer one (audit 10 R3#3). ~/.dotnet itself is the user's: left.
+dotnet_env_off() {
+    local f
+    for f in "$HOME/.config/fish/conf.d/dotnet.fish" "$HOME/.config/environment.d/60-dotnet.conf"; do
+        grep -qs 'hoangducdt-dot (module 60-dev)' "$f" || continue
+        if dry; then echo "[dry-run] rm $f"; else rm -f -- "$f"; fi
+    done
+    as_root rm -f -- /etc/profile.d/hoangducdt-dotnet.sh || true
+}
 dotnet_ms_sdk() {
     local dir="$HOME/.dotnet" rid tmp cache="${XDG_CACHE_HOME:-$HOME/.cache}/hoangducdt-dot"
+    if dotnet_sys_ok; then
+        info ".NET SDK của hệ thống đã đủ (10.0.400 trở lên) — không tải SDK của Microsoft"
+        dotnet_env_off; return 0
+    fi
     case "$(uname -m)" in x86_64) rid=linux-x64 ;; aarch64) rid=linux-arm64 ;; *) return 0 ;; esac
     if dotnet_has_4xx "$dir"; then
         info ".NET SDK của Microsoft đã có trong %1" "$dir"

@@ -11,7 +11,7 @@ root_path_ok() {
         /boot/grub/grub.cfg | /etc/fstab | /etc/locale.conf | /etc/locale.gen | /etc/localtime | /etc/vconsole.conf \
         | /etc/pacman.conf | /etc/pacman.d/mirrorlist | /etc/pacman.d/cachyos-mirrorlist \
         | /etc/X11/xorg.conf.d/00-keyboard.conf | /etc/systemd/zram-generator.conf | /etc/systemd/network/10-lan.link \
-        | /etc/sddm.conf.d/*.conf | /etc/modprobe.d/zz-hoangducdt-* | /etc/systemd/logind.conf.d/zz-hoangducdt-* \
+        | /etc/sddm.conf.d/*.conf | /etc/modprobe.d/zz-hoangducdt-* | /etc/modules-load.d/hoangducdt-* | /etc/systemd/logind.conf.d/zz-hoangducdt-* \
         | /etc/systemd/resolved.conf.d/zz-hoangducdt-* | /etc/systemd/system/ollama.service.d/override.conf \
         | /etc/systemd/system/hoangducdt-* | /etc/systemd/system/sddm.service.d/hoangducdt-* \
         | /etc/pacman.d/hooks/hoangducdt-* | /usr/local/lib/hoangducdt-dot/* | /usr/lib/hoangducdt/sddm-install \

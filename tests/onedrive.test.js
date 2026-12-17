@@ -187,6 +187,8 @@ test("onedrive-profile: OneDriveGUI's debug log off (show_debug / save_debug Fal
         const line = (mod.match(/autostart_add onedrivegui "([^"]*)"/) || [])[1];
         assert.ok(line, "the autostart line");
         fs.writeFileSync(gs, "[SETTINGS]\nstart_minimized = False\nshow_debug = True\nsave_debug = True\ndebug_level = DEBUG\n");
+        // (signed in: the line starts OneDriveGUI only then — audit 10 R4#1)
+        fs.mkdirSync(path.join(h, ".config/onedrive"), { recursive: true }); fs.writeFileSync(path.join(h, ".config/onedrive/refresh_token"), "x");
         const r = spawnSync("sh", ["-c", line.replace(/exec onedrivegui$/, "true")], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: h } });
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.readFileSync(gs, "utf8"), "[SETTINGS]\nstart_minimized = True\nshow_debug = False\nsave_debug = False\ndebug_level = INFO\n");

@@ -8,3 +8,6 @@ lutris
 heroic-games-launcher
 faugus-launcher
 proton-ge-custom-bin
+# Feral GameMode: Lutris / Heroic / Faugus bật "gamemoderun" cho game (CPU governor, ưu tiên) — sell 6.145
+gamemode
+lib32-gamemode

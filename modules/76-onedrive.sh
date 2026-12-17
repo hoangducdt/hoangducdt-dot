@@ -65,8 +65,9 @@ main() {
     # the sync tray icon at login; OneDriveGUI writes its settings back on exit, so right before it
     # starts: minimised (or its window pops up at every login) and its debug log off (on by its
     # defaults: ~60 MB of log per sync cycle in /tmp, a core busy ~30 s every ~5 min — audit 5 R5#2;
-    # the same edit as scripts/onedrive-profile.sh)
-    autostart_add onedrivegui "sed -i -e /^start_minimized/s/False/True/ -e /^show_debug/s/True/False/ -e /^save_debug/s/True/False/ -e /^debug_level/s/DEBUG/INFO/ ~/.config/onedrive-gui/gui_settings 2>/dev/null; exec onedrivegui"
+    # the same edit as scripts/onedrive-profile.sh) — once signed in (the client's refresh_token):
+    # before, its window at the first login (audit 10 R4#1); the sign-in itself is a step left to do
+    autostart_add onedrivegui "[ -s ~/.config/onedrive/refresh_token ] || exit 0; sed -i -e /^start_minimized/s/False/True/ -e /^show_debug/s/True/False/ -e /^save_debug/s/True/False/ -e /^debug_level/s/DEBUG/INFO/ ~/.config/onedrive-gui/gui_settings 2>/dev/null; exec onedrivegui"
     # both left for the desktop: the shell lists them (Settings → About → Left to do after the install)
     next_step onedrive-login
     next_step onedrive-mount

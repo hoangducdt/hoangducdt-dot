@@ -31,7 +31,7 @@ là có hệ thống hoàn chỉnh.
 - Bộ cài tự cài những gì nó cần: **niri ≥ 26.04**, **Quickshell 0.3.2 bản trong repo** (hoặc
   `quickshell-git` từ AUR nếu bạn chọn, xem [`QS_BUILD`](#bản-quickshell-qs_build)), **paru** cho gói AUR (từ repo CachyOS; yay giữ nguyên trừ khi bạn chọn gỡ).
 - Trước khi cài gì, bộ cài kiểm tra máy và liệt kê **mọi** thứ thiếu cùng lúc: dừng khi không phải
-  CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB; chỉ cảnh báo khi thiếu
+  CachyOS, không có pacman, niri trong repo cũ hơn 26.04, ổ `/` còn dưới 15 GB (lần cài đầu — máy đã cài thì `--repair` / `--resume` / `--config` chỉ cảnh báo); chỉ cảnh báo khi thiếu
   kernel `linux-cachyos`, limine, btrfs, snapper, RAM dưới 4 GB, chạy pin, khởi động BIOS. Vẫn muốn cài
   trên hệ khác (tự chịu rủi ro): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 
@@ -127,6 +127,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | OneDrive | tắt | đồng bộ hai chiều thư mục chọn + rclone mount toàn bộ |
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
 | Ollama / Claude Code / Codex / Antigravity | tắt / tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) + ứng dụng ChatGPT (`chatgpt-desktop`); Google Antigravity (`antigravity`) + CLI (`antigravity-cli`) |
+| Đèn RGB | tắt | OpenRGB + module `i2c-dev` mỗi lần khởi động (RAM / bo mạch chủ qua SMBus); bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell |
 | Máy in | tắt | CUPS (chạy khi có lệnh in), cửa sổ thêm máy in, driver Gutenprint + HP, tìm máy in mạng |
 | Cảm biến vân tay | tự bật khi có đầu đọc | `fprintd` (+ `python-gobject`) để mở màn khoá bằng vân tay; thêm / xoá ngón trong Cài đặt → Thông báo & Nguồn |
 | Laptop: nắp máy | tự bật khi có pin | gập nắp: ngủ / ngủ đông (khi máy làm được) / khoá / không làm gì, riêng khi chạy pin và cắm sạc; dock: bỏ qua |
@@ -171,7 +172,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root); khi chọn `dotnet-sdk`: SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (C# Dev Kit cần 10.0.400 trở lên, gói Arch chỉ có 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` và `~/.config/environment.d/60-dotnet.conf` (cả phiên đăng nhập; tắt telemetry) | dịch vụ docker và nhóm về như trước; hai tệp môi trường được gỡ (trừ khi bạn đã sửa); `~/.dotnet` giữ nguyên |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired` | `10-lan.link`, resolved, profile `Wired` về như trước |
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
-| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
+| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật, mở cổng 53317 TCP/UDP chỉ cho mạng riêng cho "Nhận tệp qua LAN" của shell); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 
 ### Gói AUR: build không có vé sudo, PKGBUILD duyệt được trước
 
@@ -242,7 +243,7 @@ Shell viết cho **Quickshell 0.3.2**. Mặc định `quickshell` được nâng
 shell báo ở **Cài đặt → Giới thiệu → Việc còn lại sau khi cài** (kèm thông báo lúc khởi động) và cách quay
 về 0.3.2. Chọn `QS_PIN=yes` (phần Shell Hoàng Đức Sell) để bộ cài thêm `quickshell` vào `IgnorePkg` của
 `/etc/pacman.conf` (chỉ với bản phát hành): `pacman -Syu` không nâng nó nữa; Qt đổi thì máy tự build lại đúng bản đang có (dịch vụ
-`hoangducdt-quickshell-rebuild`). Bỏ ghim: xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
+`hoangducdt-quickshell-rebuild`). Bỏ ghim: chạy lại phần đó với `QS_PIN=no` (gỡ ghim bộ cài đã thêm), xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
 
 ## Phím tắt
 
@@ -312,7 +313,7 @@ bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), t
 (`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
-khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
+khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect, LocalSend; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
 lần cài đó thêm vào `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…),
 xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM
 của shell về như trước, và đưa shell đăng nhập về shell cũ nếu còn (thường không còn: zsh đã gỡ — khi đó
@@ -377,6 +378,8 @@ giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING
 - Settings của shell: `Mod+Shift+S`. Phím tắt: Settings → Phím tắt; màn đăng nhập/khoá: Settings →
   Đăng nhập.
 - Màn hình: niri tự nhận; chỉnh ở Settings → Màn hình.
+- Discord, Steam, OneDriveGUI chỉ tự chạy (thu nhỏ vào khay) khi đăng nhập **sau khi** bạn đã đăng nhập tài khoản
+  trên chúng một lần — lần đầu mở từ launcher.
 - Cấu hình dạng symlink: sửa trên máy là sửa trong repo (`git -C ~/dotfiles commit -am "…"`); các
   file trong `home.copy` là bản riêng của máy, không nằm trong repo.
 

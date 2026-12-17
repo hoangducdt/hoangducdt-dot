@@ -28,7 +28,7 @@
 - 安装程序会自行安装所需的组件：**niri ≥ 26.04**、**官方仓库中的 Quickshell 0.3.2**（若你选择，也可用
   AUR 的 `quickshell-git`，见 [`QS_BUILD`](#quickshell-版本qs_build)）、用于 AUR 软件包的 **paru**（来自 CachyOS 仓库；除非你选择移除，否则 yay 保持不变）。
 - 安装任何东西之前，安装程序会检查机器并**一次**列出所有缺少的项：在系统不是 CachyOS、没有 pacman、仓库中的 niri 低于 26.04、
-  或 `/` 剩余空间不足 15 GB 时停止；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
+  或 `/` 剩余空间不足 15 GB 时停止（首次安装——已安装过的机器上 `--repair` / `--resume` / `--config` 只发出警告）；缺少内核 `linux-cachyos`、limine、btrfs、snapper，内存低于 4 GB，使用电池运行，或以 BIOS 启动时只发出警告。
   仍想在其他系统上安装（风险自负）：`DOT_PREFLIGHT=warn ~/dotfiles/install.sh`。
 
 ## 安装前：创建快照
@@ -122,6 +122,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | OneDrive | 关 | 双向同步所选文件夹 + 用 rclone 挂载全部内容 |
 | 定期备份 | 关 | restic：每天将主文件夹备份到你选择的文件夹（最好在另一个磁盘上），保留 7 天 / 4 周 / 6 个月 |
 | Ollama / Claude Code / Codex / Antigravity | 关 / 关 / 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI；Codex CLI（`openai-codex`）+ ChatGPT 应用（`chatgpt-desktop`）；Google Antigravity（`antigravity`）+ 命令行（`antigravity-cli`） |
+| RGB 灯光 | 关 | OpenRGB + 每次启动加载 `i2c-dev` 模块（通过 SMBus 的内存 / 主板）；在 shell 的 设置 → RGB 灯光 中开启并选择灯效 |
 | 打印机 | 关 | CUPS（打印时运行）、添加打印机窗口、Gutenprint + HP 驱动、发现网络打印机 |
 | 指纹传感器 | 检测到读取器时自动开启 | `fprintd`（+ `python-gobject`）用于通过指纹解锁锁屏；在设置 → 通知与电源中添加 / 删除手指 |
 | 笔记本：盖子 | 有电池时开启 | 合上盖子：挂起 / 休眠（本机支持时）/ 锁定 / 不操作，分别设置电池和电源；扩展坞：忽略 |
@@ -163,7 +164,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：把微软最新的 .NET 10 SDK 装到 `~/.dotnet`（C# Dev Kit 需要 10.0.400 或更高，Arch 软件包只有 10.0.1xx），并写入 `~/.config/fish/conf.d/dotnet.fish` 和 `~/.config/environment.d/60-dotnet.conf`（整个登录会话；关闭遥测） | docker 服务和用户组恢复原状；这两个环境文件会被移除（除非你改过）；`~/.dotnet` 保留 |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired` | `10-lan.link`、resolved、`Wired` 配置恢复原状 |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
-| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
+| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH，为外壳的“通过局域网接收文件”仅对私有网络开放 53317 TCP/UDP 端口）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 
 ### AUR 软件包：不带 sudo 凭据构建，PKGBUILD 可事先审阅
 
@@ -230,7 +231,7 @@ Qt 变化后机器不会自行重新构建（无人在场时不运行 AUR 的 PK
 外壳会在 **设置 → 关于 → 安装后待完成的事项** 中提示（并在启动时通知），同时说明如何回退
 到 0.3.2。选择 `QS_PIN=yes`（Hoàng Đức Sell 外壳部分），安装程序会把 `quickshell` 加入
 `/etc/pacman.conf` 的 `IgnorePkg`（仅限发布版）：`pacman -Syu` 不再升级它；Qt 变化时，机器会自行重新构建当前已安装的版本（服务
-`hoangducdt-quickshell-rebuild`）。取消固定：从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
+`hoangducdt-quickshell-rebuild`）。取消固定：以 `QS_PIN=no` 重新运行该部分（移除安装程序添加的固定），从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
 
 ## 快捷键
 
@@ -297,7 +298,7 @@ paru -Syu                        # 软件包
 副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、plocate-updatedb.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
-添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
+添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect、LocalSend；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
 配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销
 （如有需要请手动处理）：
@@ -357,6 +358,7 @@ tests/              node --test 'tests/*.test.js'（引擎，每个模块用假�
 
 - 外壳的 Settings：`Mod+Shift+S`。快捷键：Settings → 快捷键；登录/锁屏：Settings → 登录。
 - 显示器：niri 会自动识别；在 Settings → 显示器 中调整。
+- Discord、Steam、OneDriveGUI 只有在你**登录过**账号之后才会在登录时自动启动（最小化到托盘）——第一次请从启动器打开。
 - 符号链接形式的配置：在机器上修改即修改仓库（`git -C ~/dotfiles commit -am "…"`）；`home.copy` 中的文件是本机
   自己的副本，不在仓库中。
 

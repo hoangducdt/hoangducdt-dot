@@ -131,6 +131,14 @@ test("gpu: drivers for the detected maker (or the picked one)", () => {
     assert.match(runMod("gpu", { GPU: "intel" }, { lspci: "echo 'VGA compatible controller: NVIDIA'" }), /pkg_install .*vulkan-intel/);
 });
 
+// audit 10 R3#11: intel-media-driver is VA-API for Broadwell and later only — an older Intel (Haswell,
+// Ivy Bridge) decoded / encoded video on the CPU. libva-intel-driver covers those.
+test("intel: both VA-API drivers listed", () => {
+    const out = runMod("gpu", { GPU: "intel" }, { lspci: "echo 'VGA compatible controller: Intel'" });
+    assert.match(out, /pkg_install [^\n]*intel-media-driver/);
+    assert.match(out, /pkg_install [^\n]*libva-intel-driver/);
+});
+
 test("ollama: no model is downloaded by the install — the description says so and a step is left for the desktop (ollama-model); a store with a model already needs none (audit 5 R4#5)", () => {
     let out = runMod("ollama", {}, { lspci: "echo VGA: Intel", ollama: "exit 1" });
     assert.match(out, /^\[dry-run\] next_step ollama-model$/m);
@@ -840,6 +848,32 @@ test("sell QS_PIN=yes: quickshell added to pacman.conf's IgnorePkg (existing lin
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// audit 10 R3#7: QS_PIN back to "no" after "yes" left quickshell in IgnorePkg — never upgraded again.
+// Only a pin the installer added comes off (one the user had before stays).
+test("QS_PIN=no after yes removes quickshell from IgnorePkg (only the installer's own pin)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-unpin-"));
+    try {
+        const conf = path.join(d, "pacman.conf"), state = path.join(d, "state"), mark = path.join(state, "hoangducdt-dot/qs-pinned");
+        const del = () => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; . "$DOT/modules/20-sell.sh"; ignorepkg_del "$T_CONF"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d, T_CONF: conf } }).stdout;
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = quickshell\n#IgnorePkg = quickshell\nArchitecture = auto\n");
+        assert.equal(del(), "[options]\n#IgnorePkg = quickshell\nArchitecture = auto\n", "a line of its own: removed");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux quickshell quickshell-git  \n");
+        assert.equal(del(), "[options]\nIgnorePkg = linux quickshell-git\n", "the other names kept");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux\n");
+        assert.equal(del(), "", "not there: nothing");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = quickshell\n");
+        let out = runMod("sell", { QS_PIN: "no" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.doesNotMatch(out, /Bỏ ghim|ghi \S*pacman\.conf/, "a pin the installer did not add stays");
+        fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, "");
+        out = runMod("sell", { QS_PIN: "no" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.match(out, /Bỏ ghim Quickshell[\s\S]*sao lưu \S*pacman\.conf[\s\S]*ghi \S*pacman\.conf/, "the installer's pin removed");
+        out = runMod("sell", { QS_PIN: "yes" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.doesNotMatch(out, /Bỏ ghim/, "kept while QS_PIN=yes");
+        const src = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8");
+        assert.match(src, /qs_pin\(\) \{(?:(?!\n\}).)*?root_write[\s\S]*?: > "\$QS_PIN_MARK"[\s\S]*?\n\}/s, "qs_pin records the pin it adds");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("sell QS_BUILD: auto keeps the Quickshell installed; git builds quickshell-git from the AUR in place of quickshell; release swaps back — before the shell's installer; QS_PIN only for release (4.25)", () => {
     const git = { pacman: '[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && { echo quickshell-git; exit 0; }; exit 1' };
     let out = runMod("sell", {});
@@ -954,6 +988,37 @@ test("home: an include of config.kdl with no file gets an empty one (niri would 
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+// audit 10 R4#1: the first login of a new user — Discord opened Firefox at discord.com/handoff, Steam
+// its "Sign in to Steam" box, OneDriveGUI its window, all over the shell. Started at login only once
+// the app has a profile (signed in before); the first time the user opens it from the launcher.
+test("autostart: apps that need a sign-in start only when their profile exists", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-auto-"));
+    try {
+        const bin = path.join(d, "bin"), home = path.join(d, "home"), ran = path.join(d, "ran");
+        fs.mkdirSync(bin); fs.mkdirSync(home);
+        for (const n of ["discord", "steam", "onedrivegui"]) fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho ${n} >> "${ran}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "busctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const lineOf = (mod, id) => {
+            const m = runMod(mod, {}, { ufw: "exit 0" }).match(new RegExp(`autostart\\.local\\.kdl \\+= ${id}: spawn-sh-at-startup "([^"]*)" // ${id}`));
+            assert.ok(m, mod + ": no autostart line for " + id);
+            return m[1];
+        };
+        const lines = { discord: lineOf("apps", "discord"), steam: lineOf("gaming", "steam"), onedrivegui: lineOf("onedrive", "onedrivegui") };
+        const login = () => {
+            fs.rmSync(ran, { force: true });
+            for (const l of Object.values(lines)) spawnSync("sh", ["-c", l], { env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home }, timeout: 10000 });
+            return fs.existsSync(ran) ? fs.readFileSync(ran, "utf8").trim().split("\n").sort() : [];
+        };
+        assert.deepEqual(login(), [], "no profile yet: nothing pops up at the first login");
+        fs.mkdirSync(path.join(home, ".config/discord/Local Storage"), { recursive: true });
+        fs.mkdirSync(path.join(home, ".local/share/Steam/config"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/share/Steam/config/loginusers.vdf"), "x");
+        fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "x");
+        assert.deepEqual(login(), ["discord", "onedrivegui", "steam"], "signed in before: started at login");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("autostart: personal apps are not in the shared config; a module adds its app once the tray is up (audit R1#16, R3#15, R3#19)", () => {
     const shared = fs.readFileSync(path.join(root, "home/.config/niri/cfg/autostart.kdl"), "utf8").split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
     for (const app of ["discord", "steam", "ghost-downloader", "onedrivegui", "fcitx5"]) assert.doesNotMatch(shared, new RegExp(app), app);
@@ -982,6 +1047,19 @@ test("services: the firewall is a choice (warned), SSH stays reachable; docker a
     out = runMod("services", { FIREWALL: "yes" }, { systemctl: `case "$*" in *"is-enabled sshd"*) exit 0;; esac; echo "REAL CALL systemctl $*" >&2; exit 0` });
     assert.match(out, /ufw allow ssh/);
     for (const m of ["90-services", "60-dev", "45-input"]) assert.match(fs.readFileSync(path.join(root, "modules", m + ".sh"), "utf8"), /^# warn: /m, m);
+});
+
+// audit 10 R4#2: the shell's "Receive files over LAN" (LocalSend protocol, port 53317) reached nothing
+// on a machine this installer set up — ufw dropped it. Opened like KDE Connect: private ranges only.
+test("services: ufw opens LocalSend (53317 tcp+udp) only from the private ranges", () => {
+    let out = runMod("services", { FIREWALL: "yes" });
+    for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"])
+        for (const proto of ["tcp", "udp"])
+            assert.match(out, new RegExp("ufw allow from " + escRe(net) + " to any port 53317 proto " + proto));
+    assert.doesNotMatch(out, /ufw allow (?!from )[^\n]*53317/, "never open to everyone");
+    out = runMod("services", { FIREWALL: "no" });
+    assert.doesNotMatch(out, /53317/, "no firewall: nothing to open");
+    for (const f of ["README.md", "README.En.md", "README.Zh.md"]) assert.match(fs.readFileSync(path.join(root, f), "utf8"), /53317/, f);
 });
 
 test("niri config: no numlock by default, no fixed output name, no blur behind games (audit R3#11, #18, R5#23)", () => {
@@ -1206,9 +1284,12 @@ test("gaming: Steam's LAN ports (Remote Play, local transfers) are open to priva
 // mesa-git / lib32-mesa-git — which conflicts with the installed mesa, answered N: "could not
 // install cachyos-gaming-meta". Without NVIDIA, mesa lib32-mesa come first in the same batch.
 test("gaming: without NVIDIA (GPU=none / not recognised) mesa lib32-mesa come before the gaming meta (audit 5 R3#3)", () => {
-    for (const [sets, fakes] of [[{ GPU: "none" }, {}], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU'" }], [{ GPU: "amd" }, {}]]) {
+    // audit 10 R3#2: mesa does not provide vulkan-driver — pacman still picked mesa-git for it on a card not
+    // recognised. The Vulkan driver of the card comes first too: the vendor's, else lavapipe (vulkan-swrast).
+    for (const [sets, fakes, vk] of [[{ GPU: "none" }, {}, "swrast"], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU'" }, "swrast"],
+        [{ GPU: "amd" }, {}, "radeon"], [{ GPU: "intel" }, {}, "intel"]]) {
         const out = runMod("gaming", sets, { ufw: "exit 0", ...fakes });
-        assert.match(out, /pkg_install mesa lib32-mesa cachyos-gaming-meta /, JSON.stringify(sets) + "\n" + out);
+        assert.match(out, new RegExp(`pkg_install mesa lib32-mesa vulkan-${vk} lib32-vulkan-${vk} cachyos-gaming-meta `), JSON.stringify(sets) + "\n" + out);
     }
     for (const [sets, fakes] of [[{ GPU: "nvidia" }, {}], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: NVIDIA Corporation AD104'" }]]) {
         const out = runMod("gaming", sets, { ufw: "exit 0", ...fakes });
@@ -1217,6 +1298,13 @@ test("gaming: without NVIDIA (GPU=none / not recognised) mesa lib32-mesa come be
     }
     // nothing picked: nothing installed
     assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /pkg_install (mesa|cachyos-gaming)/);
+});
+
+test("codex: on a card not recognised a vulkan-driver (lavapipe) comes before chatgpt-desktop (audit 10 R3#2)", () => {
+    const out = runMod("codex", { GPU: "none" }, { codex: "exit 1" });
+    assert.match(out, /pkg_install vulkan-swrast chatgpt-desktop/, out);
+    assert.match(runMod("codex", { GPU: "amd" }, { codex: "exit 1" }), /pkg_install vulkan-radeon chatgpt-desktop/);
+    assert.match(runMod("codex", { GPU: "nvidia" }, { codex: "exit 1" }), /pkg_install chatgpt-desktop/);
 });
 
 // audit 6 R4#F4: the shell's Game HUD measures only games given the launch option by default
@@ -2171,7 +2259,7 @@ exit 0`, { mode: 0o755 });
 // from the shell (vulkan-headers first)
 test("gaming: no MangoHud / goverlay; the shell's FPS layer is built after the packages (sell 5.72)", () => {
     const out = runMod("gaming", { GPU: "nvidia" }, { ufw: "exit 0" });
-    assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
+    assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin gamemode lib32-gamemode wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
     assert.doesNotMatch(out, /mangohud|goverlay|cachyos-gaming-applications/i);
     assert.match(out, /\[dry-run\] \S*\/sell\/scripts\/fps-layer-build\.sh\n/, out);
     // nothing picked: nothing installed, nothing built
@@ -2301,10 +2389,10 @@ test("next_step: the manual steps of codex, claude, dev and fingerprint are left
 
 // the module put in only the CLI: the ChatGPT desktop app had to be installed by hand afterwards
 test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of the user's own is kept", () => {
-    const fresh = runMod("codex", {}, { codex: "exit 1" });
+    const fresh = runMod("codex", { GPU: "nvidia" }, { codex: "exit 1" });
     assert.match(fresh, /pkg_install openai-codex$/m);
     assert.match(fresh, /pkg_install chatgpt-desktop$/m);
-    const own = runMod("codex", {}, { codex: "echo codex-cli 9.9" });
+    const own = runMod("codex", { GPU: "nvidia" }, { codex: "echo codex-cli 9.9" });
     assert.doesNotMatch(own, /pkg_install openai-codex/);
     assert.match(own, /pkg_install chatgpt-desktop$/m);
 });
@@ -2352,7 +2440,15 @@ function devDotnet(opts) {
     fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$1" in test) exit 1;; mkdir) exit 0;; tee) cat > "$(dirname "$REL")/profile.d";; esac\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "curl"), opts.offline ? "#!/bin/sh\nexit 7\n"
         : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000") } });
+    // the system's SDKs (Arch's dotnet-sdk: /usr/share/dotnet) — none unless given
+    const sys = path.join(d, "sysdotnet");
+    for (const v of opts.system || []) sdkDir(sys, v);
+    if (opts.oldEnv) {
+        fs.mkdirSync(path.join(home, ".config/fish/conf.d"), { recursive: true }); fs.mkdirSync(path.join(home, ".config/environment.d"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/fish/conf.d/dotnet.fish"), "# hoangducdt-dot (module 60-dev): x\n");
+        fs.writeFileSync(path.join(home, ".config/environment.d/60-dotnet.conf"), "# hoangducdt-dot (module 60-dev): x\n");
+    }
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys } });
     const read = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null;
     const out = { log: r.stdout + r.stderr, conf: read(path.join(home, ".config/fish/conf.d/dotnet.fish")),
         env: read(path.join(home, ".config/environment.d/60-dotnet.conf")),
@@ -2366,6 +2462,22 @@ function devDotnet(opts) {
     fs.rmSync(d, { recursive: true });
     return out;
 }
+// audit 10 R3#3: Arch's dotnet-sdk moved to 11.0.1xx — Microsoft's 10.0.4xx, downloaded anyway and first in
+// PATH with DOTNET_ROOT, hid it: `dotnet` had only 10.0.405. A system SDK 10.0.400 or later (11 too) is enough.
+test("dev: system SDK ≥ 10.0.400 → no download, no DOTNET_ROOT; the env files the module wrote are taken away", () => {
+    for (const v of ["11.0.101", "10.0.402"]) {
+        const r = devDotnet({ system: [v], oldEnv: true });
+        assert.doesNotMatch(r.log, /curl /, v);
+        assert.equal(r.sdk, null, v);
+        assert.equal(r.conf, null, "fish env taken away: " + v);
+        assert.equal(r.env, null, "environment.d taken away: " + v);
+        assert.match(r.log, /sudo rm -f -- \S*\/etc\/profile\.d\/hoangducdt-dotnet\.sh|sudo rm -f -- \/etc\/profile\.d\/hoangducdt-dotnet\.sh/, v);
+    }
+    // only a 1xx system SDK: Microsoft's still goes in
+    const r = devDotnet({ system: ["10.0.114"] });
+    assert.match(r.log, /curl .*sdk\.tar\.gz/);
+});
+
 test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), first in PATH for fish and the session, when it has no 4xx SDK", () => {
     // dry run: says what it would do, writes nothing, runs nothing of the home
     let r = devDotnet({ dry: true, have: "10.0.114" });
@@ -2485,4 +2597,21 @@ test("claude / codex: their programs in the home never run on the installer's TT
         assert.notEqual(seen, "", `${name} ran`);
         assert.doesNotMatch(seen, /\/dev\//, `${name} saw the TTY: ${seen}`);
     }
+});
+
+// sell 6.143.3: RGB / ARGB lighting — OpenRGB (its udev rules let the user reach the devices) and i2c-dev
+// at every boot (RAM / motherboards on SMBus); the shell's own switch is left to the user
+test("rgb: off by default; openrgb, i2c-dev loaded now and at boot, udev rules applied; shell setting untouched", () => {
+    const src = fs.readFileSync(path.join(root, "modules/56-rgb.sh"), "utf8");
+    assert.match(src, /^# default: off$/m);
+    assert.match(src, /^# title\[en\]: /m);
+    assert.match(src, /^# title\[zh\]: /m);
+    const out = runMod("rgb", {}, {});
+    assert.match(out, /openrgb/);
+    assert.match(out, /ghi \/etc\/modules-load\.d\/hoangducdt-i2c-dev\.conf|write \/etc\/modules-load\.d\/hoangducdt-i2c-dev\.conf/);
+    assert.match(out, /sudo modprobe i2c-dev/);
+    assert.match(out, /sudo udevadm control --reload-rules/);
+    assert.match(out, /sudo udevadm trigger/);
+    assert.doesNotMatch(out, /rgb\.enabled/);
+    assert.doesNotMatch(out, /REAL CALL/);
 });

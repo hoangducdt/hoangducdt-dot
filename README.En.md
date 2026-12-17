@@ -32,7 +32,7 @@ GPUs by itself. Once it is done, reboot into a complete system.
 - The installer installs what it needs: **niri ≥ 26.04**, **Quickshell 0.3.2 from the repo** (or
   `quickshell-git` from the AUR if you choose it, see [`QS_BUILD`](#quickshell-build-qs_build)), **paru** for AUR packages (from the CachyOS repo; yay is left alone unless you choose to remove it).
 - Before installing anything, the installer checks the machine and lists **everything** missing at once: it stops when the
-  system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free; it only warns about a missing
+  system is not CachyOS, there is no pacman, the niri in the repo is older than 26.04, or `/` has less than 15 GB free (a first install — on a machine installed before, `--repair` / `--resume` / `--config` are only warned); it only warns about a missing
   kernel `linux-cachyos`, limine, btrfs, snapper, less than 4 GB of RAM, running on battery, or a BIOS boot. To install
   on another system anyway (at your own risk): `DOT_PREFLIGHT=warn ~/dotfiles/install.sh`.
 
@@ -132,6 +132,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
 | Ollama / Claude Code / Codex / Antigravity | off / off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) + the ChatGPT app (`chatgpt-desktop`); Google Antigravity (`antigravity`) + its CLI (`antigravity-cli`) |
+| RGB lighting | off | OpenRGB + the `i2c-dev` module at every boot (RAM / motherboards on SMBus); turn it on and pick the effects in the shell's Settings → RGB lighting |
 | Printers | off | CUPS (runs when something prints), the add-printer window, Gutenprint + HP drivers, network printers found |
 | Fingerprint sensor | on automatically when a reader is present | `fprintd` (+ `python-gobject`) to unlock the lock screen by fingerprint; add / delete fingers in Settings → Notifications & Power |
 | Laptop: lid | on when there is a battery | closing the lid: suspend / hibernate (when the machine can) / lock / nothing, on battery and plugged in; docked: ignored |
@@ -178,7 +179,7 @@ install → undo round trip); installed packages are only listed with the comman
 | Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: Microsoft's newest .NET 10 SDK in `~/.dotnet` (C# Dev Kit needs 10.0.400 or later, Arch's package has only 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` and `~/.config/environment.d/60-dotnet.conf` (the whole login session; telemetry off) | docker service and group back as before; the two environment files are removed (unless you edited them); `~/.dotnet` kept |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
-| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
+| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled, opens port 53317 TCP/UDP to private networks only for the shell's "Receive files over LAN"); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
 
 ### AUR packages: built without the sudo ticket, PKGBUILDs can be reviewed beforehand
 
@@ -250,7 +251,7 @@ The shell is written for **Quickshell 0.3.2**. By default `quickshell` is upgrad
 the shell reports it in **Settings → About → Left to do after the install** (plus a notification at startup) together with how to go back
 to 0.3.2. Choose `QS_PIN=yes` (Hoàng Đức Sell shell part) and the installer adds `quickshell` to `IgnorePkg` in
 `/etc/pacman.conf` (release build only): `pacman -Syu` no longer upgrades it; when Qt changes the machine rebuilds exactly the installed version by itself (service
-`hoangducdt-quickshell-rebuild`). To unpin: remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
+`hoangducdt-quickshell-rebuild`). To unpin: run that part again with `QS_PIN=no` (removes the pin the installer added), remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
 
 ## Keybindings
 
@@ -323,7 +324,7 @@ or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the inst
 undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
-run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect) are deleted (ufw is switched off if it
+run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect, LocalSend) are deleted (ufw is switched off if it
 was off before), the autostart line the run added to `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…) is removed,
 a `Wired` profile the run created is deleted and one it modified gets its old file back
 (then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to
@@ -393,6 +394,8 @@ questions:
 - Shell Settings: `Mod+Shift+S`. Shortcuts: Settings → Shortcuts; login/lock screen: Settings →
   Login.
 - Displays: niri detects them; adjust in Settings → Displays.
+- Discord, Steam and OneDriveGUI start at login (minimised to the tray) only **once** you have signed in to
+  them — open them from the launcher the first time.
 - Symlinked config: editing it on the machine edits the repo (`git -C ~/dotfiles commit -am "…"`);
   the files in `home.copy` are the machine's own copies, not in the repo.
 

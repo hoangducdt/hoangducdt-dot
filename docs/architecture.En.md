@@ -40,7 +40,7 @@ mindmap
     modules/NN-*.sh
       08 language · 10 core · 15 GPU · 20 sell – QS_BUILD release / quickshell-git
       30 home · 35 style · 40 login – root helper /usr/lib/hoangducdt · 45 input method
-      50 apps · 55 games · 60 dev
+      50 apps · 55 games · 56 RGB lighting · 60 dev
       70 network · 71 kdeconnect · 72 drives · 75 steam · 76 onedrive · 77 backup
       80 ollama · 81 claude · 82 codex · 83 antigravity · 85 wallpaper · 90 services · 92 printer · 93 laptop · 94 fingerprint · 96 secure boot
     packages/*.txt

@@ -176,12 +176,30 @@ test("--doctor: the Qt hook's root copies older than this checkout → hint --up
         // audit 6 R3#M4: written from another checkout (~/dotfiles), checked from this one: not stale —
         // only the folder put in for @DOT@ differs; a change elsewhere in it still is
         fresh(); const chk = path.join(lib, "quickshell-qt-check.sh");
-        fs.writeFileSync(chk, fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, "/home/u/dotfiles"));
+        const other = fs.mkdtempSync(path.join(os.tmpdir(), "hd-other-"));
+        fs.writeFileSync(chk, fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, other));
         assert.equal(call(), "");
+        // audit 10 R1#2: a check naming the root copy the installer ran from (/run/hoangducdt-dot.XXXXXX, gone
+        // once it ended) or any folder that is gone: stale — its "Rebuild it:" path leads nowhere
+        for (const gone of ["/run/hoangducdt-dot.Ab3xYz", path.join(other, "gone")]) {
+            fs.writeFileSync(chk, fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, gone));
+            assert.match(call(), /quickshell-qt-check\.sh/, gone);
+        }
+        fs.rmSync(other, { recursive: true, force: true });
+        fs.writeFileSync(chk, fs.readFileSync(path.join(root, "scripts/quickshell-qt-check.sh"), "utf8").replace(/@DOT@/g, "/home/u/dotfiles"));
         fs.writeFileSync(chk, fs.readFileSync(chk, "utf8").replace("Rebuild it:", "Rebuild:"));
         assert.match(call(), /quickshell-qt-check\.sh/);
         fs.rmSync(path.join(hooks, "hoangducdt-quickshell-qt.hook")); assert.equal(call(), "", "no hook (another installer / none): nothing to say");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 10 R1#2: the module wrote root's check (and showed its message) with the root copy's path, gone
+// once the install ended — the user's checkout (DOT_REPO) is the one to name
+test("20-sell: the Qt check and its message name the user's checkout, not the root copy (audit 10 R1#2)", () => {
+    const m = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8");
+    assert.match(m, /qsh_check_text "\$\{DOT_REPO:-\$DOT\}"/);
+    assert.doesNotMatch(m, /msg="\$\{msg\/\/@DOT@\/"\$DOT"\}"/);
+    assert.equal((m.match(/msg="\$\{msg\/\/@DOT@\/"\$\{DOT_REPO:-\$DOT\}"\}"/g) || []).length, 2);
 });
 
 // audit 5 R3#6: from a TTY / ssh (no WAYLAND_DISPLAY), `qs list -c` keeps only the instances of this

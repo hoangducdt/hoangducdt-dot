@@ -227,7 +227,8 @@ main() {
 qs_rebuild_now() { run as_root systemctl start hoangducdt-quickshell-rebuild.service; }
 quickshell_qt_hook() {
     local chk
-    chk="$(qsh_check_text "$DOT" "$DOT/scripts/quickshell-qt-check.sh")" || { soft_fail "Đường dẫn bộ cài (%1) có ký tự không dùng được trong script của root — chưa cài hook Qt; chuyển bộ cài sang thư mục khác rồi chạy lại: install.sh --repair sell" "$DOT"; return 0; }
+    # (names the user's checkout: DOT is the installer's root copy, gone once it ends — audit 10 R1#2)
+    chk="$(qsh_check_text "${DOT_REPO:-$DOT}" "$DOT/scripts/quickshell-qt-check.sh")" || { soft_fail "Đường dẫn bộ cài (%1) có ký tự không dùng được trong script của root — chưa cài hook Qt; chuyển bộ cài sang thư mục khác rồi chạy lại: install.sh --repair sell" "${DOT_REPO:-$DOT}"; return 0; }
     printf '%s\n' "$chk" | root_write "$QSH_CHK" || { soft_fail "Không ghi được %1" "$QSH_CHK"; return 0; }
     root_write "$QSH_RB" < "$DOT/scripts/rebuild-quickshell.sh" || { soft_fail "Không ghi được %1" "$QSH_RB"; return 0; }
     qsh_unit_text | root_write "$QSH_UNIT" || { soft_fail "Không ghi được %1" "$QSH_UNIT"; return 0; }
@@ -237,7 +238,7 @@ quickshell_qt_hook() {
     # quickshell built on an older Qt, as on a fresh CachyOS) is rebuilt now, while the install holds
     # sudo — a clean install leaves nothing to fix. Only when that fails: said in the summary and
     # as a step the shell shows (Settings → About) until they match (R3#7)
-    local msg; msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"$DOT"}"
+    local msg; msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"${DOT_REPO:-$DOT}"}"
     [ -n "$msg" ] || return 0
     # the background rebuild already at it (a Qt update in this run's pacman -Syu): not a second one
     if qsh_rebuilding; then
@@ -245,7 +246,7 @@ quickshell_qt_hook() {
     fi
     info "Quickshell được build trên bản Qt khác — build lại cho khớp Qt của máy (vài phút)"
     if qs_rebuild_now; then
-        if dry; then msg=""; else msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"$DOT"}"; fi
+        if dry; then msg=""; else msg="$(sh "$DOT/scripts/quickshell-qt-check.sh" "${SELL_QS_BIN:-}" 2>/dev/null)"; msg="${msg//@DOT@/"${DOT_REPO:-$DOT}"}"; fi
     fi
     if [ -n "$msg" ]; then
         printf '%s\n' "$msg" >&2

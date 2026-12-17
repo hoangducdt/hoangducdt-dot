@@ -87,7 +87,13 @@ qs_hook_stale() {
     # hook at it — audit 6 R3#M4)
     local at
     at="$(sed -n 's|.*Rebuild it: \(/.*\)/scripts/rebuild-quickshell\.sh (.*|\1|p' "$r$QSH_CHK" 2>/dev/null | head -n 1)"
-    cmp -s "$r$QSH_CHK" <(qsh_check_text "${at:-${DOT_REPO:-${DOT:-.}}}" "${DOT:-.}/scripts/quickshell-qt-check.sh" 2>/dev/null) || out+=("quickshell-qt-check.sh")
+    # (a folder that is gone — the installer's root copy /run/hoangducdt-dot.XXXXXX, removed when it ended —
+    # leaves the user a "Rebuild it:" path that leads nowhere: stale, --update writes the checkout's — audit 10 R1#2)
+    if [ -n "$at" ] && { [[ "$at" == /run/hoangducdt-dot.* || "$at" == "${DOT_SEAL_BASE:-/run}"/hoangducdt-dot.* ]] || [ ! -d "$at" ]; }; then
+        out+=("quickshell-qt-check.sh")
+    else
+        cmp -s "$r$QSH_CHK" <(qsh_check_text "${at:-${DOT_REPO:-${DOT:-.}}}" "${DOT:-.}/scripts/quickshell-qt-check.sh" 2>/dev/null) || out+=("quickshell-qt-check.sh")
+    fi
     cmp -s "$r$QSH_HOOK" <(qsh_hook_text) || out+=("${QSH_HOOK##*/}")
     cmp -s "$r$QSH_UNIT" <(qsh_unit_text) || out+=("${QSH_UNIT##*/}")
     [ ${#out[@]} -eq 0 ] || echo "${out[*]}"

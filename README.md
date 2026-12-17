@@ -242,7 +242,7 @@ Shell viết cho **Quickshell 0.3.2**. Mặc định `quickshell` được nâng
 shell báo ở **Cài đặt → Giới thiệu → Việc còn lại sau khi cài** (kèm thông báo lúc khởi động) và cách quay
 về 0.3.2. Chọn `QS_PIN=yes` (phần Shell Hoàng Đức Sell) để bộ cài thêm `quickshell` vào `IgnorePkg` của
 `/etc/pacman.conf` (chỉ với bản phát hành): `pacman -Syu` không nâng nó nữa; Qt đổi thì máy tự build lại đúng bản đang có (dịch vụ
-`hoangducdt-quickshell-rebuild`). Bỏ ghim: xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
+`hoangducdt-quickshell-rebuild`). Bỏ ghim: chạy lại phần đó với `QS_PIN=no` (gỡ ghim bộ cài đã thêm), xoá `quickshell` khỏi dòng `IgnorePkg`, hoặc `--restore` lần cài đó.
 
 ## Phím tắt
 

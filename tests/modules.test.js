@@ -840,6 +840,32 @@ test("sell QS_PIN=yes: quickshell added to pacman.conf's IgnorePkg (existing lin
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// audit 10 R3#7: QS_PIN back to "no" after "yes" left quickshell in IgnorePkg — never upgraded again.
+// Only a pin the installer added comes off (one the user had before stays).
+test("QS_PIN=no after yes removes quickshell from IgnorePkg (only the installer's own pin)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-unpin-"));
+    try {
+        const conf = path.join(d, "pacman.conf"), state = path.join(d, "state"), mark = path.join(state, "hoangducdt-dot/qs-pinned");
+        const del = () => spawnSync("bash", ["-c", `. "$DOT/lib/common.sh"; . "$DOT/modules/20-sell.sh"; ignorepkg_del "$T_CONF"`], { encoding: "utf8", env: { ...process.env, DOT: root, HOME: d, T_CONF: conf } }).stdout;
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = quickshell\n#IgnorePkg = quickshell\nArchitecture = auto\n");
+        assert.equal(del(), "[options]\n#IgnorePkg = quickshell\nArchitecture = auto\n", "a line of its own: removed");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux quickshell quickshell-git  \n");
+        assert.equal(del(), "[options]\nIgnorePkg = linux quickshell-git\n", "the other names kept");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = linux\n");
+        assert.equal(del(), "", "not there: nothing");
+        fs.writeFileSync(conf, "[options]\nIgnorePkg = quickshell\n");
+        let out = runMod("sell", { QS_PIN: "no" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.doesNotMatch(out, /Bỏ ghim|ghi \S*pacman\.conf/, "a pin the installer did not add stays");
+        fs.mkdirSync(path.dirname(mark), { recursive: true }); fs.writeFileSync(mark, "");
+        out = runMod("sell", { QS_PIN: "no" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.match(out, /Bỏ ghim Quickshell[\s\S]*sao lưu \S*pacman\.conf[\s\S]*ghi \S*pacman\.conf/, "the installer's pin removed");
+        out = runMod("sell", { QS_PIN: "yes" }, {}, { PACMAN_CONF: conf, XDG_STATE_HOME: state });
+        assert.doesNotMatch(out, /Bỏ ghim/, "kept while QS_PIN=yes");
+        const src = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8");
+        assert.match(src, /qs_pin\(\) \{(?:(?!\n\}).)*?root_write[\s\S]*?: > "\$QS_PIN_MARK"[\s\S]*?\n\}/s, "qs_pin records the pin it adds");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("sell QS_BUILD: auto keeps the Quickshell installed; git builds quickshell-git from the AUR in place of quickshell; release swaps back — before the shell's installer; QS_PIN only for release (4.25)", () => {
     const git = { pacman: '[ "$1" = -Qq ] && [ "$2" = quickshell-git ] && { echo quickshell-git; exit 0; }; exit 1' };
     let out = runMod("sell", {});

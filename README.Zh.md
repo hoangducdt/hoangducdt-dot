@@ -230,7 +230,7 @@ Qt 变化后机器不会自行重新构建（无人在场时不运行 AUR 的 PK
 外壳会在 **设置 → 关于 → 安装后待完成的事项** 中提示（并在启动时通知），同时说明如何回退
 到 0.3.2。选择 `QS_PIN=yes`（Hoàng Đức Sell 外壳部分），安装程序会把 `quickshell` 加入
 `/etc/pacman.conf` 的 `IgnorePkg`（仅限发布版）：`pacman -Syu` 不再升级它；Qt 变化时，机器会自行重新构建当前已安装的版本（服务
-`hoangducdt-quickshell-rebuild`）。取消固定：从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
+`hoangducdt-quickshell-rebuild`）。取消固定：以 `QS_PIN=no` 重新运行该部分（移除安装程序添加的固定），从 `IgnorePkg` 行中删除 `quickshell`，或对该次安装执行 `--restore`。
 
 ## 快捷键
 

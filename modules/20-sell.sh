@@ -23,9 +23,9 @@
 # when: QS_PIN | QS_BUILD!=git
 # label[en]: QS_PIN | Pin Quickshell (no upgrades)
 # label[zh]: QS_PIN | 固定 Quickshell（不升级）
-# hint: QS_PIN | Shell viết cho Quickshell 0.3.2. "yes" = thêm quickshell vào IgnorePkg của pacman.conf: pacman -Syu không nâng nó lên bản mới (Qt đổi thì máy tự build lại đúng bản đang có). "no" = nâng như mọi gói; shell tự báo ở Cài đặt → Giới thiệu khi chạy trên bản khác 0.3.
-# hint[en]: QS_PIN | The shell is written for Quickshell 0.3.2. "yes" = add quickshell to pacman.conf's IgnorePkg: pacman -Syu won't upgrade it (on a Qt update the machine rebuilds the same version). "no" = upgraded like any package; the shell says so in Settings → About when it runs on another version than 0.3.
-# hint[zh]: QS_PIN | 外壳为 Quickshell 0.3.2 编写。"yes" = 将 quickshell 加入 pacman.conf 的 IgnorePkg：pacman -Syu 不会升级它（Qt 更新时机器会自动重建同一版本）。"no" = 像其他软件包一样升级；外壳在非 0.3 版本上运行时会在 设置 → 关于 中提示。
+# hint: QS_PIN | Shell viết cho Quickshell 0.3.2. "yes" = thêm quickshell vào IgnorePkg của pacman.conf: pacman -Syu không nâng nó lên bản mới (Qt đổi thì máy tự build lại đúng bản đang có). "no" = nâng như mọi gói (ghim do bộ cài thêm thì được gỡ); shell tự báo ở Cài đặt → Giới thiệu khi chạy trên bản khác 0.3.
+# hint[en]: QS_PIN | The shell is written for Quickshell 0.3.2. "yes" = add quickshell to pacman.conf's IgnorePkg: pacman -Syu won't upgrade it (on a Qt update the machine rebuilds the same version). "no" = upgraded like any package (a pin the installer added is removed); the shell says so in Settings → About when it runs on another version than 0.3.
+# hint[zh]: QS_PIN | 外壳为 Quickshell 0.3.2 编写。"yes" = 将 quickshell 加入 pacman.conf 的 IgnorePkg：pacman -Syu 不会升级它（Qt 更新时机器会自动重建同一版本）。"no" = 像其他软件包一样升级（安装程序添加的锁定会被移除）；外壳在非 0.3 版本上运行时会在 设置 → 关于 中提示。
 
 # pacman.conf ($1) with quickshell in IgnorePkg, on stdout: added to the first IgnorePkg line in use,
 # else a line of its own right after [options]; nothing printed when it is there already
@@ -36,6 +36,17 @@ ignorepkg_add() {
     else
         awk '{ print } !done && /^\[options\]/ { print "IgnorePkg = quickshell"; done = 1 }' "$1"
     fi
+}
+# pacman.conf ($1) without quickshell in the IgnorePkg lines in use, on stdout (a line left empty
+# removed); nothing printed when it isn't there
+ignorepkg_del() {
+    grep -qE '^[[:space:]]*IgnorePkg[[:space:]]*=(.*[[:space:]=])?quickshell([[:space:]]|$)' "$1" || return 0
+    awk '/^[[:space:]]*IgnorePkg[[:space:]]*=/ {
+            k = $0; sub(/=.*/, "", k); v = $0; sub(/^[^=]*=/, "", v); n = split(v, w, /[[:space:]]+/); out = ""
+            for (i = 1; i <= n; i++) if (w[i] != "" && w[i] != "quickshell") out = out (out == "" ? "" : " ") w[i]
+            if (out == "") next
+            sub(/[[:space:]]+$/, "", k); print k " = " out; next }
+        { print }' "$1"
 }
 # the shell's installer's system files (its scripts/install.sh --list system), for a plan made before
 # the shell is downloaded
@@ -67,12 +78,26 @@ qs_build() {
     esac
     return 0
 }
+# the pin the installer added (one the user had before is theirs: never removed — audit 10 R3#7)
+QS_PIN_MARK="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/qs-pinned"
 qs_pin() {
     local conf="${PACMAN_CONF:-/etc/pacman.conf}" new
     new="$(ignorepkg_add "$conf")"
     [ -n "$new" ] && [ "$new" != "$(cat -- "$conf")" ] || return 0
     info "Ghim Quickshell: IgnorePkg = quickshell (%1)" "$conf"
-    printf '%s\n' "$new" | root_write "$conf" || soft_fail "Không ghi được %1" "$conf"
+    printf '%s\n' "$new" | root_write "$conf" || { soft_fail "Không ghi được %1" "$conf"; return 0; }
+    dry || { mkdir -p "$(dirname "$QS_PIN_MARK")" && : > "$QS_PIN_MARK"; }
+}
+# QS_PIN back to "no" (or quickshell-git now): the installer's own pin removed
+qs_unpin() {
+    local conf="${PACMAN_CONF:-/etc/pacman.conf}" new
+    [ -e "$QS_PIN_MARK" ] || return 0
+    new="$(ignorepkg_del "$conf")"
+    if [ -n "$new" ] && [ "$new" != "$(cat -- "$conf")" ]; then
+        info "Bỏ ghim Quickshell: gỡ quickshell khỏi IgnorePkg (%1)" "$conf"
+        printf '%s\n' "$new" | root_write "$conf" || { soft_fail "Không ghi được %1" "$conf"; return 0; }
+    fi
+    dry || rm -f -- "$QS_PIN_MARK"
 }
 
 # The shell's clone brought up to date: at $2 (a tag of a release, detached), or ($2 empty) at the
@@ -206,7 +231,7 @@ main() {
     fi
     quickshell_qt_hook
     # (pinning is for the release package: quickshell-git is the AUR's, which pacman -Syu never upgrades)
-    [ "${QS_PIN:-no}" = yes ] && [ "$(qs_build_now)" = release ] && qs_pin
+    if [ "${QS_PIN:-no}" = yes ] && [ "$(qs_build_now)" = release ]; then qs_pin; else qs_unpin; fi
     return 0
 }
 

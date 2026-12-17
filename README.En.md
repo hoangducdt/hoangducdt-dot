@@ -250,7 +250,7 @@ The shell is written for **Quickshell 0.3.2**. By default `quickshell` is upgrad
 the shell reports it in **Settings → About → Left to do after the install** (plus a notification at startup) together with how to go back
 to 0.3.2. Choose `QS_PIN=yes` (Hoàng Đức Sell shell part) and the installer adds `quickshell` to `IgnorePkg` in
 `/etc/pacman.conf` (release build only): `pacman -Syu` no longer upgrades it; when Qt changes the machine rebuilds exactly the installed version by itself (service
-`hoangducdt-quickshell-rebuild`). To unpin: remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
+`hoangducdt-quickshell-rebuild`). To unpin: run that part again with `QS_PIN=no` (removes the pin the installer added), remove `quickshell` from the `IgnorePkg` line, or `--restore` that install run.
 
 ## Keybindings
 

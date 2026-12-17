@@ -980,6 +980,37 @@ test("home: an include of config.kdl with no file gets an empty one (niri would 
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+// audit 10 R4#1: the first login of a new user — Discord opened Firefox at discord.com/handoff, Steam
+// its "Sign in to Steam" box, OneDriveGUI its window, all over the shell. Started at login only once
+// the app has a profile (signed in before); the first time the user opens it from the launcher.
+test("autostart: apps that need a sign-in start only when their profile exists", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-auto-"));
+    try {
+        const bin = path.join(d, "bin"), home = path.join(d, "home"), ran = path.join(d, "ran");
+        fs.mkdirSync(bin); fs.mkdirSync(home);
+        for (const n of ["discord", "steam", "onedrivegui"]) fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho ${n} >> "${ran}"\n`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "busctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        const lineOf = (mod, id) => {
+            const m = runMod(mod, {}, { ufw: "exit 0" }).match(new RegExp(`autostart\\.local\\.kdl \\+= ${id}: spawn-sh-at-startup "([^"]*)" // ${id}`));
+            assert.ok(m, mod + ": no autostart line for " + id);
+            return m[1];
+        };
+        const lines = { discord: lineOf("apps", "discord"), steam: lineOf("gaming", "steam"), onedrivegui: lineOf("onedrive", "onedrivegui") };
+        const login = () => {
+            fs.rmSync(ran, { force: true });
+            for (const l of Object.values(lines)) spawnSync("sh", ["-c", l], { env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home }, timeout: 10000 });
+            return fs.existsSync(ran) ? fs.readFileSync(ran, "utf8").trim().split("\n").sort() : [];
+        };
+        assert.deepEqual(login(), [], "no profile yet: nothing pops up at the first login");
+        fs.mkdirSync(path.join(home, ".config/discord/Local Storage"), { recursive: true });
+        fs.mkdirSync(path.join(home, ".local/share/Steam/config"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".local/share/Steam/config/loginusers.vdf"), "x");
+        fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
+        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "x");
+        assert.deepEqual(login(), ["discord", "onedrivegui", "steam"], "signed in before: started at login");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("autostart: personal apps are not in the shared config; a module adds its app once the tray is up (audit R1#16, R3#15, R3#19)", () => {
     const shared = fs.readFileSync(path.join(root, "home/.config/niri/cfg/autostart.kdl"), "utf8").split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
     for (const app of ["discord", "steam", "ghost-downloader", "onedrivegui", "fcitx5"]) assert.doesNotMatch(shared, new RegExp(app), app);

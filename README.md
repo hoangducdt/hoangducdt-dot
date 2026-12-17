@@ -377,6 +377,8 @@ giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING
 - Settings của shell: `Mod+Shift+S`. Phím tắt: Settings → Phím tắt; màn đăng nhập/khoá: Settings →
   Đăng nhập.
 - Màn hình: niri tự nhận; chỉnh ở Settings → Màn hình.
+- Discord, Steam, OneDriveGUI chỉ tự chạy (thu nhỏ vào khay) khi đăng nhập **sau khi** bạn đã đăng nhập tài khoản
+  trên chúng một lần — lần đầu mở từ launcher.
 - Cấu hình dạng symlink: sửa trên máy là sửa trong repo (`git -C ~/dotfiles commit -am "…"`); các
   file trong `home.copy` là bản riêng của máy, không nằm trong repo.
 

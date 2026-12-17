@@ -393,6 +393,8 @@ questions:
 - Shell Settings: `Mod+Shift+S`. Shortcuts: Settings → Shortcuts; login/lock screen: Settings →
   Login.
 - Displays: niri detects them; adjust in Settings → Displays.
+- Discord, Steam and OneDriveGUI start at login (minimised to the tray) only **once** you have signed in to
+  them — open them from the launcher the first time.
 - Symlinked config: editing it on the machine edits the repo (`git -C ~/dotfiles commit -am "…"`);
   the files in `home.copy` are the machine's own copies, not in the repo.
 

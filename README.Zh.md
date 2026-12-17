@@ -357,6 +357,7 @@ tests/              node --test 'tests/*.test.js'（引擎，每个模块用假�
 
 - 外壳的 Settings：`Mod+Shift+S`。快捷键：Settings → 快捷键；登录/锁屏：Settings → 登录。
 - 显示器：niri 会自动识别；在 Settings → 显示器 中调整。
+- Discord、Steam、OneDriveGUI 只有在你**登录过**账号之后才会在登录时自动启动（最小化到托盘）——第一次请从启动器打开。
 - 符号链接形式的配置：在机器上修改即修改仓库（`git -C ~/dotfiles commit -am "…"`）；`home.copy` 中的文件是本机
   自己的副本，不在仓库中。
 

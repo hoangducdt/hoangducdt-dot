@@ -31,6 +31,10 @@
 
 - *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
-## 4. Tối ưu & Kiểm định trước Release
+## 4. Sửa lỗi audit lần 10 (2026-12-17)
+
+- [ ] `4.36` `HIGH` Sửa lỗi audit lần 10 — bộ cài: HIGH 3, MEDIUM 5, LOW 4 (hook Qt, Vulkan khi không nhận ra GPU, .NET, preflight, tự chạy lần đầu, LocalSend ufw) → `docs/4.36-audit10-fixes.md`
+
+## 5. Tối ưu & Kiểm định trước Release
 
 - *(audit `4.3` / lần 6 (sửa phần shell + chung: `4.30*`) + reset lịch sử `4.3.1` (đã xong, ở shell): `../hoangducdt-sell/ROADMAP.md`)*

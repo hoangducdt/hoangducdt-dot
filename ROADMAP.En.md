@@ -31,6 +31,10 @@
 
 - *(no open work — done: `docs/DONE.md`)*
 
-## 4. Optimization & pre-release verification
+## 4. Audit 10 fixes (2026-12-17)
+
+- [ ] `4.36` `HIGH` Audit 10 fixes — installer: HIGH 3, MEDIUM 5, LOW 4 (Qt hook, Vulkan when the GPU is not recognised, .NET, preflight, first-login autostart, LocalSend ufw) → `docs/4.36-audit10-fixes.En.md`
+
+## 5. Optimization & pre-release verification
 
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` (done, in the shell): `../hoangducdt-sell/ROADMAP.En.md`)*

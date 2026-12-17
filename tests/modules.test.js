@@ -1041,6 +1041,19 @@ test("services: the firewall is a choice (warned), SSH stays reachable; docker a
     for (const m of ["90-services", "60-dev", "45-input"]) assert.match(fs.readFileSync(path.join(root, "modules", m + ".sh"), "utf8"), /^# warn: /m, m);
 });
 
+// audit 10 R4#2: the shell's "Receive files over LAN" (LocalSend protocol, port 53317) reached nothing
+// on a machine this installer set up — ufw dropped it. Opened like KDE Connect: private ranges only.
+test("services: ufw opens LocalSend (53317 tcp+udp) only from the private ranges", () => {
+    let out = runMod("services", { FIREWALL: "yes" });
+    for (const net of ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"])
+        for (const proto of ["tcp", "udp"])
+            assert.match(out, new RegExp("ufw allow from " + escRe(net) + " to any port 53317 proto " + proto));
+    assert.doesNotMatch(out, /ufw allow (?!from )[^\n]*53317/, "never open to everyone");
+    out = runMod("services", { FIREWALL: "no" });
+    assert.doesNotMatch(out, /53317/, "no firewall: nothing to open");
+    for (const f of ["README.md", "README.En.md", "README.Zh.md"]) assert.match(fs.readFileSync(path.join(root, f), "utf8"), /53317/, f);
+});
+
 test("niri config: no numlock by default, no fixed output name, no blur behind games (audit R3#11, #18, R5#23)", () => {
     const cfg = n => fs.readFileSync(path.join(root, "home/.config/niri/cfg", n), "utf8").split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
     assert.doesNotMatch(cfg("input.kdl"), /^\s*numlock/m);

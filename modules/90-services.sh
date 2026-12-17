@@ -44,6 +44,15 @@ main() {
         if svc_enable ufw.service 2>/dev/null; then
             # SSH in use stays reachable (a box reached over SSH must not lock itself out)
             systemctl is-enabled sshd >/dev/null 2>&1 && ufw_allow ssh
+            # the shell's "Receive files over LAN" (LocalSend protocol: discovery + transfer on 53317)
+            # from private networks only, like KDE Connect / Steam (audit 10 R4#2); off in the shell
+            # until turned on, so nothing listens there before
+            local net proto
+            for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+                for proto in tcp udp; do
+                    ufw_allow from "$net" to any port 53317 proto "$proto" || soft_fail "ufw: không mở được cổng LocalSend (%1) cho %2" "$proto" "$net"
+                done
+            done
             ufw_on >/dev/null 2>&1 || soft_fail "Không bật được ufw"
         else soft_fail "Không bật được ufw.service"; fi
     else info "Tường lửa: không bật (theo lựa chọn)"; fi

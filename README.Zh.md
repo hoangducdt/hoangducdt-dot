@@ -163,7 +163,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：把微软最新的 .NET 10 SDK 装到 `~/.dotnet`（C# Dev Kit 需要 10.0.400 或更高，Arch 软件包只有 10.0.1xx），并写入 `~/.config/fish/conf.d/dotnet.fish` 和 `~/.config/environment.d/60-dotnet.conf`（整个登录会话；关闭遥测） | docker 服务和用户组恢复原状；这两个环境文件会被移除（除非你改过）；`~/.dotnet` 保留 |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired` | `10-lan.link`、resolved、`Wired` 配置恢复原状 |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
-| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
+| 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH，为外壳的“通过局域网接收文件”仅对私有网络开放 53317 TCP/UDP 端口）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 
 ### AUR 软件包：不带 sudo 凭据构建，PKGBUILD 可事先审阅
 
@@ -297,7 +297,7 @@ paru -Syu                        # 软件包
 副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、plocate-updatedb.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
-添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
+添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect、LocalSend；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
 配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销
 （如有需要请手动处理）：

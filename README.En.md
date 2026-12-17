@@ -178,7 +178,7 @@ install → undo round trip); installed packages are only listed with the comman
 | Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: Microsoft's newest .NET 10 SDK in `~/.dotnet` (C# Dev Kit needs 10.0.400 or later, Arch's package has only 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` and `~/.config/environment.d/60-dotnet.conf` (the whole login session; telemetry off) | docker service and group back as before; the two environment files are removed (unless you edited them); `~/.dotnet` kept |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
-| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
+| System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled, opens port 53317 TCP/UDP to private networks only for the shell's "Receive files over LAN"); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
 
 ### AUR packages: built without the sudo ticket, PKGBUILDs can be reviewed beforehand
 
@@ -323,7 +323,7 @@ or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the inst
 undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
-run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect) are deleted (ufw is switched off if it
+run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect, LocalSend) are deleted (ufw is switched off if it
 was off before), the autostart line the run added to `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…) is removed,
 a `Wired` profile the run created is deleted and one it modified gets its old file back
 (then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to

@@ -171,7 +171,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root); khi chọn `dotnet-sdk`: SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (C# Dev Kit cần 10.0.400 trở lên, gói Arch chỉ có 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` và `~/.config/environment.d/60-dotnet.conf` (cả phiên đăng nhập; tắt telemetry) | dịch vụ docker và nhóm về như trước; hai tệp môi trường được gỡ (trừ khi bạn đã sửa); `~/.dotnet` giữ nguyên |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired` | `10-lan.link`, resolved, profile `Wired` về như trước |
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
-| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
+| Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật, mở cổng 53317 TCP/UDP chỉ cho mạng riêng cho "Nhận tệp qua LAN" của shell); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 
 ### Gói AUR: build không có vé sudo, PKGBUILD duyệt được trước
 
@@ -312,7 +312,7 @@ bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), t
 (`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
-khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
+khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect, LocalSend; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
 lần cài đó thêm vào `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…),
 xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM
 của shell về như trước, và đưa shell đăng nhập về shell cũ nếu còn (thường không còn: zsh đã gỡ — khi đó

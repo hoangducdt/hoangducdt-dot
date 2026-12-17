@@ -2311,10 +2311,10 @@ test("next_step: the manual steps of codex, claude, dev and fingerprint are left
 
 // the module put in only the CLI: the ChatGPT desktop app had to be installed by hand afterwards
 test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of the user's own is kept", () => {
-    const fresh = runMod("codex", {}, { codex: "exit 1" });
+    const fresh = runMod("codex", { GPU: "nvidia" }, { codex: "exit 1" });
     assert.match(fresh, /pkg_install openai-codex$/m);
     assert.match(fresh, /pkg_install chatgpt-desktop$/m);
-    const own = runMod("codex", {}, { codex: "echo codex-cli 9.9" });
+    const own = runMod("codex", { GPU: "nvidia" }, { codex: "echo codex-cli 9.9" });
     assert.doesNotMatch(own, /pkg_install openai-codex/);
     assert.match(own, /pkg_install chatgpt-desktop$/m);
 });

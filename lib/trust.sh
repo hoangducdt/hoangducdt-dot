@@ -104,20 +104,21 @@ _seal_dir() {
     sudo chmod 755 -- "$s" || { sudo rm -rf -- "$s"; return 1; }
     printf '%s\n' "$s"
 }
-# a copy made writable by root only: no setuid/setgid, no group/other write, no link (one would lead
-# out of it, to a file of the user's)
-_seal_close() { sudo chmod -R u-s,g-s,go-w -- "$1" && [ -z "$(find "$1" -type l -print -quit 2>/dev/null)" ]; }
+# a copy made writable by root only: no setuid/setgid, no group/other write, nothing but files and
+# folders (a link would lead out of it, to a file of the user's; a FIFO, a device… — audit 10 R2#12)
+_seal_close() { sudo chmod -R u-s,g-s,o-t,go-w -- "$1" && [ -z "$(find "$1" ! -type f ! -type d -print -quit 2>/dev/null)" ]; }
 
 # dot_seal <checkout>: the installer copied to a root-owned folder — DOT_SEALED (exported); a
 # DOT_MODULES folder (tests) copied into it too. This user only reads the checkout (tar); root
-# writes the copy — root never follows a path of the user's.
+# writes the copy — root never follows a path of the user's — without the archive's s bits (root's
+# tar keeps them by default: one there until _seal_close otherwise).
 dot_seal() {
     local src="$1" s
     s="$(_seal_dir hoangducdt-dot)" || return 1
     DOT_SEALED="$s"; export DOT_SEALED
-    if ! { tar -C "$src" --exclude=./.git --exclude=./node_modules -cf - . | sudo tar -C "$s" -xf - --no-same-owner; }; then dot_unseal; return 1; fi
+    if ! { tar -C "$src" --exclude=./.git --exclude=./node_modules -cf - . | sudo tar -C "$s" -xf - --no-same-owner --no-same-permissions; }; then dot_unseal; return 1; fi
     if [ -n "${DOT_MODULES:-}" ]; then
-        { sudo mkdir -- "$s/.modules" && tar -C "$DOT_MODULES" -cf - . | sudo tar -C "$s/.modules" -xf - --no-same-owner; } || { dot_unseal; return 1; }
+        { sudo mkdir -- "$s/.modules" && tar -C "$DOT_MODULES" -cf - . | sudo tar -C "$s/.modules" -xf - --no-same-owner --no-same-permissions; } || { dot_unseal; return 1; }
         DOT_MODULES="$s/.modules"; export DOT_MODULES
     fi
     _seal_close "$s" || { dot_unseal; return 1; }

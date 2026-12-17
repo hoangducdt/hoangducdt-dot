@@ -150,6 +150,31 @@ test("untrusted: the caller interrupted (INT, TERM, HUP) → nothing it started 
     }
 });
 
+// audit 10 R2#12: root's tar kept the s bits of the user's checkout (and made FIFOs, devices) until
+// _seal_close — safe only because /run is nosuid,nodev. Extracted without them; only files and
+// folders in the copy. (root's tar: `unshare -r`, a user namespace where tar is root)
+test("dot_seal: a setuid file or a FIFO in the checkout never becomes one in the root-owned copy", t => {
+    if (spawnSync("unshare", ["-r", "true"]).status !== 0) return t.skip("no user namespaces (unshare -r)");
+    const s = box("hd-sealx-");
+    try {
+        const co = path.join(s.d, "co"), log = path.join(s.d, "sbits");
+        fs.mkdirSync(path.join(co, "lib"), { recursive: true });
+        fs.writeFileSync(path.join(co, "lib/x"), "x"); fs.chmodSync(path.join(co, "lib/x"), 0o4755);
+        // sudo: tar as root (namespace), the s bits it left noted before anything else runs
+        exe(path.join(s.bin, "sudo"), `[ "$1" = -n ] && shift
+if [ "$1" = tar ]; then unshare -r "$@"; rc=$?; find "$3" -perm /6000 >> "${log}"; exit $rc; fi
+exec "$@"`);
+        const seal = () => spawnSync("bash", ["-c", '. "$T_ROOT/lib/trust.sh"; dot_seal "$T_CO"; rc=$?; echo "rc=$rc sealed=${DOT_SEALED-}"; dot_unseal'], { encoding: "utf8", env: { ...s.env, T_CO: co } });
+        let r = seal();
+        assert.match(r.stdout, /rc=0 sealed=\S/, r.stdout + r.stderr);
+        assert.equal(fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "", "", "an s bit kept by root's tar");
+        spawnSync("mkfifo", [path.join(co, "lib/fifo")]);
+        r = seal();
+        assert.match(r.stdout, /rc=1 sealed=$/m, "a FIFO in the copy: refused");
+        assert.deepEqual(fs.readdirSync(s.base), [], "the copy removed");
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
 test("sell: the shell's installer runs from a root-owned copy of the clone's commit fetched from SELL_REPO — a change to the clone never runs on the TTY", () => {
     const s = box("hd-sseal-");
     try {

@@ -15,6 +15,8 @@ const MAP = {
     "ghost-downloader-git": { theme: ["ghost-downloader"], sym: "download" },
     "gimp": { theme: ["gimp", "org.gimp.GIMP"], sym: "palette" },
     "inkscape": { theme: ["org.inkscape.Inkscape", "inkscape"], sym: "draw" },
+    "krita": { theme: ["krita", "org.kde.krita"], sym: "brush" },
+    "krita-plugin-gmic": { theme: ["krita"], sym: "extension" },
     // dev.txt
     "visual-studio-code-bin": { theme: ["visual-studio-code", "vscode", "code"], sym: "code" },
     "rider": { theme: ["rider", "jetbrains-rider"], sym: "code_blocks" },

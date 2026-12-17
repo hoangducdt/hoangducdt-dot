@@ -10,3 +10,5 @@ github-desktop
 ghost-downloader-git
 gimp
 inkscape
+krita
+krita-plugin-gmic

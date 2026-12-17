@@ -13,6 +13,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - Nhóm Ứng dụng: Krita (`krita`) và plugin G'MIC (`krita-plugin-gmic`) — shell mở ảnh clipboard bằng Krita (shell 6.97).
 - Module "Đèn RGB" (nhóm Hệ thống, tắt sẵn): OpenRGB + nạp `i2c-dev` mỗi lần khởi động để nhận đèn RAM / bo mạch chủ; chọn hiệu ứng trong Cài đặt → Đèn RGB của shell (shell 6.143).
 
+- Nhóm Lập trình: CMake, Ninja, Meson, LLDB, Git LFS, Go, Java (`jdk-openjdk`), uv; nhóm Game: Feral GameMode (`gamemode`, `lib32-gamemode`) cho `gamemoderun` của Lutris / Heroic (shell 6.145).
+
 ### Đổi
 
 - Thông báo Game HUD trỏ tới trang mới "Cài đặt → Gaming → Game HUD" (shell 6.144).

@@ -33,6 +33,14 @@ const MAP = {
     "xorg-server-xvfb": { theme: [], sym: "desktop_windows" },
     "playwright-cli": { theme: [], sym: "web" },
     "rustup": { theme: [], sym: "settings_suggest" },
+    "cmake": { theme: ["cmake"], sym: "construction" },
+    "ninja": { theme: [], sym: "construction" },
+    "meson": { theme: [], sym: "construction" },
+    "lldb": { theme: [], sym: "bug_report" },
+    "git-lfs": { theme: [], sym: "cloud_upload" },
+    "go": { theme: [], sym: "code" },
+    "jdk-openjdk": { theme: ["java", "openjdk"], sym: "coffee" },
+    "uv": { theme: [], sym: "deployed_code" },
     "trunk": { theme: [], sym: "deployed_code_update" },
     "python-fonttools": { theme: [], sym: "font_download" },
     "python-brotli": { theme: [], sym: "compress" },
@@ -46,7 +54,9 @@ const MAP = {
     "lutris": { theme: ["lutris", "net.lutris.Lutris"], sym: "videogame_asset" },
     "heroic-games-launcher": { theme: ["heroic", "com.heroicgameslauncher.hgl"], sym: "storefront" },
     "faugus-launcher": { theme: ["faugus-launcher", "io.github.Faugus.faugus-launcher"], sym: "rocket_launch" },
-    "proton-ge-custom-bin": { theme: [], sym: "joystick" }
+    "proton-ge-custom-bin": { theme: [], sym: "joystick" },
+    "gamemode": { theme: [], sym: "speed" },
+    "lib32-gamemode": { theme: [], sym: "speed" }
 };
 
 function iconOf(pkg) {

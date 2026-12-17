@@ -21,5 +21,14 @@ python-fonttools
 python-brotli
 # release.ps1 / Release.cmd
 powershell-bin
+# C / C++: hệ build + trình gỡ lỗi (gcc, gdb, make đã có từ base-devel) — sell 6.145
+cmake
+ninja
+meson
+lldb
+git-lfs         # repo có tệp lớn (asset game, mô hình…)
+go
+jdk-openjdk     # Java (Android, Minecraft mod, công cụ JVM)
+uv              # Python: môi trường ảo + phiên bản Python theo dự án
 shellcheck      # kiểm script shell (CI của hoangducdt-sell/dot)
 espeak-ng       # đọc chữ thành tiếng (thử nhập giọng nói của shell)

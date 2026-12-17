@@ -2259,7 +2259,7 @@ exit 0`, { mode: 0o755 });
 // from the shell (vulkan-headers first)
 test("gaming: no MangoHud / goverlay; the shell's FPS layer is built after the packages (sell 5.72)", () => {
     const out = runMod("gaming", { GPU: "nvidia" }, { ufw: "exit 0" });
-    assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
+    assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin gamemode lib32-gamemode wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
     assert.doesNotMatch(out, /mangohud|goverlay|cachyos-gaming-applications/i);
     assert.match(out, /\[dry-run\] \S*\/sell\/scripts\/fps-layer-build\.sh\n/, out);
     // nothing picked: nothing installed, nothing built

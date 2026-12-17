@@ -25,9 +25,11 @@ main() {
     local list
     mapfile -t list < <(picked gaming "${PKGS_GAMING-all}")
     # without NVIDIA (AMD / Intel, or a card 15-gpu doesn't know: GPU=none, a VM's virtio) the
-    # drivers the gaming meta needs come from mesa: named first, else pacman --noconfirm picks the
-    # first provider — mesa-git, which conflicts with the mesa installed (audit 5 R3#3)
-    [ ${#list[@]} -gt 0 ] && ! gaming_nvidia && list=(mesa lib32-mesa "${list[@]}")
+    # drivers the gaming meta needs come first — mesa and the card's Vulkan driver (lavapipe when not
+    # recognised): else pacman --noconfirm picks the first provider, mesa-git, which conflicts with the
+    # mesa installed (audit 5 R3#3; mesa alone provides no vulkan-driver: audit 10 R3#2)
+    local vk=()
+    [ ${#list[@]} -gt 0 ] && ! gaming_nvidia && { mapfile -t vk < <(vulkan_pkgs lib32); list=(mesa lib32-mesa "${vk[@]}" "${list[@]}"); }
     # Steam's CJK / bitmap fonts (they came with cachyos-gaming-applications), and the headers the
     # shell's Game HUD layer is built with
     [ ${#list[@]} -gt 0 ] && list+=(wqy-zenhei xorg-fonts-misc vulkan-headers)

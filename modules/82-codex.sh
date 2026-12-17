@@ -23,6 +23,8 @@ main() {
         next_step codex-login
     fi
     # the desktop app (AUR: CachyOS's own repo names it chatgpt-desktop-bin, not used here) — on its own, so its failing leaves the CLI in place
-    pkg_install chatgpt-desktop || rc=1
+    # (it needs a vulkan-driver: the card's, named first — pacman's first provider is mesa-git: audit 10 R3#2)
+    local vk=(); mapfile -t vk < <(vulkan_pkgs)
+    pkg_install "${vk[@]}" chatgpt-desktop || rc=1
     return $rc
 }

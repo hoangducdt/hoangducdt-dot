@@ -526,5 +526,21 @@ link_home() {
 # the graphics card's maker: nvidia | amd | intel | none (lib/detect.sh)
 # every GPU maker (a laptop: integrated + discrete), and the main one (the discrete: nvidia > amd > intel)
 gpu_vendors() { bash "$DOT/lib/detect.sh" | awk -F'\t' '$1 == "gpu" { print $2 }'; }
+# The Vulkan driver of this card, for what needs a vulkan-driver (the gaming meta, chatgpt-desktop):
+# radeon / intel, nothing with NVIDIA (nvidia-utils is one), lavapipe (vulkan-swrast) on a card not
+# recognised (GPU=none, a VM's virtio) — else pacman --noconfirm picks the first provider, mesa-git, which
+# conflicts with mesa (audit 5 R3#3, audit 10 R3#2). "lib32": its 32-bit one too.
+vulkan_pkgs() {
+    local g="${GPU:-auto}" vs=() p
+    if [ "$g" = auto ]; then mapfile -t vs < <(gpu_vendors); else vs=("$g"); fi
+    case " ${vs[*]} " in
+        *" nvidia "*) return 0 ;;
+        *" amd "*) p=vulkan-radeon ;;
+        *" intel "*) p=vulkan-intel ;;
+        *) p=vulkan-swrast ;;
+    esac
+    echo "$p"
+    [ "${1:-}" != lib32 ] || echo "lib32-$p"
+}
 gpu_vendor() { gpu_vendors | head -n1; }
 has_nvidia() { [ "$(gpu_vendor)" = nvidia ]; }

@@ -1206,9 +1206,12 @@ test("gaming: Steam's LAN ports (Remote Play, local transfers) are open to priva
 // mesa-git / lib32-mesa-git — which conflicts with the installed mesa, answered N: "could not
 // install cachyos-gaming-meta". Without NVIDIA, mesa lib32-mesa come first in the same batch.
 test("gaming: without NVIDIA (GPU=none / not recognised) mesa lib32-mesa come before the gaming meta (audit 5 R3#3)", () => {
-    for (const [sets, fakes] of [[{ GPU: "none" }, {}], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU'" }], [{ GPU: "amd" }, {}]]) {
+    // audit 10 R3#2: mesa does not provide vulkan-driver — pacman still picked mesa-git for it on a card not
+    // recognised. The Vulkan driver of the card comes first too: the vendor's, else lavapipe (vulkan-swrast).
+    for (const [sets, fakes, vk] of [[{ GPU: "none" }, {}, "swrast"], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU'" }, "swrast"],
+        [{ GPU: "amd" }, {}, "radeon"], [{ GPU: "intel" }, {}, "intel"]]) {
         const out = runMod("gaming", sets, { ufw: "exit 0", ...fakes });
-        assert.match(out, /pkg_install mesa lib32-mesa cachyos-gaming-meta /, JSON.stringify(sets) + "\n" + out);
+        assert.match(out, new RegExp(`pkg_install mesa lib32-mesa vulkan-${vk} lib32-vulkan-${vk} cachyos-gaming-meta `), JSON.stringify(sets) + "\n" + out);
     }
     for (const [sets, fakes] of [[{ GPU: "nvidia" }, {}], [{ GPU: "auto" }, { lspci: "echo 'VGA compatible controller: NVIDIA Corporation AD104'" }]]) {
         const out = runMod("gaming", sets, { ufw: "exit 0", ...fakes });
@@ -1217,6 +1220,13 @@ test("gaming: without NVIDIA (GPU=none / not recognised) mesa lib32-mesa come be
     }
     // nothing picked: nothing installed
     assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /pkg_install (mesa|cachyos-gaming)/);
+});
+
+test("codex: on a card not recognised a vulkan-driver (lavapipe) comes before chatgpt-desktop (audit 10 R3#2)", () => {
+    const out = runMod("codex", { GPU: "none" }, { codex: "exit 1" });
+    assert.match(out, /pkg_install vulkan-swrast chatgpt-desktop/, out);
+    assert.match(runMod("codex", { GPU: "amd" }, { codex: "exit 1" }), /pkg_install vulkan-radeon chatgpt-desktop/);
+    assert.match(runMod("codex", { GPU: "nvidia" }, { codex: "exit 1" }), /pkg_install chatgpt-desktop/);
 });
 
 // audit 6 R4#F4: the shell's Game HUD measures only games given the launch option by default

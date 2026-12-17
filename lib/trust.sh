@@ -64,12 +64,29 @@ untrusted() {
         # without the option fails the probe above: no scope, as before.
         cmd+=(systemd-run --user --scope -q --collect --expand-environment=no --unit="$unit" --)
     fi
+    # the caller stopped meanwhile (Ctrl-C, Huỷ: TERM to the module's shell, a closed TTY): what it
+    # started is stopped first, then the caller's own trap (or the signal's default) as before — its
+    # own session never gets the TTY's signals (audit 10 R1#4)
+    local old; old="$(trap -p INT TERM HUP)"
+    _ut_pid="" _ut_unit="$unit" _ut_old="$old"
+    trap '_ut_stopped INT' INT; trap '_ut_stopped TERM' TERM; trap '_ut_stopped HUP' HUP
     "${cmd[@]}" setsid -w "$@" </dev/null &
-    pid=$!
+    pid=$!; _ut_pid=$pid
     wait "$pid"; rc=$?
-    [ -z "$unit" ] || systemctl --user kill -s KILL "$unit.scope" >/dev/null 2>&1
-    _ut_kill_session "$pid"
+    trap - INT TERM HUP; eval "$old"
+    _ut_reap "$pid" "$unit"
     return $rc
+}
+# what `untrusted` started stopped (its scope, its session)
+_ut_reap() {
+    [ -z "$2" ] || systemctl --user kill -s KILL "$2.scope" >/dev/null 2>&1
+    [ -z "$1" ] || _ut_kill_session "$1"
+}
+# a signal while `untrusted` waited: its processes stopped, the caller's traps back, the signal again
+_ut_stopped() {
+    trap - INT TERM HUP; eval "$_ut_old"
+    _ut_reap "$_ut_pid" "$_ut_unit"
+    kill -s "$1" "$BASHPID"
 }
 # git for the installer's TTY: off it (untrusted — a hook or a filter of the repo, which the user can
 # change, gets no ticket) and without the user's git config (~/.gitconfig: core.hooksPath,

@@ -114,6 +114,42 @@ test("untrusted leaves no process running after it returns", () => {
     }
 });
 
+// audit 10 R1#4: the installer stopped (Ctrl-C, Huỷ: TERM to the module's shell, a closed TTY) while
+// `untrusted` waited — what it started went on running (a download, makepkg) while the copy it read
+// was removed. The caller's own trap still runs, and the caller still stops.
+test("untrusted: the caller interrupted (INT, TERM, HUP) → nothing it started is left", async () => {
+    const s = box("hd-intr-");
+    const alive = p => { if (!(p > 1)) return false; try { return !/^\d+ \(.*\) Z /.test(fs.readFileSync(`/proc/${p}/stat`, "utf8")); } catch { return false; } };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const left = [];
+    try {
+        for (const [sig, trap] of [["SIGINT", ""], ["SIGTERM", "trap 'echo trapped; exit 130' TERM"], ["SIGHUP", ""]]) {
+            const pf = path.join(s.d, "pid-" + sig);
+            const ch = require("node:child_process").spawn("bash", ["-c", `${trap}
+. "$T_ROOT/lib/common.sh"; untrusted bash -c 'sleep 300 & echo $! > "$T_PF"; wait'; echo continued`],
+                { env: { ...s.env, T_PF: pf }, stdio: ["ignore", "pipe", "pipe"] });
+            let out = ""; ch.stdout.on("data", d => out += d); ch.stderr.on("data", d => out += d);
+            const done = new Promise(r => ch.on("exit", (code, signal) => r({ code, signal })));
+            for (let i = 0; i < 200 && !fs.existsSync(pf); i++) await sleep(25);
+            await sleep(100);
+            const p = Number(fs.readFileSync(pf, "utf8"));
+            ch.kill(sig);
+            const r = await Promise.race([done, sleep(10000).then(() => ({ timeout: true }))]);
+            if (r.timeout) ch.kill("SIGKILL");
+            await sleep(100);
+            if (alive(p)) left.push(sig + ":" + p);
+            assert.ok(!r.timeout, sig + ": the caller did not stop\n" + out);
+            assert.doesNotMatch(out, /continued/, sig + ": the caller went on after the signal");
+            if (trap) assert.match(out, /trapped/, sig + ": the caller's own trap ran");
+            else assert.equal(r.signal, sig, sig + ": the caller ends by the signal");
+        }
+        assert.deepEqual(left, [], "still running after the caller was stopped");
+    } finally {
+        for (const e of left) try { process.kill(Number(e.split(":")[1]), "SIGKILL"); } catch { /* gone */ }
+        fs.rmSync(s.d, { recursive: true, force: true });
+    }
+});
+
 test("sell: the shell's installer runs from a root-owned copy of the clone's commit fetched from SELL_REPO — a change to the clone never runs on the TTY", () => {
     const s = box("hd-sseal-");
     try {

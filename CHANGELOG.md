@@ -8,21 +8,13 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.0 — 2026-12-18
+
 ### Thêm
 
 - Nhóm Ứng dụng: Krita (`krita`) và plugin G'MIC (`krita-plugin-gmic`) — shell mở ảnh clipboard bằng Krita (shell 6.97).
 - Module "Đèn RGB" (nhóm Hệ thống, tắt sẵn): OpenRGB + nạp `i2c-dev` mỗi lần khởi động để nhận đèn RAM / bo mạch chủ; chọn hiệu ứng trong Cài đặt → Đèn RGB của shell (shell 6.143).
-
 - Nhóm Lập trình: CMake, Ninja, Meson, LLDB, Git LFS, Go, Java (`jdk-openjdk`), uv; nhóm Game: Feral GameMode (`gamemode`, `lib32-gamemode`) cho `gamemoderun` của Lutris / Heroic (shell 6.145).
-
-### Đổi
-
-- Thông báo Game HUD trỏ tới trang mới "Cài đặt → Gaming → Game HUD" (shell 6.144).
-
-## v1.0.0 — 2026-12-15
-
-### Thêm
-
 - Module Antigravity (nhóm AI, tắt sẵn): ứng dụng Google Antigravity (`antigravity`) và CLI đi kèm (`antigravity-cli`, lệnh `agy`), lấy từ AUR.
 - Module "Cảm biến vân tay" (tự bật khi máy có đầu đọc libfprint hỗ trợ — dò theo mã USB, nhận cả đầu đọc ELAN /
   Synaptics không có tên trong lsusb): cài `fprintd` (+ `python-gobject`) để mở màn
@@ -70,7 +62,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Đổi
 
 - Nhóm Game: bỏ MangoHud và goverlay — FPS, 1 % / 0.1 % low, frametime và thông số máy trong game giờ do
-  Game HUD của shell hiện (Cài đặt → Game HUD, `Mod+Shift+F12`); cài thêm `vulkan-headers` và build Vulkan
+  Game HUD của shell hiện (Cài đặt → Gaming → Game HUD, `Mod+Shift+F12`); cài thêm `vulkan-headers` và build Vulkan
   layer đo FPS của shell cho người dùng. `cachyos-gaming-applications` được thay bằng từng gói của nó
   (Steam, gamescope, Lutris, Heroic, Faugus) trừ MangoHud / goverlay; cấu hình MangoHud không còn được cài.
 - Giấy phép đổi từ AGPL-3.0 sang MIT; bỏ ảnh logo fastfetch không phải của dự án.

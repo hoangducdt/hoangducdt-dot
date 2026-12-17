@@ -157,7 +157,10 @@ case "${1:-}" in
     run) shift; run "$@" ;;
     ssh) shift; sshv "$@" ;;
     put) shift; scp -i "$dir/key" -P "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -r "$@" tester@127.0.0.1: ;;
-    shot) monitor "screendump $dir/shot.ppm"; sleep 1; magick "$dir/shot.ppm" "${2:?out.png}" ;;
+    # (egl-headless, VM_GL=1: the monitor writes no screendump — said, not magick's "unable to open")
+    shot) out="${2:?out.png}"; rm -f "$dir/shot.ppm"; monitor "screendump $dir/shot.ppm"; sleep 1
+          [ -s "$dir/shot.ppm" ] || { echo "shot: no screendump from the VM's monitor — with VM_GL=1 (egl-headless) the console can't be captured: take it inside the session (dev/vm-cachyos.sh ssh 'grim /tmp/s.png', then scp), or run the VM with VM_GL=0" >&2; exit 2; }
+          magick "$dir/shot.ppm" "$out" ;;
     key) shift; for k; do monitor "sendkey $k"; sleep 0.1; done ;;
     # (the VM already off after the powerdown: kill finds nothing — not an error, the pid file goes)
     stop) monitor "system_powerdown" 2>/dev/null || true; sleep 5; { [ -f "$dir/qemu.pid" ] && kill "$(cat "$dir/qemu.pid")" 2>/dev/null; } || true; rm -f "$dir/qemu.pid" ;;

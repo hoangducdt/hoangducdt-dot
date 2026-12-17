@@ -108,3 +108,17 @@ test("vm-cachyos run: QEMU without the egl-headless display → the packages to 
         assert.doesNotMatch(h.calls(), /qemu-system-x86_64 -name/);
     } finally { h.done(); }
 });
+
+// audit 10 R4#4: `shot` under VM_GL=1 (the default: egl-headless) — the monitor writes no screendump,
+// and magick's "unable to open image …/shot.ppm" said nothing of why
+test("shot: explains VM_GL=1 instead of a magick error", () => {
+    const h = harness();
+    try {
+        h.fake("socat", "cat > /dev/null; exit 0");      // a monitor that answers, writes nothing
+        h.fake("magick", `echo "magick $*" >> "${path.join(h.d, "calls")}"; echo "magick: unable to open image" >&2; exit 1`);
+        const r = spawnSync("bash", [VM, "shot", path.join(h.d, "out.png")], { encoding: "utf8", env: h.env, timeout: 30000 });
+        assert.equal(r.status, 2, r.stderr);
+        assert.match(r.stderr, /VM_GL=1[\s\S]*ssh[\s\S]*grim/, r.stderr);
+        assert.doesNotMatch(r.stderr, /magick:/);
+    } finally { h.done(); }
+});

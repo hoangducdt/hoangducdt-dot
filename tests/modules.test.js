@@ -2322,9 +2322,70 @@ test("steam-libraries: no account yet → says the default is picked at the firs
         const r = spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh")], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, STEAM_LIBS: lib, STEAM_DEFAULT_LIBRARY: lib } });
         assert.equal(r.status, 0, r.stderr);
         assert.doesNotMatch(r.stdout, /★ mặc định: \//, "nothing set: not said to be");
-        assert.match(r.stdout, /khi cài game đầu tiên/);
+        assert.match(r.stdout, /mặc định sau lần đầu đăng nhập/);
         assert.match(fs.readFileSync(path.join(lib, "libraryfolder.vdf"), "utf8"), /"contentid"/);
         assert.ok(fs.existsSync(path.join(lib, "libraryfolder.vdf.bad")));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// The default library picked at install time, no Steam account yet (a new machine): only "pick it at the
+// first install" was said, and Steam stayed on its own folder for good. Now it is kept as pending and set
+// after the first Steam session ends (the account's localconfig.vdf exists then) — once, never over a
+// default the user picked in Steam since.
+test("steam-libraries: default picked with no account yet → pending; set after the first session, once, not over the user's own", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-steam-pend-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), '#!/bin/sh\necho "$*" >> "$HOME/systemctl.log"\n', { mode: 0o755 });
+        const D = path.join(d, "D"), E = path.join(d, "E"); fs.mkdirSync(D); fs.mkdirSync(E);
+        const state = path.join(d, "state"), pend = path.join(state, "steam-default-pending");
+        const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, DOT_STATE: state, STL_WAIT: "0" };
+        const run = (args, extra) => spawnSync("bash", [path.join(root, "scripts/steam-libraries.sh"), ...args], { encoding: "utf8", env: { ...env, ...extra } });
+        let r = run([], { STEAM_LIBS: E, STEAM_DEFAULT_LIBRARY: D });
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(pend, "utf8").trim(), D, "kept as pending");
+        // nothing pending → nothing done
+        r = run(["--pending"], { STEAM_LIBS: "", STEAM_DEFAULT_LIBRARY: "" });
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(fs.existsSync(pend), "no account yet: still pending");
+        // the first session ended: the account's localconfig.vdf exists, without the key
+        const lc = path.join(d, ".local/share/Steam/userdata/42/config/localconfig.vdf");
+        fs.mkdirSync(path.dirname(lc), { recursive: true });
+        fs.writeFileSync(lc, '"UserLocalConfigStore"\n{\n\t"friends"\n\t{\n\t}\n}\n');
+        r = run(["--pending"], { STEAM_LIBS: "", STEAM_DEFAULT_LIBRARY: "" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const lf = fs.readFileSync(path.join(d, ".local/share/Steam/config/libraryfolders.vdf"), "utf8");
+        const idx = new RegExp('"(\\d+)"\\s*\\{\\s*"path"\\s+"' + escRe(D) + '"').exec(lf)[1];
+        assert.match(fs.readFileSync(lc, "utf8"), new RegExp('"LastInstallFolderIndex"\\s+"' + idx + '"'));
+        assert.ok(!fs.existsSync(pend), "done: no longer pending");
+        assert.match(fs.readFileSync(path.join(d, "systemctl.log"), "utf8"), /disable --now hoangducdt-steam-default\.path/);
+        // a second account with its own default (picked in Steam): left as it is
+        const lc2 = path.join(d, ".local/share/Steam/userdata/43/config/localconfig.vdf");
+        fs.mkdirSync(path.dirname(lc2), { recursive: true });
+        fs.writeFileSync(lc2, '"UserLocalConfigStore"\n{\n\t"LastInstallFolderIndex"\t\t"0"\n}\n');
+        fs.mkdirSync(state, { recursive: true }); fs.writeFileSync(pend, D + "\n");
+        r = run(["--pending"], { STEAM_LIBS: "", STEAM_DEFAULT_LIBRARY: "" });
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(fs.readFileSync(lc2, "utf8"), /"LastInstallFolderIndex"\t\t"0"/, "the user's own pick kept");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("steam module: a default left pending → its path unit (watches config.vdf, runs --pending) written and enabled", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-steam-unit-"));
+    try {
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), '#!/bin/sh\necho "$*" >> "$HOME/systemctl.log"\n', { mode: 0o755 });
+        const D = path.join(d, "D"); fs.mkdirSync(D);
+        // (the picks set after common.sh, as the engine does: config.env would put its own back)
+        const r = spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; export STEAM_LIBS="" STEAM_DEFAULT_LIBRARY="$T_D"; . "$T_ROOT/modules/75-steam.sh"; main'], { encoding: "utf8",
+            env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, DOT: root, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), T_D: D } });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const u = path.join(d, ".config/systemd/user");
+        assert.match(fs.readFileSync(path.join(u, "hoangducdt-steam-default.path"), "utf8"), /PathChanged=%h\/\.local\/share\/Steam\/config\/config\.vdf/);
+        assert.match(fs.readFileSync(path.join(u, "hoangducdt-steam-default.service"), "utf8"), /steam-libraries\.sh" --pending/);
+        assert.match(fs.readFileSync(path.join(d, "systemctl.log"), "utf8"), /enable --now hoangducdt-steam-default\.path/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

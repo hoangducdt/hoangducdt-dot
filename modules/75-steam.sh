@@ -29,5 +29,20 @@ main() {
     local rc=0
     bash "$DOT/scripts/steam-libraries.sh" || rc=$?
     [ "$rc" != 75 ] || { soft_fail "Steam đang chạy — thoát Steam rồi chạy lại: install.sh --repair steam"; return 0; }
-    return "$rc"
+    [ "$rc" = 0 ] || return "$rc"
+    steam_default_unit
+}
+
+# The default library kept as pending (no Steam account yet): a path unit sets it after the first
+# session — Steam writes config.vdf on its way out (scripts/steam-libraries.sh --pending; it turns the
+# unit off once done). Runs the user's checkout (DOT is a copy that goes when the install ends).
+steam_default_unit() {
+    [ -s "${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/steam-default-pending" ] || return 0
+    local u="$HOME/.config/systemd/user" n=hoangducdt-steam-default
+    mkdir -p "$u" || { soft_fail "Không tạo được %1" "$u"; return 0; }
+    printf '[Unit]\nDescription=Steam default library, once the first Steam session has ended\n\n[Path]\nPathChanged=%%h/.local/share/Steam/config/config.vdf\n\n[Install]\nWantedBy=default.target\n' > "$u/$n.path"
+    printf '[Unit]\nDescription=Steam default library (kept from the install)\n\n[Service]\nType=oneshot\nSuccessExitStatus=75\nExecStart=/bin/bash "%s/scripts/steam-libraries.sh" --pending\n' "${DOT_REPO:-$DOT}" > "$u/$n.service"
+    systemctl --user daemon-reload 2>/dev/null
+    systemctl --user enable --now "$n.path" 2>/dev/null || soft_fail "Không bật được %1" "$n.path"
+    info "★ Thư viện mặc định sẽ được đặt sau lần đầu đăng nhập rồi thoát Steam"
 }

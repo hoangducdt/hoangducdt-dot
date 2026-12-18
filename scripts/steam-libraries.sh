@@ -4,8 +4,12 @@
 # - Thư viện chưa có thì tạo mới. Ổ chưa gắn thì bỏ qua.
 # Chạy một lần lúc cài máy (install.sh, nhóm GAME); chạy tay lại khi đổi STEAM_LIBRARIES.
 # - Máy mới (Steam chưa chạy lần nào): tạo sẵn libraryfolders.vdf để lần đầu Steam đã thấy các ổ.
-# - Ổ mặc định (★) lưu theo tài khoản Steam: chỉ đặt được khi đã có tài khoản đăng nhập trên máy;
-#   máy mới thì lần đầu cài game chọn ổ D một lần, Steam nhớ.
+# - Ổ mặc định (★) lưu theo tài khoản Steam (LastInstallFolderIndex trong localconfig.vdf): máy mới chưa
+#   có tài khoản thì ghi vào steam-default-pending (thư mục state của bộ cài); unit
+#   hoangducdt-steam-default.path chạy `steam-libraries.sh --pending` mỗi khi Steam ghi config.vdf
+#   (lúc thoát) → đặt cho tài khoản chưa tự chọn ★, xoá pending, tắt unit.
+#   (Đã thử 2026-12-18, máy đo: ghi LastInstallFolderIndex lúc Steam đang chạy → Steam không đọc lại, ★ giữ
+#   nguyên, và lúc thoát Steam ghi đè giá trị cũ — nên chỉ ghi khi Steam đã tắt; Steam đọc khi mở lên.)
 # Steam đang chạy thì không làm gì (Steam ghi đè file khi thoát) và thoát 75: module báo cảnh báo, không
 # báo "xong" (audit 6 R1#H1).
 set -euo pipefail
@@ -20,7 +24,18 @@ STEAM="$HOME/.local/share/Steam"
 # shellcheck source=../lib/i18n.sh
 . "$DOT/lib/i18n.sh"
 
-if pgrep -x steam >/dev/null || pgrep -f 'steamwebhelper' >/dev/null; then
+STATE="${DOT_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot}"
+PEND="$STATE/steam-default-pending"
+steam_on() { pgrep -x steam >/dev/null || pgrep -f 'steamwebhelper' >/dev/null; }
+# --pending (the path unit): only the default kept from the install, once Steam has ended (it writes
+# config.vdf on its way out: waited for, STL_WAIT seconds)
+ONLY_MISSING=""
+if [ "${1:-}" = --pending ]; then
+    [ -s "$PEND" ] || exit 0
+    w="${STL_WAIT:-60}"; while steam_on && [ "$w" -gt 0 ]; do sleep 1; w=$((w - 1)); done
+    STEAM_LIBS=""; STEAM_DEFAULT_LIBRARY="$(head -n 1 -- "$PEND")"; ONLY_MISSING=1
+fi
+if steam_on; then
     t "Steam đang chạy – bỏ qua (thoát Steam rồi chạy lại)." >&2; echo >&2; exit 75
 fi
 # Máy mới: tạo khung thư mục + file rỗng; trình cài của Steam giải nén vào đây mà không xoá file có sẵn.
@@ -56,8 +71,9 @@ done
 # the Python part's lines in the install's language ({0} {1}: filled in there; audit 6 R4)
 STL_BAD="$(t "%1 hỏng — giữ lại ở %2, tạo mới" "{0}" "{1}")" \
 STL_ADD="$(t "%1  (thư viện %2)" "{0}" "{1}")" \
-STL_DEF_LATER="$(t "★ mặc định: chọn %1 khi cài game đầu tiên (chưa có tài khoản Steam nào trên máy)" "{0}")" \
+STL_DEF_LATER="$(t "★ %1 thành thư viện mặc định sau lần đầu đăng nhập rồi thoát Steam (chưa có tài khoản Steam nào trên máy)" "{0}")" \
 STL_DEF="$(t "★ mặc định: %1" "{0}")" \
+STL_PEND="$PEND" STL_ONLY_MISSING="$ONLY_MISSING" \
 python3 -I - "$STEAM" "${STEAM_DEFAULT_LIBRARY:-}" "${libs[@]}" <<'EOF'
 import os, re, sys, glob, random, shutil
 
@@ -152,16 +168,27 @@ for f in files:
 # Ổ mặc định khi cài game (★ trong Steam → Storage): LastInstallFolderIndex trong localconfig.vdf mỗi tài khoản.
 if default and default in index_of:
     accounts = glob.glob(os.path.join(steam, 'userdata', '*', 'config', 'localconfig.vdf'))
+    pend, only_missing = os.environ.get('STL_PEND', ''), os.environ.get('STL_ONLY_MISSING') == '1'
     if not accounts:
-        # no account signed in on this machine yet: nothing to write it in (audit 6 R1#L8)
-        print('   ' + msg('STL_DEF_LATER', default))
+        # no account signed in on this machine yet: nothing to write it in (audit 6 R1#L8) — kept for the
+        # path unit (--pending), set after the first session
+        if not only_missing: print('   ' + msg('STL_DEF_LATER', default))
+        if pend:
+            os.makedirs(os.path.dirname(pend), exist_ok=True)
+            write_whole(pend, default + '\n')
     for p in accounts:
         txt = open(p, encoding='utf-8').read()
+        # (the kept default: never over one the user picked in Steam since)
+        if only_missing and re.search(r'"LastInstallFolderIndex"\s+"\d+"', txt): continue
         new, n = re.subn(r'("LastInstallFolderIndex"\s+)"\d+"', rf'\1"{index_of[default]}"', txt)
         if n == 0:  # chưa có khoá: thêm vào khối gốc UserLocalConfigStore
             new = re.sub(r'("UserLocalConfigStore"\s*\{)', rf'\1\n\t"LastInstallFolderIndex"\t\t"{index_of[default]}"', txt, count=1)
         if new != txt:
             shutil.copy2(p, p + '.bak'); write_whole(p, new)
-    if accounts: print('   ' + msg('STL_DEF', default))
+    if accounts:
+        print('   ' + msg('STL_DEF', default))
+        if pend and os.path.exists(pend): os.remove(pend)
 EOF
+# the kept default set: its unit has nothing left to do
+if [ -n "$ONLY_MISSING" ] && [ ! -e "$PEND" ]; then systemctl --user disable --now hoangducdt-steam-default.path >/dev/null 2>&1 || true; fi
 t "Thư viện Steam: xong."; echo

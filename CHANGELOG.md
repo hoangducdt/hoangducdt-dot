@@ -10,6 +10,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Thư viện Steam mặc định chọn lúc cài máy (khi chưa có tài khoản Steam) giờ được đặt thật: tự áp sau lần đầu đăng nhập rồi thoát Steam (unit `hoangducdt-steam-default.path`); trước đó Steam vẫn để mặc định ở thư mục home.
 - `--update` (nút Cập nhật của shell) kéo đúng bản khi tag phát hành bị gắn lại trên GitHub: trước đó `git fetch --tags` không ghi đè tag đã có trong clone, nên shell vẫn ở commit cũ và bộ cài không nhận ra tag của chính nó.
 
 ## v1.0.0 — 2026-12-18

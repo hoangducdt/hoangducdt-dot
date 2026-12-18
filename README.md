@@ -121,7 +121,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Ứng dụng / Game / Lập trình | bật / tắt / tắt | cả nhóm hoặc chọn từng phần mềm |
 | Bộ hình nền | tắt | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) vào `~/Pictures` |
 | KDE Connect | tắt | nối điện thoại (thông báo, chép dán, gửi tệp, điều khiển nhạc); daemon chạy khi đăng nhập, mở cổng 1714–1764 TCP/UDP chỉ cho mạng riêng |
-| Mạng dây | tắt | chọn card, DHCP hoặc IP tĩnh, DNS, DNS-over-TLS |
+| Mạng dây | tắt | chọn card, DHCP hoặc IP tĩnh, DNS (cho mọi kết nối, cả Wi-Fi), DNS-over-TLS |
 | Ổ dữ liệu | tắt | chọn ổ nhận được và nơi gắn → `/etc/fstab` theo UUID (`nofail`) |
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
 | OneDrive | tắt | đồng bộ hai chiều thư mục chọn + rclone mount toàn bộ |
@@ -170,7 +170,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, `/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf` (SDDM lỗi hẳn → đăng nhập chữ ở tty1), helper root `/usr/lib/hoangducdt/sddm-install`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, drop-in, helper, dịch vụ) |
 | Bộ gõ Lotus | dịch vụ `fcitx5-lotus-server@<user>` đọc bàn phím và gửi phím qua `/dev/uinput` | tắt dịch vụ lại |
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root); khi chọn `dotnet-sdk`: SDK .NET 10 mới nhất của Microsoft vào `~/.dotnet` (C# Dev Kit cần 10.0.400 trở lên, gói Arch chỉ có 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` và `~/.config/environment.d/60-dotnet.conf` (cả phiên đăng nhập; tắt telemetry) | dịch vụ docker và nhóm về như trước; hai tệp môi trường được gỡ (trừ khi bạn đã sửa); `~/.dotnet` giữ nguyên |
-| Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired` | `10-lan.link`, resolved, profile `Wired` về như trước |
+| Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired`, DNS chung `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` | `10-lan.link`, resolved, profile `Wired` về như trước, DNS chung bị gỡ |
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
 | Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật, mở cổng 53317 TCP/UDP chỉ cho mạng riêng cho "Nhận tệp qua LAN" của shell); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 

@@ -116,7 +116,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 应用程序 / 游戏 / 编程 | 开 / 关 / 关 | 整组安装或逐个选择软件 |
 | 壁纸 | 关 | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) 下载到 `~/Pictures` |
 | KDE Connect | 关 | 连接手机（通知、剪贴板、文件传输、媒体控制）；登录时启动守护进程，仅对私有网络开放 1714–1764 TCP/UDP 端口 |
-| 有线网络 | 关 | 选择网卡、DHCP 或静态 IP、DNS、DNS-over-TLS |
+| 有线网络 | 关 | 选择网卡、DHCP 或静态 IP、DNS（用于所有连接，包括 Wi-Fi）、DNS-over-TLS |
 | 数据盘 | 关 | 选择识别到的磁盘及挂载位置 → 按 UUID 写入 `/etc/fstab`（`nofail`） |
 | Steam 库 | 关 | 游戏库文件夹（输入或选择） |
 | OneDrive | 关 | 双向同步所选文件夹 + 用 rclone 挂载全部内容 |
@@ -162,7 +162,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、`/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf`（SDDM 彻底失败 → tty1 上的文字登录）、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、drop-in、辅助程序、服务） |
 | Lotus 输入法 | 服务 `fcitx5-lotus-server@<用户>` 读取键盘并通过 `/dev/uinput` 发送按键 | 服务重新关闭 |
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：把微软最新的 .NET 10 SDK 装到 `~/.dotnet`（C# Dev Kit 需要 10.0.400 或更高，Arch 软件包只有 10.0.1xx），并写入 `~/.config/fish/conf.d/dotnet.fish` 和 `~/.config/environment.d/60-dotnet.conf`（整个登录会话；关闭遥测） | docker 服务和用户组恢复原状；这两个环境文件会被移除（除非你改过）；`~/.dotnet` 保留 |
-| 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired` | `10-lan.link`、resolved、`Wired` 配置恢复原状 |
+| 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired`、全局 DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` | `10-lan.link`、resolved、`Wired` 配置恢复原状、移除全局 DNS |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
 | 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH，为外壳的“通过局域网接收文件”仅对私有网络开放 53317 TCP/UDP 端口）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 

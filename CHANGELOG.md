@@ -11,6 +11,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Sửa
 
 - `--update` (nút Cập nhật của shell) kéo đúng bản khi tag phát hành bị gắn lại trên GitHub: trước đó `git fetch --tags` không ghi đè tag đã có trong clone, nên shell vẫn ở commit cũ và bộ cài không nhận ra tag của chính nó.
+- Mạng dây: DNS (nhà cung cấp / tự nhập, kèm DNS-over-TLS) giờ áp cho mọi kết nối — cả Wi-Fi và mạng Wi-Fi mới — qua DNS chung của NetworkManager (`/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf`); trước đó chỉ hồ sơ `Wired` có, Wi-Fi vẫn dùng DNS của router. Chọn "Tự động" thì gỡ.
 
 ## v1.0.0 — 2026-12-18
 

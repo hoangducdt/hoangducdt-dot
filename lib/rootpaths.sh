@@ -15,7 +15,7 @@ root_path_ok() {
         | /etc/systemd/resolved.conf.d/zz-hoangducdt-* | /etc/systemd/system/ollama.service.d/override.conf \
         | /etc/systemd/system/hoangducdt-* | /etc/systemd/system/sddm.service.d/hoangducdt-* \
         | /etc/pacman.d/hooks/hoangducdt-* | /usr/local/lib/hoangducdt-dot/* | /usr/lib/hoangducdt/sddm-install \
-        | /etc/NetworkManager/system-connections/* | /etc/profile.d/hoangducdt-*) return 0 ;;
+        | /etc/NetworkManager/system-connections/* | /etc/NetworkManager/conf.d/zz-hoangducdt-* | /etc/profile.d/hoangducdt-*) return 0 ;;
     esac
     return 1
 }

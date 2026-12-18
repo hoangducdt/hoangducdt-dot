@@ -376,6 +376,7 @@ IP tĩnh cần gateway	Static IP needs a gateway	静态 IP 需要网关
 Mạng dây: %1 (%2) → %3	Wired network: %1 (%2) → %3	有线网络：%1（%2）→ %3
 Không ghi được 10-lan.link	Could not write 10-lan.link	无法写入 10-lan.link
 Không ghi được cấu hình mDNS của systemd-resolved	Could not write the systemd-resolved mDNS config	无法写入 systemd-resolved 的 mDNS 配置
+Không ghi được DNS chung của NetworkManager (%1)	Could not write NetworkManager's global DNS (%1)	无法写入 NetworkManager 的全局 DNS（%1）
 DNS: IP tĩnh không nhận DNS tự động — dùng gateway %1	DNS: a static IP gets no automatic DNS — using gateway %1	DNS：静态 IP 不会自动获取 DNS — 使用网关 %1
 nmcli không sửa được profile 'Wired'	nmcli could not edit the 'Wired' profile	nmcli 无法修改 'Wired' 配置
 Profile 'Wired' đã cập nhật; có hiệu lực sau khi khởi động lại.	Profile 'Wired' updated; takes effect after reboot.	'Wired' 配置已更新；重启后生效。

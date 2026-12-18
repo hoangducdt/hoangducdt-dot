@@ -1,13 +1,13 @@
 # shellcheck shell=bash
 # title: Mạng dây (IP / DNS / DNS-over-TLS)
-# desc: Đặt IP cố định và DNS riêng cho mạng dây (mặc định là tự động).
-# desc[en]: A fixed IP and your own DNS for the wired network (automatic by default).
-# desc[zh]: 为有线网络设置固定 IP 和自定义 DNS（默认自动）。
-# detail: Chọn card mạng dây và đặt tên cho nó, DHCP hoặc IP tĩnh, DNS IPv4/IPv6, DNS-over-TLS qua systemd-resolved
+# desc: Đặt IP cố định cho mạng dây và DNS riêng cho mọi kết nối, cả Wi-Fi (mặc định là tự động).
+# desc[en]: A fixed IP for the wired network and your own DNS for every connection, Wi-Fi too (automatic by default).
+# desc[zh]: 为有线网络设置固定 IP，并为所有连接（包括 Wi-Fi）设置自定义 DNS（默认自动）。
+# detail: Chọn card mạng dây và đặt tên cho nó, DHCP hoặc IP tĩnh, DNS IPv4/IPv6 cho mọi kết nối (DNS chung của NetworkManager), DNS-over-TLS qua systemd-resolved
 # title[en]: Wired network (IP / DNS / DNS-over-TLS)
-# detail[en]: Pick the wired card and name it, DHCP or a static IP, IPv4/IPv6 DNS, DNS-over-TLS through systemd-resolved
+# detail[en]: Pick the wired card and name it, DHCP or a static IP, IPv4/IPv6 DNS for every connection (NetworkManager's global DNS), DNS-over-TLS through systemd-resolved
 # title[zh]: 有线网络（IP / DNS / DNS-over-TLS）
-# detail[zh]: 选择有线网卡并命名，DHCP 或静态 IP，IPv4/IPv6 DNS，通过 systemd-resolved 使用 DNS-over-TLS
+# detail[zh]: 选择有线网卡并命名，DHCP 或静态 IP，IPv4/IPv6 DNS 用于所有连接（NetworkManager 全局 DNS），通过 systemd-resolved 使用 DNS-over-TLS
 # warn: Đặt IP tĩnh sai (địa chỉ, gateway) là mất mạng dây tới khi sửa lại hoặc chạy --restore.
 # warn[en]: A wrong static IP (address, gateway) cuts the wired network until fixed or --restore is run.
 # warn[zh]: 静态 IP（地址、网关）设置错误会导致有线网络断开，直到修正或运行 --restore。
@@ -72,6 +72,37 @@
 # hint: DNS_OVER_TLS | Mã hoá truy vấn DNS để nhà mạng không đọc được. "Khi máy chủ hỗ trợ" an toàn nhất: không hỗ trợ thì vẫn dùng bình thường.
 # hint[en]: DNS_OVER_TLS | Encrypts DNS lookups so the network can't read them. "When the server supports it" is safest: it still works when it doesn't.
 # hint[zh]: DNS_OVER_TLS | 加密 DNS 查询，使网络无法读取。“DNS 服务器支持时”最稳妥：不支持时仍可正常使用。
+# The DNS picked is also NetworkManager's global DNS: it overrides every connection's (Wi-Fi, every
+# network, new ones too) — in the wired profile alone, Wi-Fi kept the router's. "IP#name" (DoT) →
+# dns+tls://IP#name ([IPv6]); the DoT mode becomes every connection's default. auto (or nothing
+# typed) → our file goes: each network's own DNS again.
+# The shell's DNS switch writes the same file afterwards (its root helper nm-dns, first line "# hoangducdt…").
+NM_DNS_CONF=/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
+nm_dns_uri() {
+    local s="$1" tls="$2" ip name=""
+    ip="${s%%#*}"; [ "$ip" != "$s" ] && name="${s#*#}"
+    if [ -n "$name" ] && [ "$tls" != no ]; then
+        [[ "$ip" == *:* ]] && ip="[$ip]"
+        printf 'dns+tls://%s#%s' "$ip" "$name"
+    else printf '%s' "$ip"; fi
+}
+nm_global_dns() {
+    local provider="$1" v4="$2" v6="$3" tls="$4" s list="" mode
+    if [ "$provider" = auto ] || [ -z "$v4$v6" ]; then
+        if dry || sudo test -e "$NM_DNS_CONF"; then
+            backup_root "$NM_DNS_CONF"; as_root rm -f -- "$NM_DNS_CONF"; as_root nmcli general reload conf || true
+        fi
+        return 0
+    fi
+    for s in ${v4//,/ } ${v6//,/ }; do list+="${list:+,}$(nm_dns_uri "$s" "$tls")"; done
+    case "$tls" in yes) mode=2 ;; opportunistic) mode=1 ;; *) mode=0 ;; esac
+    local conf
+    conf=$(printf '# hoangducdt-dot (Mạng dây): DNS for every connection. Delete to go back to each network'"'"'s own.\n[global-dns-domain-*]\nservers=%s\n\n[connection-hoangducdt-dns]\nconnection.dns-over-tls=%s\n' "$list" "$mode")
+    dry && printf '%s\n' "$conf" | sed 's/^/[dry-run]   /'
+    printf '%s\n' "$conf" | root_write "$NM_DNS_CONF" && as_root nmcli general reload conf \
+        || soft_fail "Không ghi được DNS chung của NetworkManager (%1)" "$NM_DNS_CONF"
+}
+
 main() {
     local dev="${IFACE:-}" mac name
     # no pick: the first wired card
@@ -128,6 +159,7 @@ main() {
     if [ -n "${STATIC_IPV4:-}" ] && [ -z "$dns4" ]; then
         dns4="$GATEWAY_IPV4"; info "DNS: IP tĩnh không nhận DNS tự động — dùng gateway %1" "$GATEWAY_IPV4"
     fi
+    nm_global_dns "${DNS_PROVIDER:-custom}" "${DNS_IPV4:-}" "${DNS_IPV6:-}" "${DNS_OVER_TLS:-no}"
     if nmcli -t -f NAME con show 2>/dev/null | grep -qx Wired; then
         local mod=(con modify Wired connection.interface-name "$name" connection.autoconnect yes
                    connection.autoconnect-priority 100 connection.dns-over-tls "${DNS_OVER_TLS:-no}" ipv6.method auto)

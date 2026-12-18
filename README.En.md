@@ -126,7 +126,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Apps / Games / Development | on / off / off | the whole group or pick each program |
 | Wallpapers | off | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) into `~/Pictures` |
 | KDE Connect | off | connect your phone (notifications, clipboard, file sharing, media control); daemon started at login, ports 1714–1764 TCP/UDP opened to private networks only |
-| Wired network | off | pick the card, DHCP or static IP, DNS, DNS-over-TLS |
+| Wired network | off | pick the card, DHCP or static IP, DNS (for every connection, Wi-Fi too), DNS-over-TLS |
 | Data drives | off | pick the detected drives and where to mount them → `/etc/fstab` by UUID (`nofail`) |
 | Steam libraries | off | game library folders (typed or picked) |
 | OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
@@ -177,7 +177,7 @@ install → undo round trip); installed packages are only listed with the comman
 | Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, `/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf` (SDDM failing for good → a text login on tty1), the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, drop-in, helper, services) |
 | Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
 | Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: Microsoft's newest .NET 10 SDK in `~/.dotnet` (C# Dev Kit needs 10.0.400 or later, Arch's package has only 10.0.1xx), `~/.config/fish/conf.d/dotnet.fish` and `~/.config/environment.d/60-dotnet.conf` (the whole login session; telemetry off) | docker service and group back as before; the two environment files are removed (unless you edited them); `~/.dotnet` kept |
-| Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired` | `10-lan.link`, resolved, the `Wired` profile back as before |
+| Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired`, global DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` | `10-lan.link`, resolved, the `Wired` profile back as before, the global DNS removed |
 | Data drives | adds `UUID=… <mount point> auto nosuid,nodev,nofail,x-gvfs-show 0 0` lines to `/etc/fstab` (NTFS/BitLocker skipped unless you pick them) | puts the old file back |
 | System services | enables NetworkManager, bluetooth, power-profiles-daemon; the `ufw` firewall (option `FIREWALL`, on by default: blocks every incoming connection, opens SSH by itself when `sshd` is enabled, opens port 53317 TCP/UDP to private networks only for the shell's "Receive files over LAN"); only what the machine lacks: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (not in a VM), `systemd-oomd` (when earlyoom isn't there), `/etc/systemd/zram-generator.conf` (when there is no swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (on btrfs: `PRUNE_BIND_MOUNTS = "no"` in `/etc/updatedb.conf`) | services and firewall back as before (added rules removed) |
 

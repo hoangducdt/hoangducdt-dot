@@ -2638,3 +2638,26 @@ test("rgb: off by default; openrgb, i2c-dev loaded now and at boot, udev rules a
     assert.doesNotMatch(out, /rgb\.enabled/);
     assert.doesNotMatch(out, /REAL CALL/);
 });
+
+// The DNS picked here went only into the wired profile: Wi-Fi (every network, new ones too) kept the
+// router's DNS. A provider / custom DNS is also NetworkManager's global DNS (conf.d), which overrides
+// every connection's; DoT names as dns+tls:// URIs, the DoT mode as every connection's default.
+// "auto" takes it away (back to each network's own).
+test("network: the DNS picked is NetworkManager's global DNS (every connection, Wi-Fi too); auto removes it", () => {
+    const ip = "printf '2: enp5s0: <BROADCAST>\\n'";
+    let out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "cloudflare", DNS_OVER_TLS: "opportunistic" }, { ip });
+    assert.match(out, /ghi \/etc\/NetworkManager\/conf\.d\/zz-hoangducdt-dns\.conf/);
+    assert.match(out, /\[global-dns-domain-\*\]/);
+    assert.match(out, /servers=dns\+tls:\/\/1\.1\.1\.1#cloudflare-dns\.com,dns\+tls:\/\/1\.0\.0\.1#cloudflare-dns\.com,dns\+tls:\/\/\[2606:4700:4700::1111\]#cloudflare-dns\.com/);
+    assert.match(out, /connection\.dns-over-tls=1/);
+    assert.match(out, /sudo nmcli general reload conf/);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "custom", DNS_IPV4: "9.9.9.9", DNS_IPV6: "", DNS_OVER_TLS: "no" }, { ip });
+    assert.match(out, /servers=9\.9\.9\.9\n/);
+    assert.match(out, /connection\.dns-over-tls=0/);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "auto", DNS_OVER_TLS: "no" }, { ip });
+    assert.doesNotMatch(out, /ghi \/etc\/NetworkManager\/conf\.d/);
+    assert.match(out, /sudo rm -f -- \/etc\/NetworkManager\/conf\.d\/zz-hoangducdt-dns\.conf/);
+    // a static address without a DNS: the gateway stays the wired profile's, not every network's
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "auto", STATIC_IPV4: "10.0.0.5/24", GATEWAY_IPV4: "10.0.0.1", DNS_OVER_TLS: "no" }, { ip });
+    assert.doesNotMatch(out, /global-dns/);
+});

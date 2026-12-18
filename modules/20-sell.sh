@@ -52,6 +52,7 @@ ignorepkg_del() {
 # the shell is downloaded
 SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
 /usr/lib/hoangducdt/plymouth-video
+/usr/lib/hoangducdt/nm-dns
 /usr/share/polkit-1/actions/org.hoangducdt.sell.policy"
 # Quickshell installed now: "git" (quickshell-git) or "release"
 qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }

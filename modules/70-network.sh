@@ -76,6 +76,7 @@
 # network, new ones too) — in the wired profile alone, Wi-Fi kept the router's. "IP#name" (DoT) →
 # dns+tls://IP#name ([IPv6]); the DoT mode becomes every connection's default. auto (or nothing
 # typed) → our file goes: each network's own DNS again.
+# The shell's DNS switch writes the same file afterwards (its root helper nm-dns, first line "# hoangducdt…").
 NM_DNS_CONF=/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
 nm_dns_uri() {
     local s="$1" tls="$2" ip name=""

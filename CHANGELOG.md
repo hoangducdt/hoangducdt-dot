@@ -8,6 +8,18 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.1 — 2026-12-18
+
+### Sửa
+
+- Game HUD, chế độ lớp FPS "mọi game": game mở từ launcher, dock hay thư viện game của shell giờ có FPS —
+  trước đó chỉ chương trình niri mở sau lúc bật mới nhận `SELL_FPS=1`, Steam mở từ shell thì không.
+- Cửa sổ game Steam (`steam_app_<số>`) có icon trên bar, dock và launcher.
+- Cài sạch: icon của shell đổi sang bộ mặc định ngay lần đăng nhập đầu — trước đó phải mở Cài đặt →
+  Ứng dụng & con trỏ.
+- Chip Bluetooth trên bar sáng khi Bluetooth bật, cả lúc chưa nối thiết bị.
+- Cài đặt → Gaming → Hồ sơ game (và danh sách app của chế độ chơi game): game Steam không còn hiện hai lần.
+
 ## v1.0.0 — 2026-12-18
 
 ### Thêm

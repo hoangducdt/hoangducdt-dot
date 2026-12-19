@@ -46,6 +46,7 @@ main() {
     systemctl --user enable sell-onedrive.service 2>/dev/null \
         || soft_fail "OneDrive: chưa bật được — bật trong Cài đặt → Ổ mạng & OneDrive"
     onedrive_old_off
-    info "OneDrive: đã cài. Đăng nhập: biểu tượng OneDrive trên khay, hoặc Cài đặt → Ổ mạng & OneDrive"
+    # (enabled, not started: the installer runs before the session — sell audit 6.159.10 R3-11)
+    info "OneDrive: đã cài, chạy từ lần đăng nhập niri tới. Đăng nhập tài khoản: biểu tượng OneDrive trên khay, hoặc Cài đặt → Ổ mạng & OneDrive"
     return 0
 }

@@ -348,7 +348,7 @@ OneDrive: chưa có shell (mục Sell) — bỏ qua	OneDrive: no shell yet (the 
 OneDrive: shell không có nhóm onedrive — cập nhật shell rồi chạy lại	OneDrive: the shell has no onedrive group — update the shell, then run again	OneDrive：桌面外壳没有 onedrive 组 — 请更新外壳后重新运行
 OneDrive: chưa build được — Cài đặt → Ổ mạng & OneDrive	OneDrive: could not be built — Settings → Network drives & OneDrive	OneDrive：未能构建 — 设置 → 网络驱动器与 OneDrive
 OneDrive: chưa bật được — bật trong Cài đặt → Ổ mạng & OneDrive	OneDrive: could not be turned on — turn it on in Settings → Network drives & OneDrive	OneDrive：未能开启 — 请在 设置 → 网络驱动器与 OneDrive 中开启
-OneDrive: đã cài. Đăng nhập: biểu tượng OneDrive trên khay, hoặc Cài đặt → Ổ mạng & OneDrive	OneDrive: installed. Sign in: the OneDrive icon in the tray, or Settings → Network drives & OneDrive	OneDrive：已安装。登录：托盘中的 OneDrive 图标，或 设置 → 网络驱动器与 OneDrive
+OneDrive: đã cài, chạy từ lần đăng nhập niri tới. Đăng nhập tài khoản: biểu tượng OneDrive trên khay, hoặc Cài đặt → Ổ mạng & OneDrive	OneDrive: installed, runs from your next niri login. Sign in to your account: the OneDrive icon in the tray, or Settings → Network drives & OneDrive	OneDrive：已安装，下次登录 niri 后运行。登录账户：托盘中的 OneDrive 图标，或 设置 → 网络驱动器与 OneDrive
 Nhóm tuỳ chọn mới của shell: %1	New shell option group: %1	桌面外壳的新选项组：%1
 Quickshell đang được build lại ở nền (journalctl -u hoangducdt-quickshell-rebuild)	Quickshell is being rebuilt in the background (journalctl -u hoangducdt-quickshell-rebuild)	Quickshell 正在后台重新构建（journalctl -u hoangducdt-quickshell-rebuild）
 Quickshell được build trên bản Qt khác — build lại cho khớp Qt của máy (vài phút)	Quickshell was built against a different Qt version — rebuilding to match this machine's Qt (a few minutes)	Quickshell 是用另一版本的 Qt 构建的 — 正在重新构建以匹配本机的 Qt（需几分钟）

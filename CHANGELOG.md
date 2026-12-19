@@ -8,6 +8,11 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Sửa
+
+- Lập trình: project ghim .NET SDK 10 (`global.json`) không còn báo thiếu SDK sau khi Arch lên .NET 11 — SDK 10 mới nhất
+  của Microsoft được cài vào `/usr/share/dotnet` cạnh SDK của Arch (một lệnh `dotnet` thấy cả hai, không đổi `PATH`).
+
 ## v1.0.2 — 2026-12-20
 
 ### Thêm

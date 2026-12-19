@@ -8,6 +8,12 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Đổi
+
+- OneDrive dùng OneDrive của shell: toàn bộ OneDrive ở `~/OneDrive`, tệp chỉ tải khi mở, biểu tượng trên
+  khay, đăng nhập trong Cài đặt. Bỏ client `onedrive`, OneDriveGUI và ổ rclone; máy đã cài bản cũ thì chúng
+  được tắt (đăng nhập và tệp giữ nguyên). OneDrive chỉ được cài khi chọn mục OneDrive.
+
 ## v1.0.1 — 2026-12-18
 
 ### Sửa

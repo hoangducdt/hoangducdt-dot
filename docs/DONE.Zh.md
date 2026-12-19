@@ -62,6 +62,7 @@
 - [x] `5.8` 可选的 KDE Connect 模块：端口 1714–1764 仅限私有网络，登录时启动守护进程（2026-12-06）→ `docs/5.8-kdeconnect.md`
 - [x] `5.9` 面向社区发布：README 截图/GIF、tag `v1.0.0` + CHANGELOG + Release、Discussions（2026-12-15）→ `docs/5.9-community-release.md`
 - [x] `5.10` 面向 2026-12-14 shell 功能批次的安装器部分：plocate 数据库 + `plocate-updatedb.timer`（`@` 文件搜索），检测到读取器时指纹模块安装 `fprintd`（2026-12-14，未在真机验证）→ `docs/5.10-sell-batch-support.md`
+- [x] `5.11` OneDrive：仅保留 shell 内置的 OneDrive — OneDrive 模块安装 shell 的 `onedrive` 组，移除对旧客户端、OneDriveGUI 和 rclone 的支持，并在已安装旧版的机器上禁用它们（2026-12-19，尚未通过实际安装验证）→ `docs/5.11-sell-onedrive.md`
 - [x] `4.17` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` 安装前检查系统：报告所有缺失项（CachyOS、内核、limine、btrfs、snapper、niri ≥ 26.04），不半途安装（2026-12-06）→ `docs/4.18-preflight-system.md`
 - [x] `4.19` 移除终端/zsh/yay 与更改登录 shell 变为可选项，默认保持不变（2026-12-06）→ `docs/4.19-optional-removals.md`

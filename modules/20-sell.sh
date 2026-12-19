@@ -53,6 +53,11 @@ ignorepkg_del() {
 SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
 /usr/lib/hoangducdt/plymouth-video
 /usr/lib/hoangducdt/nm-dns
+/usr/lib/hoangducdt/lan-name
+/usr/lib/hoangducdt/firewall
+/usr/lib/hoangducdt/autologin
+/usr/lib/hoangducdt/lid
+/usr/lib/hoangducdt/drives
 /usr/share/polkit-1/actions/org.hoangducdt.sell.policy"
 # Quickshell installed now: "git" (quickshell-git) or "release"
 qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }
@@ -187,7 +192,8 @@ main() {
     # the shell added since (noted in $known) — the ones known before stay as the user left them
     # (removed ones are not installed again). No note yet (installed before it was kept): the groups
     # whose packages are all there count as known — one missing a package is installed (once).
-    local SELL_GROUPS_OWNED="fingerprint"
+    # (onedrive: 76-onedrive, only when picked — every install had it built and turned on before)
+    local SELL_GROUPS_OWNED="fingerprint onedrive"
     # (no group listed — an installer that lists none, or its list failed: none, never "all", which
     # put fprintd on every machine — audit 9 R3-E4)
     local known="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-groups" groups="" now="" g base
@@ -205,7 +211,8 @@ main() {
         [ -n "$groups" ] && info "Nhóm tuỳ chọn mới của shell: %1" "$groups"
     elif [ -n "$now" ]; then groups="$(printf '%s\n' "$now" | paste -sd, -)"
     fi
-    # groups a module of this installer decides on (fingerprint: 94-fingerprint, only with a reader)
+    # groups a module of this installer decides on (fingerprint: 94-fingerprint, only with a reader;
+    # onedrive: 76-onedrive)
     # never come from here — "all" put fprintd on every machine (audit 8 R3-L3)
     groups="$(printf '%s\n' "${groups//,/$'\n'}" | grep -vxF -f <(printf '%s\n' $SELL_GROUPS_OWNED) | paste -sd, -)"
     qs_build

@@ -35,8 +35,7 @@ Trong phạm vi:
   giữa bộ cài và giao diện.
 - **Script ghi file hệ thống và cấu hình**: `/etc/pacman.conf`, `/etc/fstab`, cấu hình SDDM, mạng
   (`/etc/systemd/network`, NetworkManager), tường lửa, dịch vụ systemd, `lib/common.sh`
-  (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/onedrive.sh`,
-  `scripts/steam-libraries.sh`.
+  (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/steam-libraries.sh`.
 - **Mã và gói tải về**: gói AUR (build không có vé sudo, PKGBUILD không hiện ra), fisher, trình cài Claude Code, clone shell
   (`SELL_REPO`/`SELL_REF`) và repo hình nền.
 - **Dữ liệu riêng**: log trong `~/.local/state/hoangducdt-dot/logs/`, bản sao lưu trong `~/.dotfiles-backup/`.

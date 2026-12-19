@@ -344,6 +344,11 @@ Cập nhật shell (%1)	Update the shell (%1)	更新桌面外壳（%1）
 Thư mục shell hỏng (lần tải trước bị ngắt?) — chuyển sang %1/hoangducdt-sell	Shell directory is broken (previous download interrupted?) — moving to %1/hoangducdt-sell	桌面外壳目录已损坏（上次下载被中断？）— 迁移到 %1/hoangducdt-sell
 Tải shell: %1%2	Downloading the shell: %1%2	下载桌面外壳：%1%2
 Không có phiên bản %1	No version %1	没有版本 %1
+OneDrive: chưa có shell (mục Sell) — bỏ qua	OneDrive: no shell yet (the Sell item) — skipped	OneDrive：尚无桌面外壳（Sell 项）— 已跳过
+OneDrive: shell không có nhóm onedrive — cập nhật shell rồi chạy lại	OneDrive: the shell has no onedrive group — update the shell, then run again	OneDrive：桌面外壳没有 onedrive 组 — 请更新外壳后重新运行
+OneDrive: chưa build được — Cài đặt → Ổ mạng & OneDrive	OneDrive: could not be built — Settings → Network drives & OneDrive	OneDrive：未能构建 — 设置 → 网络驱动器与 OneDrive
+OneDrive: chưa bật được — bật trong Cài đặt → Ổ mạng & OneDrive	OneDrive: could not be turned on — turn it on in Settings → Network drives & OneDrive	OneDrive：未能开启 — 请在 设置 → 网络驱动器与 OneDrive 中开启
+OneDrive: đã cài. Đăng nhập: biểu tượng OneDrive trên khay, hoặc Cài đặt → Ổ mạng & OneDrive	OneDrive: installed. Sign in: the OneDrive icon in the tray, or Settings → Network drives & OneDrive	OneDrive：已安装。登录：托盘中的 OneDrive 图标，或 设置 → 网络驱动器与 OneDrive
 Nhóm tuỳ chọn mới của shell: %1	New shell option group: %1	桌面外壳的新选项组：%1
 Quickshell đang được build lại ở nền (journalctl -u hoangducdt-quickshell-rebuild)	Quickshell is being rebuilt in the background (journalctl -u hoangducdt-quickshell-rebuild)	Quickshell 正在后台重新构建（journalctl -u hoangducdt-quickshell-rebuild）
 Quickshell được build trên bản Qt khác — build lại cho khớp Qt của máy (vài phút)	Quickshell was built against a different Qt version — rebuilding to match this machine's Qt (a few minutes)	Quickshell 是用另一版本的 Qt 构建的 — 正在重新构建以匹配本机的 Qt（需几分钟）
@@ -394,10 +399,6 @@ Không ghi được /etc/fstab	Could not write /etc/fstab	无法写入 /etc/fsta
 + %1	+ %1	+ %1
 Có ổ chưa gắn được (xem thông báo trên) — sẽ thử lại khi khởi động	Some drives could not be mounted (see the messages above) — will retry at boot	部分驱动器无法挂载（见上方消息）— 将在启动时重试
 Chưa nhập thư mục thư viện nào — bỏ qua.	No library folder entered — skipping.	未输入任何库目录 — 已跳过。
-OneDrive: bỏ qua thư mục %1 — không dùng thư mục hệ thống (chọn trong thư mục nhà hoặc trên ổ)	OneDrive: skipping folder %1 — system folders are not allowed (choose one in the home folder or on a drive)	OneDrive：跳过目录 %1 — 不能使用系统目录（请在主目录或某个驱动器上选择）
-OneDrive: ổ chứa %1 chưa được gắn — chưa tạo thư mục (gắn ổ rồi chạy %2/scripts/onedrive.sh)	OneDrive: the drive holding %1 is not mounted — folder not created (mount the drive, then run %2/scripts/onedrive.sh)	OneDrive：包含 %1 的驱动器尚未挂载 — 未创建目录（挂载驱动器后运行 %2/scripts/onedrive.sh）
-OneDrive: chưa tạo được profile — chạy %1/scripts/onedrive.sh	OneDrive: could not create the profile — run %1/scripts/onedrive.sh	OneDrive：无法创建配置 — 请运行 %1/scripts/onedrive.sh
-OneDrive: đã cài, tạo thư mục và profile. Sau khi vào desktop: Cài đặt → Giới thiệu → Việc còn lại (OneDriveGUI → Login; ổ rclone: %1/scripts/onedrive.sh --mount-only)	OneDrive: installed, folder and profile created. After entering the desktop: Settings → About → Left to do after the install (OneDriveGUI → Login; rclone drive: %1/scripts/onedrive.sh --mount-only)	OneDrive：已安装，目录和配置已创建。进入桌面后：设置 → 关于 → 安装后待完成的事项（OneDriveGUI → Login；rclone 驱动器：%1/scripts/onedrive.sh --mount-only）
 Chưa chọn thư mục chứa bản sao lưu (BACKUP_REPO) — bỏ qua	No backup folder chosen (BACKUP_REPO) — skipping	未选择备份目录（BACKUP_REPO）— 已跳过
 Thư mục không hợp lệ: %1	Invalid folder: %1	目录无效：%1
 Kho sao lưu nằm trong home (%1): ổ hỏng thì mất cả bản sao lưu — nên chọn ổ khác	The backup repository is inside home (%1): if the drive fails, the backups are lost too — choose another drive	备份仓库位于主目录内（%1）：驱动器损坏时备份也会一并丢失 — 建议选择其他驱动器

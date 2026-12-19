@@ -23,7 +23,7 @@ onedrive_old_off() {
         systemctl --user is-enabled --quiet "$u" 2>/dev/null || systemctl --user is-active --quiet "$u" 2>/dev/null || continue
         systemctl --user disable --now "$u" 2>/dev/null || true
     done
-    if grep -q ' // onedrivegui$' "$f" 2>/dev/null; then grep -v ' // onedrivegui$' "$f" > "$f.new" && mv "$f.new" "$f"; fi
+    lines_set "$f" onedrivegui
     return 0
 }
 

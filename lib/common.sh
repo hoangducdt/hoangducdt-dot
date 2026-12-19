@@ -431,6 +431,25 @@ next_step() {
     mkdir -p "$(dirname "$f")" && touch "$f" && { grep -qxF "$id" "$f" || echo "$id" >> "$f"; }
 }
 
+# A file of the user's rewritten with its lines tagged " // id" dropped, and line (if given) added at the
+# end: the file itself is written — through a link, the one it points at (the link kept: it may lead into
+# the user's own dotfiles) — whole (a .new beside it, then renamed); as it was before the run's first
+# change, a copy kept at $BACKUP/edit/<path> (apart from what backup() moves aside). The last tagged line
+# goes too (sell audit 6.159.10 F-R2-15: "grep -v > f.new && mv" left it, with f.new).
+lines_set() {
+    local f="$1" id="$2" line="${3:-}" t
+    t="$(realpath -m -- "$f")" || return 1
+    if [ -f "$t" ]; then
+        if [ -z "$line" ] && ! grep -q " // $id\$" "$t"; then return 0; fi
+        local keep="$BACKUP/edit/${f#"$HOME"/}"
+        [ -e "$keep" ] || { mkdir -p "$(dirname "$keep")" && cp -p -- "$t" "$keep"; } || return 1
+    elif [ -z "$line" ]; then return 0
+    fi
+    mkdir -p "$(dirname "$t")" || return 1
+    { grep -v " // $id\$" "$t" 2>/dev/null; [ -z "$line" ] || printf '%s\n' "$line"; } > "$t.new"
+    mv -f -- "$t.new" "$t"
+}
+
 # A program started at login, once the shell's tray is there (an app started minimised without a
 # tray can't be reopened): one line per id in ~/.config/niri/cfg/autostart.local.kdl — this
 # machine's file, not in the repo (config.kdl includes it). The command (a shell line, usually
@@ -442,7 +461,7 @@ autostart_add() {
     mkdir -p "$(dirname "$f")"
     # noted only when this run adds it (one there from before is not the run's: --restore keeps it)
     grep -q " // $id\$" "$f" 2>/dev/null || noted autostart "$id" || manifest autostart "$id"
-    { grep -v " // $id\$" "$f" 2>/dev/null; printf '%s\n' "$line"; } > "$f.new" && mv "$f.new" "$f"
+    lines_set "$f" "$id" "$line"
 }
 
 # niri refuses the whole config when one include has no file (a new cfg/*.kdl after a pull, a

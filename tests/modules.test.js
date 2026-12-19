@@ -169,24 +169,10 @@ test("ollama_store: a newer Ollama's store (manifests-v2, metadata) is recognise
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-test("folders picked for Ollama models and OneDrive are created when missing", () => {
+test("the folder picked for Ollama models is created when missing", () => {
     const out = runMod("ollama", { OLLAMA_MODELS: "/srv/models" }, { lspci: "echo VGA: Intel", findmnt: "echo /" });
     assert.match(out, /sudo mkdir -p \/srv\/models/);
     assert.match(out, /OLLAMA_MODELS=\/srv\/models/);
-    const od = runMod("onedrive", { ONEDRIVE_SYNC_DIR: "/data/od", ONEDRIVE_MOUNT: "/data/odm", ONEDRIVE_CACHE: "/data/odc" });
-    for (const p of ["/data/od", "/data/odm", "/data/odc"]) assert.match(od, new RegExp("mkdir -p " + p + "$", "m"));
-});
-
-test("OneDrive folders on a /mnt drive that is not mounted are not created on the root disk (R1#24)", () => {
-    const sets = { ONEDRIVE_SYNC_DIR: "/mnt/data/od", ONEDRIVE_MOUNT: "/data/odm", ONEDRIVE_CACHE: "/media/games/odc" };
-    const off = runMod("onedrive", sets, { findmnt: "echo /" });
-    assert.doesNotMatch(off, /mkdir -p \/mnt\/data\/od/);
-    assert.doesNotMatch(off, /mkdir -p \/media\/games\/odc/);
-    assert.match(off, /mkdir -p \/data\/odm$/m);
-    assert.match(off, /\/mnt\/data\/od.*chưa được gắn/);
-    const on = runMod("onedrive", sets, { findmnt: 'case "$*" in *mnt/data*) echo /mnt/data;; *) echo /media/games;; esac' });
-    assert.match(on, /mkdir -p \/mnt\/data\/od$/m);
-    assert.match(on, /mkdir -p \/media\/games\/odc$/m);
 });
 
 test("home: the original machine's display.kdl is not linked; niri finds the screens itself", () => {
@@ -720,7 +706,7 @@ test("network: run again, the 'Wired' profile in use is changed in place, never 
     const nmcli = `case "$*" in *"-t -f NAME con show"*) echo Wired; exit 0;; esac; echo "REAL CALL nmcli $*" >&2; exit 0`;
     const out = runMod("network", { IFACE: "enp5s0", LAN_NAME: "Lan", STATIC_IPV4: "", DNS_PROVIDER: "custom", DNS_IPV4: "9.9.9.9", DNS_IPV6: "", DNS_OVER_TLS: "no" }, { ip, nmcli });
     assert.doesNotMatch(out, /nmcli con delete "?Wired"?\b(?!-)/);
-    assert.match(out, /sudo nmcli con modify Wired connection.interface-name Lan .*ipv4.method auto ipv4.addresses  ipv4.gateway  .*ipv4.dns 9.9.9.9/);
+    assert.match(out, /sudo nmcli con modify Wired connection.interface-name Lan .*ipv4.method auto ipv4.addresses {2}ipv4.gateway {2}.*ipv4.dns 9.9.9.9/);
 });
 
 test("gpu nvidia: no kernel module → chwd picks the driver (or a clear stop); never userspace alone (audit R3#1)", () => {
@@ -996,14 +982,14 @@ test("autostart: apps that need a sign-in start only when their profile exists",
     try {
         const bin = path.join(d, "bin"), home = path.join(d, "home"), ran = path.join(d, "ran");
         fs.mkdirSync(bin); fs.mkdirSync(home);
-        for (const n of ["discord", "steam", "onedrivegui"]) fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho ${n} >> "${ran}"\n`, { mode: 0o755 });
+        for (const n of ["discord", "steam"]) fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho ${n} >> "${ran}"\n`, { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "busctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
         const lineOf = (mod, id) => {
             const m = runMod(mod, {}, { ufw: "exit 0" }).match(new RegExp(`autostart\\.local\\.kdl \\+= ${id}: spawn-sh-at-startup "([^"]*)" // ${id}`));
             assert.ok(m, mod + ": no autostart line for " + id);
             return m[1];
         };
-        const lines = { discord: lineOf("apps", "discord"), steam: lineOf("gaming", "steam"), onedrivegui: lineOf("onedrive", "onedrivegui") };
+        const lines = { discord: lineOf("apps", "discord"), steam: lineOf("gaming", "steam") };
         const login = () => {
             fs.rmSync(ran, { force: true });
             for (const l of Object.values(lines)) spawnSync("sh", ["-c", l], { env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home }, timeout: 10000 });
@@ -1013,9 +999,7 @@ test("autostart: apps that need a sign-in start only when their profile exists",
         fs.mkdirSync(path.join(home, ".config/discord/Local Storage"), { recursive: true });
         fs.mkdirSync(path.join(home, ".local/share/Steam/config"), { recursive: true });
         fs.writeFileSync(path.join(home, ".local/share/Steam/config/loginusers.vdf"), "x");
-        fs.mkdirSync(path.join(home, ".config/onedrive"), { recursive: true });
-        fs.writeFileSync(path.join(home, ".config/onedrive/refresh_token"), "x");
-        assert.deepEqual(login(), ["discord", "onedrivegui", "steam"], "signed in before: started at login");
+        assert.deepEqual(login(), ["discord", "steam"], "signed in before: started at login");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -1505,20 +1489,17 @@ test("niri layout: the focus ring is thin by default (2 px)", () => {
     assert.match(t, /focus-ring \{\s*width 2\s*\}/);
 });
 
-// audit 3 R4#2/R3#4 (sell 4.16.1): what the install can't do (Microsoft sign-in, rclone drive) is
-// left for the shell to show — its id in the state folder, once; nothing written in a dry run
-test("next_step: the id once in the state folder; onedrive leaves its two steps; not in a dry run", () => {
+// audit 3 R4#2/R3#4 (sell 4.16.1): what the install can't do (a sign-in…) is left for the shell to
+// show — its id in the state folder, once; nothing written in a dry run
+test("next_step: the id once in the state folder; not in a dry run", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ns-"));
     try {
         const sh = (code, dry) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...process.env, HOME: d, XDG_STATE_HOME: "", DOT_DRY: dry ? "1" : "0" } });
         const f = path.join(d, ".local/state/hoangducdt-dot/next-steps");
-        sh("next_step onedrive-login", true);
+        sh("next_step gh-login", true);
         assert.ok(!fs.existsSync(f));
-        const r = sh("next_step onedrive-login; next_step onedrive-mount; next_step onedrive-login; next_step 'bad id'");
-        assert.equal(fs.readFileSync(f, "utf8"), "onedrive-login\nonedrive-mount\n", r.stderr);
-        const mod = fs.readFileSync(path.join(root, "modules/76-onedrive.sh"), "utf8");
-        assert.match(mod, /next_step onedrive-login/);
-        assert.match(mod, /next_step onedrive-mount/);
+        const r = sh("next_step gh-login; next_step ollama-model; next_step gh-login; next_step 'bad id'");
+        assert.equal(fs.readFileSync(f, "utf8"), "gh-login\nollama-model\n", r.stderr);
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
@@ -1554,19 +1535,19 @@ test("sell --update: optional groups added to the shell since the last install a
         // (the shell's upstream: the module runs its installer from a root-owned copy of the clone's
         // commit, fetched from SELL_REPO — audit 9 R2-H1; a fake sudo, the copy under the test's folder)
         const inst = groups => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`); g(up, "add", "-A"); g(up, "commit", "-qm", groups.join(" ")); };
-        g(d, "init", "-q", "-b", "main", up); fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); inst(["record", "input", "fingerprint"]); g(d, "clone", "-q", up, sell);
+        g(d, "init", "-q", "-b", "main", up); fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); inst(["record", "input", "fingerprint", "onedrive"]); g(d, "clone", "-q", up, sell);
         const bin = path.join(d, "bin"); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
         fs.mkdirSync(path.join(d, "run"));
         // (DOT_REPO not a repo: this checkout's own release tag, when HEAD has one, would pin the shell to it)
         const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_REPO: path.join(d, "nogit"), DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: state, DOT_DRY: "0", ...env } });
-        let r = go({});                                   // the install: every group but fingerprint (module 94's)
+        let r = go({});                                   // the install: every group but fingerprint / onedrive (modules 94, 76)
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        inst(["record", "input", "fingerprint", "codes"]);   // a group added later
+        inst(["record", "input", "fingerprint", "onedrive", "codes"]);   // a group added later
         r = go({ DOT_UPDATE: "1" });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         r = go({ DOT_UPDATE: "1" });                      // nothing new any more
         const calls = fs.readFileSync(log, "utf8").trim().split("\n");
-        assert.match(calls[0], /--groups record,input(\s|$)/, "fprintd only with a reader (audit 8 R3-L3)");
+        assert.match(calls[0], /--groups record,input(\s|$)/, "fprintd only with a reader (audit 8 R3-L3); OneDrive only when picked");
         assert.match(calls[1], /--groups codes(\s|$)/);
         assert.match(calls[2], /--groups none/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
@@ -2134,25 +2115,6 @@ test("secure boot: keys enrolled only in Setup Mode (with Microsoft's), unsigned
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 4 R2#7: a OneDrive folder picked anywhere (here a systemd drop-in folder) was made by root and
-// given to the user — this user's file would then run as root. A system folder (or a relative / ".."
-// path) is refused, without sudo; other folders are made as before.
-test("OneDrive: a folder under a system folder is refused, no sudo", () => {
-    for (const bad of ["/etc/systemd/system/getty@.service.d", "/usr/local/bin/od", "/var/lib/x", "/run/user/1000/x", "/mnt/../etc/x", "relative/od"]) {
-        const out = runMod("onedrive", { ONEDRIVE_MOUNT: bad }, { findmnt: "echo /" });
-        assert.doesNotMatch(out, new RegExp("mkdir -p " + bad.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")), bad);
-        assert.match(out, /OneDrive: bỏ qua thư mục/, bad);
-    }
-});
-
-// audit 4 R4#F8 (seen on a real install): the folders were typed as `"Data/Game Localization"; "Data/ProjectTemp"`
-// — sync_list got the quotes and a leading space, which the client takes as part of the name
-test("OneDrive sync list: each folder trimmed, its quotes taken off, empty ones dropped", () => {
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/config.sh"; sync_list_lines "$1"`, "x", '"Data/Game Localization"; "Data/ProjectTemp" ;; Documents ; \'Pictures/Phone\''], { encoding: "utf8" });
-    assert.equal(r.stdout, "Data/Game Localization\nData/ProjectTemp\nDocuments\nPictures/Phone\n");
-    for (const f of ["scripts/onedrive.sh", "scripts/onedrive-profile.sh"]) assert.match(fs.readFileSync(path.join(root, f), "utf8"), /sync_list_lines/, f);
-});
-
 // audit 4 R3#L2: the wallpaper repo's scripts, README, LICENSE and dot files landed in ~/Pictures
 test("wallpapers: only the repo's folders stay in ~/Pictures; the user's own files untouched", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wp-"));
@@ -2660,4 +2622,61 @@ test("network: the DNS picked is NetworkManager's global DNS (every connection, 
     // a static address without a DNS: the gateway stays the wired profile's, not every network's
     out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "auto", STATIC_IPV4: "10.0.0.5/24", GATEWAY_IPV4: "10.0.0.1", DNS_OVER_TLS: "no" }, { ip });
     assert.doesNotMatch(out, /global-dns/);
+});
+
+// sell 6.159.12: OneDrive is the shell's own — the packages its installer lists for the group, built for
+// this user, turned on; what the older module left (the onedrive client's unit, the rclone mount,
+// OneDriveGUI at login) turned off, the rest of the login lines kept
+test("onedrive: the shell's group installed and built, its service on; the older OneDrive turned off", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-od-"));
+    try {
+        const sell = path.join(d, "sell"), log = path.join(d, "log"), bin = path.join(d, "bin");
+        fs.mkdirSync(path.join(sell, "scripts"), { recursive: true }); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(sell, "scripts/install.sh"), `[ "$*" = "--list onedrive" ] && printf 'go\\nfuse3\\nnautilus-python\\n'\n`);
+        fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), `echo build >> "${log}"\n`);
+        fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${log}"\ncase "$*" in *is-enabled*rclone-onedrive*) exit 0;; *is-enabled*|*is-active*) exit 1;; esac\n`, { mode: 0o755 });
+        const as = path.join(d, ".config/niri/cfg/autostart.local.kdl");
+        fs.mkdirSync(path.dirname(as), { recursive: true });
+        fs.writeFileSync(as, 'spawn-sh-at-startup "exec discord" // discord\nspawn-sh-at-startup "exec onedrivegui" // onedrivegui\n');
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/76-onedrive.sh"; untrusted() { "$@"; }; pkg_install() { echo "pkg $*" >> "${log}"; }; main`],
+            { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, DOT_DRY: "0" } });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const calls = fs.readFileSync(log, "utf8").trim().split("\n");
+        assert.ok(calls.includes("pkg go fuse3 nautilus-python"), calls.join("\n"));
+        assert.ok(calls.indexOf("build") > calls.indexOf("pkg go fuse3 nautilus-python"));
+        assert.ok(calls.includes("systemctl --user enable sell-onedrive.service"));
+        assert.ok(calls.includes("systemctl --user disable --now rclone-onedrive.service"));
+        assert.ok(!calls.includes("systemctl --user disable --now onedrive.service"), "not on: left alone");
+        assert.equal(fs.readFileSync(as, "utf8"), 'spawn-sh-at-startup "exec discord" // discord\n');
+        const dry = runMod("onedrive", {});
+        assert.match(dry, /onedrive-build\.sh/);
+        assert.doesNotMatch(dry, /REAL CALL/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// sell audit 6.159.10 F-R2-15: a login line dropped by "grep -v … > f.new && mv": with no line left grep
+// failed — f.new stayed, the line too; and mv put a plain file where a link was (into the user's own
+// dotfiles). The file a link points at is rewritten now, the link kept, a copy put aside first.
+test("onedrive / autostart: login lines dropped through a link, the last one too", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-od-"));
+    try {
+        const real = path.join(d, "dots/autostart.local.kdl"), as = path.join(d, ".config/niri/cfg/autostart.local.kdl");
+        fs.mkdirSync(path.dirname(real), { recursive: true }); fs.mkdirSync(path.dirname(as), { recursive: true });
+        fs.writeFileSync(real, 'spawn-sh-at-startup "exec onedrivegui" // onedrivegui\n');
+        fs.symlinkSync(real, as);
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        const sh = (cmd) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/76-onedrive.sh"; ${cmd}`],
+            { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, DOT_DRY: "0", BACKUP: path.join(d, "bak") } });
+        let r = sh("onedrive_old_off");
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.ok(fs.lstatSync(as).isSymbolicLink(), "the link is gone");
+        assert.equal(fs.readFileSync(real, "utf8"), "");
+        assert.deepEqual(fs.readdirSync(path.dirname(real)), ["autostart.local.kdl"]);
+        assert.equal(fs.readFileSync(path.join(d, "bak/edit/.config/niri/cfg/autostart.local.kdl"), "utf8"), 'spawn-sh-at-startup "exec onedrivegui" // onedrivegui\n');
+        r = sh('autostart_add steam "exec steam -silent"');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.ok(fs.lstatSync(as).isSymbolicLink(), "autostart_add: the link is gone");
+        assert.match(fs.readFileSync(real, "utf8"), /exec steam -silent" \/\/ steam\n$/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

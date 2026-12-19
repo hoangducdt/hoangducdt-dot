@@ -8,6 +8,32 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.2 — 2026-12-20
+
+### Thêm
+
+- OneDrive của shell: thư mục `~/OneDrive` trong Files, tệp chỉ tải khi mở, Luôn giữ trên máy / Giải phóng
+  dung lượng, chia sẻ liên kết, lịch sử phiên bản, Đã xoá gần đây, tạm dừng, giới hạn tốc độ, tự dừng khi
+  mạng tính phí hoặc tiết kiệm pin, sao lưu thư mục Màn hình nền / Tài liệu / Ảnh, thông báo.
+- Cài đặt có thêm tab Sao lưu, Tường lửa, Tài khoản, Ổ đĩa, Máy in, Thư viện Steam, Hệ thống (ngôn ngữ,
+  bàn phím console) và Gập nắp laptop; nhiều trang dài chia thành tab.
+- DNS dự phòng: Cài đặt hiện và đổi nhà DNS dự phòng (như bộ cài đặt), cả DNS chung lẫn DNS riêng từng
+  mạng; thêm AdGuard; DNS ghi tên nhà thay chuỗi IP.
+- Gói còn thiếu có nút Cài ngay trong Cài đặt (fwupd, whisper.cpp, OpenRGB, GitHub CLI, cliphist, fd); dịch
+  vụ in có nút Bật.
+
+### Đổi
+
+- Cài đặt không còn ghi chú dành cho người phát triển (lệnh terminal, tên công cụ nội bộ).
+- Tooltip nhiều dòng là khung bo góc, chữ căn trái.
+- OneDrive dùng OneDrive của shell: toàn bộ OneDrive ở `~/OneDrive`, tệp chỉ tải khi mở, biểu tượng trên
+  khay, đăng nhập trong Cài đặt. Bỏ client `onedrive`, OneDriveGUI và ổ rclone; máy đã cài bản cũ thì chúng
+  được tắt (đăng nhập và tệp giữ nguyên). OneDrive chỉ được cài khi chọn mục OneDrive.
+
+### Sửa
+
+- Danh sách Wi-Fi cập nhật ngay sau khi bấm Kết nối / Ngắt; mạng đã lưu không bị hỏi lại mật khẩu.
+
 ## v1.0.1 — 2026-12-18
 
 ### Sửa

@@ -245,23 +245,23 @@ test("engine --run: progress redrawn with \\r comes out as @status lines, while 
 test("engine --run: the options picked are kept (and logged) so scripts run later use them, not config.env's defaults", () => {
     const s = fakeMods();
     try {
-        fs.writeFileSync(path.join(s.m, "50-od.sh"), "# title: OD\n# desc: d\n# default: off\n# group: Apps\n# option: ONEDRIVE_SYNC_DIR | dir | $HOME/OneDrive-Sync | Sync\n# option: OD_OTHER | text | x | Other\nmain() { echo od-ran; }\n");
+        fs.writeFileSync(path.join(s.m, "50-od.sh"), "# title: OD\n# desc: d\n# default: off\n# group: Apps\n# option: STEAM_LIBS | dir | $HOME/Steam | Sync\n# option: OD_OTHER | text | x | Other\nmain() { echo od-ran; }\n");
         const state = path.join(s.d, ".local/state/hoangducdt-dot/options.env");
         // dry-run keeps nothing
-        eng(s.env, "--run", "od", "--dry-run", "--set", "ONEDRIVE_SYNC_DIR=/mnt/data/My Sync");
+        eng(s.env, "--run", "od", "--dry-run", "--set", "STEAM_LIBS=/mnt/data/My Sync");
         assert.ok(!fs.existsSync(state));
-        const r = eng(s.env, "--run", "od", "--set", "ONEDRIVE_SYNC_DIR=/mnt/data/My Sync");
+        const r = eng(s.env, "--run", "od", "--set", "STEAM_LIBS=/mnt/data/My Sync");
         assert.match(r.stdout, /od-ran/);
         const log = fs.readFileSync(r.stdout.match(/^@log (.*)$/m)[1], "utf8");
-        assert.match(log, /ONEDRIVE_SYNC_DIR=\/mnt\/data\/My Sync/);
+        assert.match(log, /STEAM_LIBS=\/mnt\/data\/My Sync/);
         // a later run with other picks adds to them, keeps the earlier ones
         eng(s.env, "--run", "od", "--set", "OD_OTHER=y");
         // lib/config.sh: saved pick over config.env; what the caller sets over both
         const cfg = (k, extra = {}) => spawnSync("bash", ["-c", `DOT="$T_ROOT"; . "$T_ROOT/lib/config.sh"; printf %s "$${k}"`],
             { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, T_ROOT: root, ...extra } }).stdout;
-        assert.equal(cfg("ONEDRIVE_SYNC_DIR"), "/mnt/data/My Sync");
+        assert.equal(cfg("STEAM_LIBS"), "/mnt/data/My Sync");
         assert.equal(cfg("OD_OTHER"), "y");
-        assert.equal(cfg("ONEDRIVE_SYNC_DIR", { ONEDRIVE_SYNC_DIR: "/cli" }), "/cli");
+        assert.equal(cfg("STEAM_LIBS", { STEAM_LIBS: "/cli" }), "/cli");
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 

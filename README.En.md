@@ -129,7 +129,7 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Wired network | off | pick the card, DHCP or static IP, DNS (for every connection, Wi-Fi too), DNS-over-TLS |
 | Data drives | off | pick the detected drives and where to mount them → `/etc/fstab` by UUID (`nofail`) |
 | Steam libraries | off | game library folders (typed or picked) |
-| OneDrive | off | two-way sync of chosen folders + an rclone mount of everything |
+| OneDrive | off | the shell's OneDrive integration mounts `~/OneDrive` and downloads files only when opened. Sign in under Settings |
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
 | Ollama / Claude Code / Codex / Antigravity | off / off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) + the ChatGPT app (`chatgpt-desktop`); Google Antigravity (`antigravity`) + its CLI (`antigravity-cli`) |
 | RGB lighting | off | OpenRGB + the `i2c-dev` module at every boot (RAM / motherboards on SMBus); turn it on and pick the effects in the shell's Settings → RGB lighting |
@@ -198,7 +198,6 @@ repos, the packages that come from the AUR are:
 | Apps | `microsoft-edge-stable-bin`, `ghost-downloader-git` |
 | Games | `proton-ge-custom-bin` |
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
-| OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 | Codex | `chatgpt-desktop` |
 | Antigravity | `antigravity`, `antigravity-cli` |
 
@@ -394,7 +393,7 @@ questions:
 - Shell Settings: `Mod+Shift+S`. Shortcuts: Settings → Shortcuts; login/lock screen: Settings →
   Login.
 - Displays: niri detects them; adjust in Settings → Displays.
-- Discord, Steam and OneDriveGUI start at login (minimised to the tray) only **once** you have signed in to
+- Discord and Steam start at login (minimised to the tray) only **once** you have signed in to
   them — open them from the launcher the first time.
 - Symlinked config: editing it on the machine edits the repo (`git -C ~/dotfiles commit -am "…"`);
   the files in `home.copy` are the machine's own copies, not in the repo.

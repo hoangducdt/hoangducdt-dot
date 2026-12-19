@@ -25,18 +25,3 @@ if [ -f "$__picks" ]; then
 fi
 for __kv in "${__keep[@]}"; do printf -v "${__kv%%=*}" '%s' "${__kv#*=}"; export "${__kv%%=*}"; done
 unset __keep __k __v __kv __picks
-
-# ONEDRIVE_SYNC_FOLDERS ("a; \"b c\"; …") → one folder a line, as the OneDrive client's sync_list
-# wants them: trimmed, quotes taken off, empty ones dropped — typed with quotes and spaces they reached
-# sync_list as is and matched no folder (audit 4 R4#F8)
-sync_list_lines() {
-    local IFS=';' x
-    local -a parts
-    read -r -a parts <<< "${1:-}"
-    for x in "${parts[@]}"; do
-        x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"
-        case "$x" in \"*\") x="${x:1:${#x}-2}" ;; \'*\') x="${x:1:${#x}-2}" ;; esac
-        [ -n "$x" ] && printf '%s\n' "$x"
-    done
-    return 0
-}

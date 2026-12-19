@@ -43,10 +43,10 @@ test("engine --plan: each system change the parts would make, once, nothing run,
 test("plan.sh: the changes as text in the installer's language, grouped (files / the shell's files / services / other)", () => {
     const run = (input, lang) => spawnSync("bash", [path.join(root, "lib/plan.sh"), "--text"], { encoding: "utf8", input, env: { ...process.env, DOT_LANG: lang, TERM: "xterm" } }).stdout;
     const out = run("file\t/etc/x\nmkdir\t/mnt/D\nshellfile\t/usr/lib/hoangducdt/sddm-install\nsvc\ta.service\tenable\nsvc\tb.service\tdisable\ngroup\tdocker\nufw\tenable\nufw\t22/tcp\nnm\tLAN\n", "en");
-    assert.match(out, /^System files that will be changed or created \(backed up first — install\.sh --restore puts them back\):\n  • \/etc\/x\n  • create the folder \/mnt\/D\n/);
-    assert.match(out, /The shell's system files[^\n]*\n  • \/usr\/lib\/hoangducdt\/sddm-install\n/);
-    assert.match(out, /Services[^\n]*\n  • enable a\.service\n  • disable b\.service\n/);
-    assert.match(out, /Other changes[^\n]*\n  • add your account to the group docker\n  • turn on the ufw firewall\n  • open the firewall: 22\/tcp\n  • create the network profile LAN\n/);
+    assert.match(out, /^System files that will be changed or created \(backed up first — install\.sh --restore puts them back\):\n {2}• \/etc\/x\n {2}• create the folder \/mnt\/D\n/);
+    assert.match(out, /The shell's system files[^\n]*\n {2}• \/usr\/lib\/hoangducdt\/sddm-install\n/);
+    assert.match(out, /Services[^\n]*\n {2}• enable a\.service\n {2}• disable b\.service\n/);
+    assert.match(out, /Other changes[^\n]*\n {2}• add your account to the group docker\n {2}• turn on the ufw firewall\n {2}• open the firewall: 22\/tcp\n {2}• create the network profile LAN\n/);
     assert.match(run("", "vi"), /Không sửa tệp hệ thống nào/);
     assert.match(run("svc\ta\tenable\n", "zh"), /启用 a/);
 });

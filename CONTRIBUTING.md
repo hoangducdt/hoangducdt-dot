@@ -31,7 +31,10 @@ CachyOS "No Desktop".
 
 ```sh
 node --test 'tests/*.test.js'                                           # engine + mọi module chạy --dry-run với lệnh giả, HOME cô lập
-shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh dev/*.sh .githooks/* home/.local/share/hoangducdt-dot/fetch/kitten
+npx eslint .   # JavaScript (eslint.config.js; cài tạm: npm i --no-save eslint@9 @eslint/js@9 globals)
+ruff check .   # Python (ruff.toml)
+actionlint     # workflow GitHub Actions
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI chỉ chặn lỗi cú pháp
 scripts/smoke-installer.sh                                                  # cửa sổ cài đặt trong niri headless: mọi bước, nút Cài đặt chờ duyệt AUR
 npx markdownlint-cli2 "**/*.md"                                           # cấu hình: .markdownlint-cli2.yaml

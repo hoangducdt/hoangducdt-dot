@@ -31,7 +31,7 @@
   每条 `as_root` 命令、为浏览文件夹而临时以只读方式挂载的磁盘、安装程序与界面之间的运行目录和 FIFO。
 - **写入系统文件和配置的脚本**：`/etc/pacman.conf`、`/etc/fstab`、SDDM 配置、网络（`/etc/systemd/network`、
   NetworkManager）、防火墙、systemd 服务、`lib/common.sh`（`link_home`、`backup`、`root_write`）、
-  `scripts/restore.sh`、`scripts/onedrive.sh`、`scripts/steam-libraries.sh`。
+  `scripts/restore.sh`、`scripts/steam-libraries.sh`。
 - **下载的代码和软件包**：AUR 软件包（不带 sudo 凭据构建，不显示 PKGBUILD）、fisher、Claude Code 安装程序、外壳的克隆
   （`SELL_REPO`/`SELL_REF`）以及壁纸仓库。
 - **私人数据**：`~/.local/state/hoangducdt-dot/logs/` 中的日志、`~/.dotfiles-backup/` 中的备份。

@@ -34,22 +34,22 @@ test("engine: a forged options.env line never runs anything (loadpicks, --option
 });
 
 test("picks written by savepicks (printf %q) read back as they were", () => {
-    const vals = ["/home/u/OD Sync", 'Documents; "My Pics"', "a'b", "tab\there", "x$y", "", "plain", "é ü 中"];
+    const vals = ["/home/u/My Games", 'Documents; "My Pics"', "a'b", "tab\there", "x$y", "", "plain", "é ü 中"];
     const { d, env } = bed("");
     try {
-        const r = spawnSync("bash", ["-c", 'i=0; for v in "$@"; do printf "ONEDRIVE_SYNC_DIR=%q\\n" "$v"; done', "_", ...vals], { encoding: "utf8" });
+        const r = spawnSync("bash", ["-c", 'i=0; for v in "$@"; do printf "STEAM_LIBS=%q\\n" "$v"; done', "_", ...vals], { encoding: "utf8" });
         for (const [i, line] of r.stdout.trim().split("\n").entries()) {
             fs.writeFileSync(path.join(d, "st/hoangducdt-dot/options.env"), line + "\n");
-            const o = spawnSync("bash", ["-c", 'unset ONEDRIVE_SYNC_DIR; . "$T_ROOT/lib/config.sh"; printf "%s" "$ONEDRIVE_SYNC_DIR"'], { encoding: "utf8", env });
+            const o = spawnSync("bash", ["-c", 'unset STEAM_LIBS; . "$T_ROOT/lib/config.sh"; printf "%s" "$STEAM_LIBS"'], { encoding: "utf8", env });
             assert.equal(o.stdout, vals[i], line);
         }
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
 test("a line written by hand in double quotes reads as its text, nothing expanded", () => {
-    const { d, env } = bed('ONEDRIVE_SYNC_DIR="/a b/$HOME/\\"q\\""\n');
+    const { d, env } = bed('STEAM_LIBS="/a b/$HOME/\\"q\\""\n');
     try {
-        const o = spawnSync("bash", ["-c", '. "$T_ROOT/lib/config.sh"; printf "%s" "$ONEDRIVE_SYNC_DIR"'], { encoding: "utf8", env });
+        const o = spawnSync("bash", ["-c", '. "$T_ROOT/lib/config.sh"; printf "%s" "$STEAM_LIBS"'], { encoding: "utf8", env });
         assert.equal(o.stdout, '/a b/$HOME/"q"');
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });

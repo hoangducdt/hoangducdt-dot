@@ -124,7 +124,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Mạng dây | tắt | chọn card, DHCP hoặc IP tĩnh, DNS (cho mọi kết nối, cả Wi-Fi), DNS-over-TLS |
 | Ổ dữ liệu | tắt | chọn ổ nhận được và nơi gắn → `/etc/fstab` theo UUID (`nofail`) |
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
-| OneDrive | tắt | đồng bộ hai chiều thư mục chọn + rclone mount toàn bộ |
+| OneDrive | tắt | OneDrive của shell: ổ `~/OneDrive`, tệp chỉ tải khi mở; đăng nhập trong Cài đặt |
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
 | Ollama / Claude Code / Codex / Antigravity | tắt / tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) + ứng dụng ChatGPT (`chatgpt-desktop`); Google Antigravity (`antigravity`) + CLI (`antigravity-cli`) |
 | Đèn RGB | tắt | OpenRGB + module `i2c-dev` mỗi lần khởi động (RAM / bo mạch chủ qua SMBus); bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell |
@@ -190,7 +190,6 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | Ứng dụng | `microsoft-edge-stable-bin`, `ghost-downloader-git` |
 | Game | `proton-ge-custom-bin` |
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
-| OneDrive | `onedrive-abraunegg`, `onedrivegui` |
 | Codex | `chatgpt-desktop` |
 | Antigravity | `antigravity`, `antigravity-cli` |
 
@@ -378,7 +377,7 @@ giao diện tự hiện phần mới. Chi tiết: [CONTRIBUTING.md](CONTRIBUTING
 - Settings của shell: `Mod+Shift+S`. Phím tắt: Settings → Phím tắt; màn đăng nhập/khoá: Settings →
   Đăng nhập.
 - Màn hình: niri tự nhận; chỉnh ở Settings → Màn hình.
-- Discord, Steam, OneDriveGUI chỉ tự chạy (thu nhỏ vào khay) khi đăng nhập **sau khi** bạn đã đăng nhập tài khoản
+- Discord, Steam chỉ tự chạy (thu nhỏ vào khay) khi đăng nhập **sau khi** bạn đã đăng nhập tài khoản
   trên chúng một lần — lần đầu mở từ launcher.
 - Cấu hình dạng symlink: sửa trên máy là sửa trong repo (`git -C ~/dotfiles commit -am "…"`); các
   file trong `home.copy` là bản riêng của máy, không nằm trong repo.

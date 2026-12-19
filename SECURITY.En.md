@@ -35,8 +35,7 @@ In scope:
   folders, the run directory and FIFOs between the installer and its interface.
 - **Scripts that write system files and configs**: `/etc/pacman.conf`, `/etc/fstab`, the SDDM config,
   networking (`/etc/systemd/network`, NetworkManager), the firewall, systemd services, `lib/common.sh`
-  (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/onedrive.sh`,
-  `scripts/steam-libraries.sh`.
+  (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/steam-libraries.sh`.
 - **Downloaded code and packages**: AUR packages (built without the sudo ticket, PKGBUILD not shown), fisher, the Claude
   Code installer, the shell clone (`SELL_REPO`/`SELL_REF`) and the wallpaper repo.
 - **Private data**: the logs in `~/.local/state/hoangducdt-dot/logs/`, the backups in `~/.dotfiles-backup/`.

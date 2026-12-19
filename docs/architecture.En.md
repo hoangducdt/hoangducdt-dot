@@ -51,7 +51,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     other
       home.copy copied · home.local per-machine
-      scripts/restore.sh · aur-build.sh – the shell's AUR packages · quickshell-qt-check – pacman hook → service rebuilds itself + rebuild-quickshell · git-guard + .githooks/ · onedrive-profile · mdns-peer-test · seed · tests · docs · dev/vinput – virtual mouse + keyboard
+      scripts/restore.sh · aur-build.sh – the shell's AUR packages · quickshell-qt-check – pacman hook → service rebuilds itself + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – virtual mouse + keyboard
 ```
 
 ## Diagram 2 — Install flow

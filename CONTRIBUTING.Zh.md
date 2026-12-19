@@ -29,7 +29,10 @@ DOT=$PWD DOT_INSTALLER_AUTOSTART=1 qs -p installer   # 在当前会话中运行�
 
 ```sh
 node --test 'tests/*.test.js'                                           # 引擎 + 每个模块以 --dry-run 运行，假命令，隔离的 HOME
-shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh dev/*.sh .githooks/* home/.local/share/hoangducdt-dot/fetch/kitten
+npx eslint .   # JavaScript（eslint.config.js；临时安装：npm i --no-save eslint@9 @eslint/js@9 globals）
+ruff check .   # Python（ruff.toml）
+actionlint     # GitHub Actions 工作流
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI 只拦截语法错误
 scripts/smoke-installer.sh                                                  # 无头 niri 中的安装程序窗口：每个步骤，“安装”等待 AUR 审查
 npx markdownlint-cli2 "**/*.md"                                           # 配置：.markdownlint-cli2.yaml

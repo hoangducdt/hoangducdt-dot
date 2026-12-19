@@ -31,7 +31,10 @@ freshly installed CachyOS "No Desktop".
 
 ```sh
 node --test 'tests/*.test.js'                                           # engine + every module run with --dry-run, fake commands, isolated HOME
-shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh
+shellcheck -S warning install.sh engine/*.sh lib/*.sh modules/*.sh scripts/*.sh dev/*.sh .githooks/* home/.local/share/hoangducdt-dot/fetch/kitten
+npx eslint .   # JavaScript (eslint.config.js; install for the run: npm i --no-save eslint@9 @eslint/js@9 globals)
+ruff check .   # Python (ruff.toml)
+actionlint     # GitHub Actions workflows
 /usr/lib/qt6/bin/qmllint installer/*.qml                                  # CI only blocks syntax errors
 scripts/smoke-installer.sh                                                  # the installer window in a headless niri: every step, Install waits for the AUR review
 npx markdownlint-cli2 "**/*.md"                                           # config: .markdownlint-cli2.yaml

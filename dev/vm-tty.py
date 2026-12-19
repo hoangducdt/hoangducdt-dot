@@ -6,7 +6,13 @@ Each rule fires once, in order: when the output so far matches `regex` (after th
 match), `keys` are typed (\\n, \\r, \\t, \\\\, \\xNN understood; any other character as it is, UTF-8).
 Everything the command prints is echoed. VM_DIR / VM_SSH_PORT as in dev/vm-cachyos.sh. VM_TTY_TIMEOUT
 (600 s): then the ssh is stopped, exit 124. Exit status: the command's."""
-import os, pty, re, select, signal, sys, time
+import os
+import pty
+import re
+import select
+import signal
+import sys
+import time
 
 ESC = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\"}
 
@@ -47,7 +53,7 @@ def main():
                 rules.pop(0)
     else:
         # out of time: the ssh is stopped — waiting for it would hang (audit 5 R1#12)
-        print(f"\nvm-tty: no end after VM_TTY_TIMEOUT — stopped", file=sys.stderr)
+        print("\nvm-tty: no end after VM_TTY_TIMEOUT — stopped", file=sys.stderr)
         try:
             os.kill(pid, signal.SIGTERM)
             time.sleep(1)

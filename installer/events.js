@@ -6,10 +6,10 @@
 function clean(s) {
     return String(s)
         .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)?/g, "")
-        .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "")
+        .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
         .replace(/\x1b[()][A-Za-z0-9]/g, "")
         .replace(/\x1b[=>78]/g, "")
-        .replace(/[\x00-\x08\x0a-\x1f\x7f​-‏﻿]/g, "")
+        .replace(/[\x00-\x08\x0a-\x1f\x7f\u200b-\u200f\ufeff]/g, "")
         .replace(/\x1b/g, "");
 }
 

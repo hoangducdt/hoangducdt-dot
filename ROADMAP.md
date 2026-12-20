@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit
 
-- [ ] `4.37` `HIGH` Sửa lỗi audit lần 11 — bộ cài: HIGH, MEDIUM, LOW → `docs/4.37-audit11-fixes.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 5. Tối ưu & Kiểm định trước Release
 

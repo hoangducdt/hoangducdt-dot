@@ -33,7 +33,7 @@
 
 ## 4. 审计修复
 
-- [ ] `4.37` `HIGH` 第 11 轮审计修复——安装程序：HIGH、MEDIUM、LOW → `docs/4.37-audit11-fixes.Zh.md`
+- *（无进行中的工作——已完成：`docs/DONE.md`）*
 
 ## 5. 优化与发布前审核
 

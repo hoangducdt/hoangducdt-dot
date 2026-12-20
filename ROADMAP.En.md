@@ -33,7 +33,7 @@
 
 ## 4. Audit fixes
 
-- [ ] `4.37` `HIGH` Audit round 11 fixes — installer: HIGH, MEDIUM, LOW → `docs/4.37-audit11-fixes.En.md`
+- *(no open work — done: `docs/DONE.md`)*
 
 ## 5. Optimization & pre-release verification
 

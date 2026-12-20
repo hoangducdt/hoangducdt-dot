@@ -532,9 +532,10 @@ Bỏ ghim Quickshell: gỡ quickshell khỏi IgnorePkg (%1)	Unpinning Quickshell
 ufw: không mở được cổng LocalSend (%1) cho %2	ufw: could not open the LocalSend port (%1) for %2	ufw：无法为 %2 开放 LocalSend 端口（%1）
 Không nạp được module %1	Could not load the %1 module	无法加载 %1 模块
 Bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell	Turn it on and pick the effects in the shell's Settings → RGB lighting	在 shell 的 设置 → RGB 灯光 中开启并选择灯效
-Microsoft chưa có .NET SDK 10.0.400 trở lên (bản mới nhất: %1) — không tải	Microsoft has no .NET SDK 10.0.400 or later yet (newest: %1) — not downloading	微软尚无 10.0.400 或更高版本的 .NET SDK（最新：%1）——不下载
+Microsoft chưa có .NET SDK %1 trở lên (bản mới nhất: %2) — không tải	Microsoft has no .NET SDK %1 or later yet (newest: %2) — not downloading	微软尚无 %1 或更高版本的 .NET SDK（最新：%2）——不下载
 Danh sách bản .NET của Microsoft không đọc được — không cài SDK %1	Microsoft's .NET release list could not be read — SDK %1 not installed	无法读取微软的 .NET 版本列表——未安装 SDK %1
 .NET SDK %1 của Microsoft đã cài vào %2	Microsoft's .NET SDK %1 installed in %2	微软的 .NET SDK %1 已安装到 %2
 .NET SDK %1 đã có trong %2	.NET SDK %1 is already in %2	.NET SDK %1 已在 %2 中
-Không cài được .NET SDK 10 của Microsoft (cần mạng)	Could not install Microsoft's .NET SDK 10 (needs the network)	无法安装微软的 .NET SDK 10（需要网络）
+Không cài được .NET SDK %1 của Microsoft (cần mạng)	Could not install Microsoft's .NET SDK %1 (needs the network)	无法安装微软的 .NET SDK %1（需要网络）
 Không cài được .NET SDK %1 vào %2	Could not install .NET SDK %1 into %2	无法将 .NET SDK %1 安装到 %2
+CodeQL: cài bằng gh extension install github/gh-codeql rồi gh codeql version (tải CLI)	CodeQL: install with gh extension install github/gh-codeql, then gh codeql version (downloads the CLI)	CodeQL：用 gh extension install github/gh-codeql 安装，再运行 gh codeql version（下载 CLI）

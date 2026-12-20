@@ -2359,7 +2359,7 @@ test("claude: the installer download failing, or no claude after it, fails the m
 // playwright's browser, enrol a finger) were only lines in the install log — now steps the shell shows
 // (Settings → About), each one an id the shell knows (hoangducdt-sell lib/nextsteps.js)
 test("next_step: the manual steps of codex, claude, dev and fingerprint are left for the shell, with ids it knows (audit 7 R4#F9)", () => {
-    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"] };
+    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"] };
     for (const [f, ids] of Object.entries(want)) {
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
         for (const id of ids) assert.match(src, new RegExp("next_step " + id + "\\b"), f + ": " + id);
@@ -2416,7 +2416,7 @@ function devSdk(opts = {}) {
     fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $1" >&2\ncase "$*" in *" /etc/"*) exit 0;; esac\nexec "$@"\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "curl"), opts.offline ? '#!/bin/sh\necho "curl $*" >&2\nexit 7\n'
         : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_sdk10`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys, DOTNET_STAGE: stage } });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; ${opts.call || "dotnet_sdk 10"}`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys, DOTNET_STAGE: stage, ...(opts.env || {}) } });
     // (what the system's folder holds, read before the scratch folder goes)
     const files = {};
     if (fs.existsSync(sys)) for (const f of fs.readdirSync(sys, { recursive: true })) if (fs.statSync(path.join(sys, f)).isFile()) files[f] = fs.readFileSync(path.join(sys, f), "utf8");
@@ -2481,6 +2481,29 @@ test("dev: .NET SDK 10 — the newest already there: no download; a newer patch 
     assert.match(r.log, /!! .*cần mạng/);
     // Microsoft's newest still a 1xx: not downloaded
     r = devSdk({ latest: "10.0.310" });
+    assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
+});
+
+// a project on net9.0 / net11.0 found no SDK of its own major: Microsoft's newest SDK of each of 9, 10 and 11
+// goes in, each listed apart (one major's newer patch never takes another major's folders away)
+test("dev: .NET SDKs 9, 10 and 11 — one release list each, from Microsoft's metadata; any band for 9 and 11, 4xx for 10", () => {
+    let r = devSdk({ dry: true, call: "dotnet_sdks" });
+    for (const m of [9, 10, 11]) assert.match(r.log, new RegExp(`\\[dry-run\\] \\.NET SDK ${m}\\.0 \\(linux-x64, sha512 from https://builds\\.dotnet\\.microsoft\\.com/dotnet/release-metadata/${m}\\.0/releases\\.json\\)`));
+    assert.match(r.log, /SDK 11\.0 [^\n]*\(có 11\.0\.101\)/, "Arch's 11 counts as there");
+    r = devSdk({ dry: true, call: "dotnet_sdks", env: { DOTNET_MAJORS: "9 x;rm 11" } });
+    assert.doesNotMatch(r.log, /SDK x/);
+    // SDK 9: a 1xx is enough; listed in its own file, SDK 10's list untouched
+    r = devSdk({ v: "9.0.312", call: "dotnet_sdk 9", mark: ["sdk/10.0.405"], old: ["sdk/10.0.405"] });
+    assert.equal(r.read("sdk/9.0.312/dotnet.dll"), "9.0.312");
+    assert.match(r.read(".hoangducdt-dot-sdk9"), /^sdk\/9\.0\.312$/m);
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "old");
+    assert.equal(r.mark.trim(), "sdk/10.0.405");
+    // SDK 11: Microsoft's newer patch next to Arch's 11.0.101 (kept: not ours)
+    r = devSdk({ v: "11.0.102", call: "dotnet_sdk 11" });
+    assert.equal(r.read("sdk/11.0.102/dotnet.dll"), "11.0.102");
+    assert.equal(r.read("sdk/11.0.101/dotnet.dll"), "11.0.101");
+    r = devSdk({ v: "11.0.101", call: "dotnet_sdk 11" });
+    assert.match(r.log, /11\.0\.101 đã có/);
     assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
 });
 

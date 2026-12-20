@@ -31,7 +31,7 @@
 
 - *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
-## 4. Sửa lỗi audit lần 10 (2026-12-17)
+## 4. Sửa lỗi audit
 
 - *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 

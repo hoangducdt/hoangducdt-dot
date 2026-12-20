@@ -58,7 +58,8 @@ SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
 /usr/lib/hoangducdt/autologin
 /usr/lib/hoangducdt/lid
 /usr/lib/hoangducdt/drives
-/usr/share/polkit-1/actions/org.hoangducdt.sell.policy"
+/usr/share/polkit-1/actions/org.hoangducdt.sell.policy
+/etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 # Quickshell installed now: "git" (quickshell-git) or "release"
 qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }
 # QS_BUILD: swap to the build picked ("auto": the one there) — before the shell's installer, whose

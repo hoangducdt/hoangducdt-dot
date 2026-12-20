@@ -2,9 +2,14 @@
 visual-studio-code-bin
 rider
 github-cli
+# .NET 11 / 10 (Arch) và 9 (AUR, bản Microsoft) — modules/60-dev.sh thêm SDK 10.0.4xx của Microsoft
 dotnet-sdk
 dotnet-runtime
 aspnet-runtime
+dotnet-sdk-10.0
+aspnet-runtime-10.0
+dotnet-sdk-9.0-bin
+aspnet-runtime-9.0-bin
 nodejs
 npm
 docker

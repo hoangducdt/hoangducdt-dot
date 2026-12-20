@@ -519,6 +519,25 @@ test("install.sh --config FILE: an install without a question — the modules an
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+// audit 11 R3#5: a --config file from before 5.11 still had ONEDRIVE_SYNC_FOLDERS — the whole install stopped
+// ("--set: không có tuỳ chọn", then "Không lập được danh sách thay đổi…"). A retired option is skipped with a
+// warning; an unknown one still stops, naming the key and the file in the first line.
+test("install.sh --config with a retired option (ONEDRIVE_SYNC_FOLDERS) warns and goes on; an unknown one names key and file", asUser, () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-cfg-"));
+    try {
+        const f = path.join(d, "old.conf");
+        fs.writeFileSync(f, "MODULES=printing\nONEDRIVE_SYNC_FOLDERS=Documents\nFIREWALL=no\n");
+        const env = { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LOGS: path.join(d, "logs"), DOT_LANG: "vi" };
+        let r = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "vi", "--config", f, "--dry-run"], { encoding: "utf8", env, input: "", timeout: 60000 });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout + r.stderr, /ONEDRIVE_SYNC_FOLDERS.*không còn dùng/);
+        fs.writeFileSync(f, "MODULES=printing\nNO_SUCH_THING=1\n");
+        r = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "vi", "--config", f, "--dry-run"], { encoding: "utf8", env, input: "", timeout: 60000 });
+        assert.equal(r.status, 2, r.stdout + r.stderr);
+        assert.match((r.stdout + r.stderr).trim().split("\n")[0], /NO_SUCH_THING.*old\.conf|old\.conf.*NO_SUCH_THING/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("engine --run: how long each part took — seconds on each part's result line, a summary on screen and in the log (5.7 C7)", () => {
     const s = fakeMods();
     try {

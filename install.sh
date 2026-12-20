@@ -178,7 +178,18 @@ case "$MODE" in
                 l="${l%%$'\r'}"; [[ "$l" =~ ^[[:space:]]*(#|$) ]] && continue
                 # (KEY=- : empty, as the text installer reads "-" — audit 7 R3#L3)
                 [[ "$l" =~ ^[A-Z][A-Z0-9_]*=-$ ]] && l="${l%-}"
-                case "$l" in MODULES=*) mods="${l#MODULES=}" ;; [A-Z]*=*) sets+=(--set "$l") ;; *) say "Dòng lạ trong %1: %2" "$CFGFILE" "$l" >&2; exit 2 ;; esac
+                case "$l" in
+                    MODULES=*) mods="${l#MODULES=}" ;;
+                    [A-Z]*=*) k="${l%%=*}"
+                        # (an option dropped since — ONEDRIVE_* at 5.11 — skipped, said: a file from an
+                        # older install stopped the whole install; an unknown one stops, naming key and
+                        # file — audit 11 R3#5)
+                        case "$k" in ONEDRIVE_*) say "Bỏ qua %1 trong %2: tuỳ chọn không còn dùng" "$k" "$CFGFILE" >&2; continue ;; esac
+                        [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] && { grep -qE "^# option: $k \|" "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null || grep -qE "^$k=" "$DOT/config.env" 2>/dev/null; } \
+                            || { say "Tuỳ chọn lạ %1 trong %2" "$k" "$CFGFILE" >&2; exit 2; }
+                        sets+=(--set "$l") ;;
+                    *) say "Dòng lạ trong %1: %2" "$CFGFILE" "$l" >&2; exit 2 ;;
+                esac
             done < "$CFGFILE"
             [ -n "$mods" ] || { say "Tệp cấu hình cần dòng MODULES=…" >&2; exit 2; } ;;
     repair) [[ "${REPAIR:-}" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { say "Cần tên phần: install.sh --repair <id>[,<id>…] (danh sách: install.sh --list)" >&2; exit 2; }

@@ -2359,7 +2359,7 @@ test("claude: the installer download failing, or no claude after it, fails the m
 // playwright's browser, enrol a finger) were only lines in the install log — now steps the shell shows
 // (Settings → About), each one an id the shell knows (hoangducdt-sell lib/nextsteps.js)
 test("next_step: the manual steps of codex, claude, dev and fingerprint are left for the shell, with ids it knows (audit 7 R4#F9)", () => {
-    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"] };
+    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"], "76-onedrive.sh": ["sell-onedrive-login"] };   // (76: audit 11 R4#4)
     for (const [f, ids] of Object.entries(want)) {
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
         for (const id of ids) assert.match(src, new RegExp("next_step " + id + "\\b"), f + ": " + id);
@@ -2382,160 +2382,170 @@ test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of th
     assert.match(own, /pkg_install chatgpt-desktop$/m);
 });
 
-// C# Doctor found no SDK for a global.json pinning 10.0.404: Arch's dotnet-sdk (built from source) has
-// only the 10.0.1xx SDKs, C# Dev Kit asks for 10.0.400 or later — Microsoft's SDK goes in ~/.dotnet,
-// checked against the sha512 of Microsoft's release list.
-// audit 8: ~/.dotnet/dotnet (the user's, any AUR build of the same module can write it) ran on the TTY
-// holding the sudo ticket, in a dry run too (R2#H1) — what is there is read from the folders, never run;
-// an SDK cut off while unpacking counted as there for good (R1#M2); only fish got the PATH (R3#M3);
-// a stalled download hung the install (R5#F5)
-function devDotnet(opts) {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-net-"));
-    const bin = path.join(d, "bin"), home = path.join(d, "home"), pay = path.join(d, "pay");
-    for (const x of [bin, home, pay]) fs.mkdirSync(x);
-    const ran = path.join(d, "ran");
-    const sdkDir = (root, v) => { fs.mkdirSync(path.join(root, "sdk", v), { recursive: true }); fs.writeFileSync(path.join(root, "sdk", v, "dotnet.dll"), v); };
-    if (opts.have) {
-        fs.mkdirSync(path.join(home, ".dotnet"));
-        fs.writeFileSync(path.join(home, ".dotnet/dotnet"), `#!/bin/sh\ntouch "${ran}"\necho "${opts.have} [/x/sdk]"\n`, { mode: 0o755 });
-        sdkDir(path.join(home, ".dotnet"), opts.have);
-        if (opts.cut) fs.writeFileSync(path.join(home, ".dotnet/.hoangducdt-dot-unpacking"), "");
+// .NET (audit 11 R1#2, R2#2, R3#1, R3#2): every major's SDK and runtimes from pacman (11 Arch, 10 Arch's
+// dotnet-sdk-10.0, 9 AUR); Arch's SDKs are 1xx only, so Microsoft's SDK 10.0.4xx (global.json pins, C# Dev
+// Kit) goes beside them — its sdk/<v> and sdk-manifests/<band> only, never shared/, packs/, templates/
+// (pacman then refused dotnet-runtime-10.0: "exists in filesystem"). Root downloads and checks it itself.
+function devSdk(opts = {}) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sdk-"));
+    const bin = path.join(d, "bin"), home = path.join(d, "home"), pay = path.join(d, "pay"), sys = path.join(d, "sys"), stage = path.join(d, "stage");
+    for (const x of [bin, home, pay, stage]) fs.mkdirSync(x);
+    const put = (root, rel, body) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), body); };
+    if (!opts.noSystem) {
+        // Arch's: dotnet-sdk (11) + dotnet-sdk-10.0 (1xx) with their runtimes, packs, templates
+        put(sys, "dotnet", "arch-host"); fs.chmodSync(path.join(sys, "dotnet"), 0o755);
+        for (const rel of ["host/fxr/11.0.1/libhostfxr.so", "sdk/11.0.101/dotnet.dll", "sdk/10.0.116/dotnet.dll", "shared/Microsoft.NETCore.App/10.0.16/x",
+            "packs/Microsoft.NETCore.App.Ref/10.0.16/x", "templates/10.0.16/x", "sdk-manifests/10.0.100/x"]) put(sys, rel, "arch");
     }
-    // a "folded" layout: ~/.config/fish is a link into the repo (here a stand-in repo, never the real one)
-    let dot = root;
-    if (opts.fold) {
-        dot = path.join(d, "repo");
-        fs.mkdirSync(path.join(dot, "home/.config/fish/conf.d"), { recursive: true });
-        for (const x of ["lib", "modules"]) fs.symlinkSync(path.join(root, x), path.join(dot, x));
-        fs.mkdirSync(path.join(home, ".config"));
-        fs.symlinkSync(path.join(dot, "home/.config/fish"), path.join(home, ".config/fish"));
-    }
-    if (opts.leftover) fs.mkdirSync(path.join(home, ".cache/hoangducdt-dot/dotnet.AbC123"), { recursive: true });
-    // the SDK archive: a dotnet and the 10.0.405 SDK
-    fs.writeFileSync(path.join(pay, "dotnet"), '#!/bin/sh\necho "10.0.405 [/x/sdk]"\n', { mode: 0o755 });
-    sdkDir(pay, "10.0.405");
+    for (const [rel, body] of Object.entries(opts.old || {})) put(sys, rel, body);
+    if (opts.mark) fs.writeFileSync(path.join(sys, ".hoangducdt-dot-sdk10"), opts.mark.join("\n") + "\n");
+    // the archive: Microsoft's layout (runtime, packs, templates too — never to be copied)
+    const v = opts.v || "10.0.405";
+    for (const [rel, body] of [["dotnet", "ms-host"], ["host/fxr/10.0.16/libhostfxr.so", "ms"], [`sdk/${v}/dotnet.dll`, v], [`sdk/${v}/x/y.dll`, "y"],
+        ["shared/Microsoft.NETCore.App/10.0.16/x", "ms-rt"], ["packs/Microsoft.NETCore.App.Ref/10.0.16/x", "ms-ref"],
+        ["sdk-manifests/10.0.100/x", "ms-m1"], ["sdk-manifests/10.0.400/x", "m"], ["templates/10.0.16/x", "ms-t"]]) put(pay, rel, body);
     const tgz = path.join(d, "sdk.tar.gz");
-    spawnSync("tar", ["-czf", tgz, "-C", pay, "dotnet", "sdk"]);
+    spawnSync("tar", ["-czf", tgz, "-C", pay, "."]);
     const sha = require("crypto").createHash("sha512").update(fs.readFileSync(tgz)).digest("hex");
+    const files = (ver, hash) => [{ name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${ver}/x.tar.gz`, hash },
+        { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${ver}/a.tar.gz`, hash: sha }];
+    const releases = opts.releases || [
+        // a newer patch whose runtime Arch has not yet: never picked
+        { runtime: { version: "10.0.17" }, sdk: { version: "10.0.406", files: files("10.0.406", sha) } },
+        { runtime: { version: "10.0.16" }, sdks: [{ version: v, files: files(v, opts.badHash ? "0".repeat(128) : sha) }, { version: "10.0.116", files: files("10.0.116", sha) }] }];
     const rel = path.join(d, "releases.json");
-    fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": opts.latest || "10.0.405", releases: [{ sdks: [{ version: "10.0.405", files: [
-        { name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/x.tar.gz", hash: opts.badHash ? "0".repeat(128) : sha },
-        { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/a.tar.gz", hash: sha }] }] }] }));
-    // (root's files: a stand-in sudo — the profile.d file lands in the scratch folder, never /etc)
-    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$1" in test) exit 1;; mkdir) exit 0;; tee) cat > "$(dirname "$REL")/profile.d";; esac\n', { mode: 0o755 });
-    fs.writeFileSync(path.join(bin, "curl"), opts.offline ? "#!/bin/sh\nexit 7\n"
-        : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
-    // the system's SDKs (Arch's dotnet-sdk: /usr/share/dotnet) — none unless given
-    const sys = path.join(d, "sysdotnet");
-    for (const v of opts.system || []) sdkDir(sys, v);
-    if (opts.oldEnv) {
-        fs.mkdirSync(path.join(home, ".config/fish/conf.d"), { recursive: true }); fs.mkdirSync(path.join(home, ".config/environment.d"), { recursive: true });
-        fs.writeFileSync(path.join(home, ".config/fish/conf.d/dotnet.fish"), "# hoangducdt-dot (module 60-dev): x\n");
-        fs.writeFileSync(path.join(home, ".config/environment.d/60-dotnet.conf"), "# hoangducdt-dot (module 60-dev): x\n");
-    }
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_ms_sdk`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, DOT: dot, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys } });
+    fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": "10.0.406", releases }));
+    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$*" in *" /etc/"*) exit 0;; esac\nexec "$@"\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/sh
+case "$1" in
+  -Q) [ -n "$T_RT" ] && echo "dotnet-runtime-10.0 $T_RT" || exit 1 ;;
+  -Qqo) for o in $T_OWNED; do [ "$3" = "$T_SYS/$o" ] && { echo pkg; exit 0; }; done; exit 1 ;;
+esac`, { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "curl"), opts.offline ? '#!/bin/sh\necho "curl $*" >&2\nexit 7\n'
+        : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) echo "curl-archive" >&2; cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
+    const planf = path.join(d, "plan");
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; ${opts.call || "dotnet_sdk10"}`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "",
+        DOT_DRY: opts.dry ? "1" : "0", DOT_PLAN: opts.dry ? planf : "", T_ROOT: root, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"),
+        DOTNET_SYSTEM: sys, DOTNET_STAGE: stage, T_SYS: sys, T_RT: opts.rt === undefined ? "10.0.16.sdk116-1" : opts.rt, T_OWNED: (opts.owned || []).join(" ") } });
+    const all = {};
+    if (fs.existsSync(sys)) for (const f of fs.readdirSync(sys, { recursive: true })) if (fs.statSync(path.join(sys, f)).isFile()) all[f] = fs.readFileSync(path.join(sys, f), "utf8");
+    const read = f => f in all ? all[f] : null;
+    const man = path.join(home, ".dotfiles-backup/20260101-000000/manifest.tsv");
+    const out = { log: r.stdout + r.stderr, read, files: Object.keys(all), mark: read(".hoangducdt-dot-sdk10"), stage: fs.readdirSync(stage),
+        home: fs.readdirSync(home).filter(x => x !== ".dotfiles-backup"), plan: fs.existsSync(planf) ? fs.readFileSync(planf, "utf8") : "",
+        manifest: fs.existsSync(man) ? fs.readFileSync(man, "utf8") : "" };
+    fs.rmSync(d, { recursive: true, force: true });
+    return out;
+}
+test("dev: .NET — Microsoft's SDK 10.0.4xx beside Arch's: sdk/ and sdk-manifests/ only, its runtime not newer than Arch's; root downloads and checks it", () => {
+    let r = devSdk();
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.equal(r.read("sdk/10.0.405/x/y.dll"), "y");
+    assert.equal(r.read("sdk-manifests/10.0.400/x"), "m");
+    assert.equal(r.read("sdk/10.0.406/dotnet.dll"), null, "a runtime newer than Arch's dotnet-runtime-10.0: not picked");
+    for (const f of ["shared/Microsoft.NETCore.App/10.0.16/x", "packs/Microsoft.NETCore.App.Ref/10.0.16/x", "templates/10.0.16/x", "sdk-manifests/10.0.100/x", "dotnet"])
+        assert.equal(r.read(f), f === "dotnet" ? "arch-host" : "arch", f + ": Arch's, never Microsoft's");
+    assert.ok(!r.files.some(f => f.startsWith("host/fxr/10.")), "host/ never written");
+    assert.deepEqual(r.mark.trim().split("\n").sort(), ["sdk-manifests/10.0.400", "sdk/10.0.405"]);
+    assert.match(r.manifest, /^dotnetdir\t.*\/sdk\/10\.0\.405$/m, "--restore / --uninstall take it away");
+    assert.deepEqual(r.home, [], "nothing in the user's home: no download of the user's, no ~/.dotnet");
+    assert.deepEqual(r.stage, [], "root's scratch folder removed");
+    assert.match(r.log, /dotnet-sdk install \S+ \S+ https:\/\/\S+releases\.json linux-x64 \.hoangducdt-dot-sdk10 10\.0\.16\n/, "root is given no hash and no archive");
+    assert.match(r.log, /curl .*--proto =https .*--speed-time \d+ --speed-limit \d+/);
+    // the archive not matching the list's sha512: nothing goes in
+    r = devSdk({ badHash: true });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), null);
+    assert.equal(r.mark, null);
+    assert.match(r.log, /!! .*10\.0\.4xx/);
+    // dry run (--plan): what it would put in is listed; nothing downloaded
+    r = devSdk({ dry: true });
+    assert.match(r.plan, /^file\t.*\/sdk\/10\.0\.4xx$/m);
+    assert.doesNotMatch(r.log, /curl /);
+    // no Arch dotnet-runtime-10.0 (dotnet-sdk-10.0 unticked) or no system .NET: nothing
+    assert.doesNotMatch(devSdk({ rt: "" }).log, /curl /);
+    assert.doesNotMatch(devSdk({ noSystem: true }).log, /curl /);
+    // Microsoft's newest whose runtime Arch has is a 1xx: not downloaded
+    r = devSdk({ releases: [{ runtime: { version: "10.0.16" }, sdk: { version: "10.0.116", files: [] } }] });
+    assert.doesNotMatch(r.log, /curl-archive/);
+    assert.match(r.log, /chưa có \.NET SDK 10\.0\.400/);
+});
+test("dev: .NET — whole already: nothing downloaded; a newer patch takes the listed one's place; a package's folder is never removed", () => {
+    let r = devSdk({ old: { "sdk/10.0.405/dotnet.dll": "10.0.405" }, mark: ["sdk/10.0.405"] });
+    assert.doesNotMatch(r.log, /curl-archive/);
+    assert.match(r.log, /10\.0\.405 đã có/);
+    r = devSdk({ old: { "sdk/10.0.404/dotnet.dll": "old", "sdk-manifests/10.0.300/x": "old" }, mark: ["sdk/10.0.404", "sdk-manifests/10.0.300"], owned: ["sdk-manifests/10.0.300"] });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.equal(r.read("sdk/10.0.404/dotnet.dll"), null, "the old patch taken away");
+    assert.equal(r.read("sdk-manifests/10.0.300/x"), "old", "a folder a package owns now: kept");
+    // a folder not in the list is never taken away (not ours)
+    r = devSdk({ old: { "sdk/10.0.404/dotnet.dll": "mine" } });
+    assert.equal(r.read("sdk/10.0.404/dotnet.dll"), "mine");
+    // offline: a warning, nothing changed
+    r = devSdk({ offline: true });
+    assert.match(r.log, /!! .*cần mạng/);
+});
+// audit 11 R1#2: a copy cut off (Ctrl-C, power, sudo's ticket) left sdk/<v>.hd-new; the next run copied into
+// it — an SDK nested in a folder without dotnet.dll, listed, "installed" for ever
+test("dev: .NET — an SDK left half-copied by a cut-off run is replaced whole, never nested", () => {
+    let r = devSdk({ old: { "sdk/10.0.405.hd-new/f1.dll": "cut", "sdk-manifests/10.0.400.hd-new/x": "cut" } });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.ok(!r.files.some(f => /\.hd-new|sdk\/10\.0\.405\/10\.0\.405|f1\.dll/.test(f)), r.files.join(" "));
+    // one listed but not whole (no dotnet.dll): put in again
+    r = devSdk({ old: { "sdk/10.0.405/f1.dll": "half" }, mark: ["sdk/10.0.405"] });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.equal(r.read("sdk/10.0.405/f1.dll"), null);
+});
+// audit 11 R2#2: the folders root writes / removes and the list's URL came from the session's environment
+test("dev: .NET — DOTNET_SYSTEM / DOTNET_STAGE / DOTNET_RELEASES change nothing outside the test runner", () => {
+    const env = { ...process.env, T_ROOT: root, DOTNET_SYSTEM: "/home/x", DOTNET_STAGE: "/home/x", DOTNET_RELEASES: "https://evil.example/r.json" };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; echo "$DOTNET_SYSTEM|$DOTNET_STAGE|$DOTNET_RELEASES"`], { encoding: "utf8", env });
+    assert.equal(r.stdout.trim().split("\n").pop(), "/usr/share/dotnet|/var/tmp|https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json");
+});
+// audit 11 R3#1: what an older version copied (shared/, packs/, templates/) goes before pacman puts Arch's in
+test("dev: .NET — runtimes / packs an older version copied are taken away before pacman; Arch's and the SDK kept", () => {
+    const r = devSdk({ call: "dotnet_legacy_off", old: { "shared/Microsoft.AspNetCore.App/10.0.16/x": "ms", "templates/10.0.15/x": "ms", "sdk/10.0.405/dotnet.dll": "10.0.405", "../outside/x": "keep" },
+        mark: ["shared/Microsoft.AspNetCore.App/10.0.16", "templates/10.0.15", "sdk/10.0.405", "shared/Microsoft.NETCore.App/10.0.16", "../outside"],
+        owned: ["shared/Microsoft.NETCore.App/10.0.16"] });
+    assert.equal(r.read("shared/Microsoft.AspNetCore.App/10.0.16/x"), null);
+    assert.equal(r.read("templates/10.0.15/x"), null);
+    assert.equal(r.read("shared/Microsoft.NETCore.App/10.0.16/x"), "arch", "a package's: kept");
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.equal(r.mark.trim(), "sdk/10.0.405");
+    assert.doesNotMatch(devSdk({ call: "dotnet_legacy_off", mark: ["sdk/10.0.405"] }).log, /sudo bash/, "nothing old: root not asked");
+});
+
+// the env files an older version wrote (~/.dotnet first in PATH, DOTNET_ROOT) hide the system's SDKs: taken away
+function devDotnetOff(opts) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-net-"));
+    const bin = path.join(d, "bin"), home = path.join(d, "home");
+    for (const x of [bin, home]) fs.mkdirSync(x);
+    fs.mkdirSync(path.join(home, ".config/fish/conf.d"), { recursive: true }); fs.mkdirSync(path.join(home, ".config/environment.d"), { recursive: true });
+    const mark = opts.ours ? "# hoangducdt-dot (module 60-dev): x\n" : "# mine\n";
+    fs.writeFileSync(path.join(home, ".config/fish/conf.d/dotnet.fish"), mark);
+    fs.writeFileSync(path.join(home, ".config/environment.d/60-dotnet.conf"), mark);
+    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$1" in test) exit 1;; esac\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "curl"), '#!/bin/sh\necho "curl $*" >&2\nexit 7\n', { mode: 0o755 });
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; dotnet_env_off`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000") } });
     const read = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null;
-    const out = { log: r.stdout + r.stderr, conf: read(path.join(home, ".config/fish/conf.d/dotnet.fish")),
-        env: read(path.join(home, ".config/environment.d/60-dotnet.conf")),
-        profile: read(path.join(d, "profile.d")),
-        sdk: read(path.join(home, ".dotnet/dotnet")), ran: fs.existsSync(ran),
-        dll: read(path.join(home, ".dotnet/sdk/10.0.405/dotnet.dll")),
-        unpacking: fs.existsSync(path.join(home, ".dotnet/.hoangducdt-dot-unpacking")),
-        cache: fs.existsSync(path.join(home, ".cache/hoangducdt-dot")) ? fs.readdirSync(path.join(home, ".cache/hoangducdt-dot")) : [],
-        inRepo: opts.fold ? fs.readdirSync(path.join(dot, "home/.config/fish/conf.d")) : [] };
-    if (opts.after) opts.after(home, bin);
+    const out = { log: r.stdout + r.stderr, conf: read(path.join(home, ".config/fish/conf.d/dotnet.fish")), env: read(path.join(home, ".config/environment.d/60-dotnet.conf")) };
     fs.rmSync(d, { recursive: true });
     return out;
 }
-// audit 10 R3#3: Arch's dotnet-sdk moved to 11.0.1xx — Microsoft's 10.0.4xx, downloaded anyway and first in
-// PATH with DOTNET_ROOT, hid it: `dotnet` had only 10.0.405. A system SDK 10.0.400 or later (11 too) is enough.
-test("dev: system SDK ≥ 10.0.400 → no download, no DOTNET_ROOT; the env files the module wrote are taken away", () => {
-    for (const v of ["11.0.101", "10.0.402"]) {
-        const r = devDotnet({ system: [v], oldEnv: true });
-        assert.doesNotMatch(r.log, /curl /, v);
-        assert.equal(r.sdk, null, v);
-        assert.equal(r.conf, null, "fish env taken away: " + v);
-        assert.equal(r.env, null, "environment.d taken away: " + v);
-        assert.match(r.log, /sudo rm -f -- \S*\/etc\/profile\.d\/hoangducdt-dotnet\.sh|sudo rm -f -- \/etc\/profile\.d\/hoangducdt-dotnet\.sh/, v);
-    }
-    // only a 1xx system SDK: Microsoft's still goes in
-    const r = devDotnet({ system: ["10.0.114"] });
-    assert.match(r.log, /curl .*sdk\.tar\.gz/);
-});
-
-test("dev: Microsoft's newest .NET 10 SDK goes in ~/.dotnet (sha512 checked), first in PATH for fish and the session, when it has no 4xx SDK", () => {
-    // dry run: says what it would do, writes nothing, runs nothing of the home
-    let r = devDotnet({ dry: true, have: "10.0.114" });
-    assert.match(r.log, /\[dry-run\] \.NET SDK 10\.0 \(linux-x64, sha512 from https:\/\/builds\.dotnet\.microsoft\.com\/\S+releases\.json\) -> \S+\/\.dotnet/);
-    assert.match(r.log, /\[dry-run\] write \S+\/conf\.d\/dotnet\.fish/);
-    assert.equal(r.conf, null);
-    assert.equal(r.ran, false, "~/.dotnet/dotnet is never run");
-    // only Arch's 1xx SDK: the newest one downloaded (with timeouts), checked, unpacked; the env files written
-    r = devDotnet({ have: "10.0.114" });
-    assert.match(r.log, /curl .*-o \S+\/sdk\.tar\.gz https:\/\/builds\.dotnet\.microsoft\.com\/dotnet\/Sdk\/10\.0\.405\/x\.tar\.gz/);
-    assert.match(r.log, /curl .*--connect-timeout \d+ .*--speed-time \d+ --speed-limit \d+/);
-    assert.match(r.sdk, /10\.0\.405/);
-    assert.equal(r.dll, "10.0.405");
-    assert.equal(r.ran, false, "~/.dotnet/dotnet is never run");
-    assert.equal(r.unpacking, false);
-    assert.deepEqual(r.cache, [], "the download is removed");
-    assert.match(r.conf, /set -gx DOTNET_ROOT \$HOME\/\.dotnet/);
-    // (the SDK first; the tools a user installs into ~/.dotnet/tools last — never ahead of /usr/bin; audit 9 R2-M3)
-    assert.match(r.conf, /fish_add_path -g \$HOME\/\.dotnet\n\s*fish_add_path -g -a \$HOME\/\.dotnet\/tools/);
-    assert.match(r.env, /^DOTNET_ROOT=\$\{HOME\}\/\.dotnet$/m);
-    assert.match(r.env, /^PATH=\$\{HOME\}\/\.dotnet:\$\{PATH\}:\$\{HOME\}\/\.dotnet\/tools$/m);
-    // a login shell other than fish: niri-session takes PATH from it (audit 9 R3-E1)
-    assert.match(r.log, /sudo tee \/etc\/profile\.d\/hoangducdt-dotnet\.sh/);
-    assert.match(r.profile, /PATH="\$HOME\/\.dotnet:\$PATH:\$HOME\/\.dotnet\/tools"/);
-    assert.equal(spawnSync("sh", ["-n", "-c", r.profile]).status, 0, "valid sh");
-    assert.match(r.log, /đăng nhập lại/i, "says a new login is needed (audit 9 R4-9)");
-    assert.match(r.env, /^DOTNET_CLI_TELEMETRY_OPTOUT=1$/m, "no telemetry (audit 8 R2-L1)");
-    assert.match(r.conf, /set -gx DOTNET_CLI_TELEMETRY_OPTOUT 1/);
-    // the archive not matching the list's sha512: nothing unpacked
-    r = devDotnet({ have: "10.0.114", badHash: true });
-    assert.match(r.log, /sha512/);
-    assert.match(r.sdk, /10\.0\.114/);
-    assert.equal(r.dll, null);
-    // a 4xx SDK already there: nothing downloaded, nothing run
-    r = devDotnet({ have: "10.0.405" });
+test("dev: the ~/.dotnet env files an older version wrote are taken away; the user's own kept", () => {
+    let r = devDotnetOff({ ours: true });
     assert.doesNotMatch(r.log, /curl /);
-    assert.equal(r.ran, false);
-    assert.notEqual(r.conf, null);
-    assert.notEqual(r.env, null);
-    // one cut off while unpacking: unpacked again
-    r = devDotnet({ have: "10.0.405", cut: true });
-    assert.match(r.log, /curl .*sdk\.tar\.gz/);
-    assert.equal(r.unpacking, false);
-    // Microsoft's newest still below 4xx: not downloaded (else again on every run); a cut-off download's
-    // folder is cleared (audit 8 R1-L5)
-    r = devDotnet({ have: "10.0.114", latest: "10.0.310" });
-    assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
-    assert.match(r.log, /10\.0\.310/);
-    r = devDotnet({ have: "10.0.114", leftover: true });
-    assert.deepEqual(r.cache, []);
-    // ~/.config/fish a link into the repo: nothing written there (audit 8 R3-L2)
-    r = devDotnet({ have: "10.0.405", fold: true });
-    assert.deepEqual(r.inRepo, []);
-    assert.match(r.log, /liên kết vào repo/);
-    assert.notEqual(r.env, null);
-    // --restore takes the files away again; one changed since is kept aside (audit 8 R4-L10)
-    // (the stand-in sudo on PATH: the run's root line — /etc/profile.d — never reaches the real one)
-    devDotnet({ have: "10.0.405", after: (home, bin) => {
-        const envd = path.join(home, ".config/environment.d/60-dotnet.conf");
-        fs.appendFileSync(envd, "X=1\n");
-        const x = spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, DOT_LANG: "vi" } });
-        assert.equal(fs.existsSync(path.join(home, ".config/fish/conf.d/dotnet.fish")), false, x.stdout + x.stderr);
-        assert.equal(fs.existsSync(envd), false);
-        assert.equal(fs.existsSync(envd + ".da-sua"), true);
-    } });
-    // no network: a warning, not a failed module
-    r = devDotnet({ offline: true });
-    assert.match(r.log, /cần mạng/);
-    assert.equal(r.sdk, null);
-    assert.equal(r.env, null, "no SDK: no session PATH for it");
+    assert.equal(r.conf, null, "fish env taken away");
+    assert.equal(r.env, null, "environment.d taken away");
+    assert.match(r.log, /sudo rm -f -- \/etc\/profile\.d\/hoangducdt-dotnet\.sh/);
+    r = devDotnetOff({ ours: true, dry: true });
+    assert.match(r.log, /\[dry-run\] rm \S+\/conf\.d\/dotnet\.fish/);
+    assert.notEqual(r.conf, null, "dry run: nothing removed");
+    r = devDotnetOff({ ours: false });
+    assert.equal(r.conf, "# mine\n");
+    assert.equal(r.env, "# mine\n");
 });
 
-// Google Antigravity: the app and its CLI (from the AUR, built with paru), off by default, in the AI group
 test("antigravity: puts in the app and its CLI, in the AI group, off by default", () => {
     const out = runMod("antigravity", {}, {});
     assert.match(out, /pkg_install antigravity$/m);
@@ -2624,6 +2634,24 @@ test("network: the DNS picked is NetworkManager's global DNS (every connection, 
     assert.doesNotMatch(out, /global-dns/);
 });
 
+// audit 11 R4#1: NetworkManager's global DNS never reached systemd-resolved (its systemd-resolved plugin
+// takes no global-dns: "dns+tls://" is for dnsconfd only) — resolved used its built-in fallback, no DoT,
+// while Settings showed the choice. The DNS and the DoT mode go where resolved reads them.
+test("network: DNS lands where systemd-resolved reads it (resolved.conf.d: DNS=, DNSOverTLS=, Domains=~., no fallback); auto removes it", () => {
+    const ip = "printf '2: enp5s0: <BROADCAST>\\n'";
+    let out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "cloudflare", DNS_FALLBACK: "quad9", DNS_OVER_TLS: "opportunistic" }, { ip });
+    assert.match(out, /ghi \/etc\/systemd\/resolved\.conf\.d\/zz-hoangducdt-dns\.conf/);
+    assert.match(out, /^\[dry-run\] {3}DNS=1\.1\.1\.1#cloudflare-dns\.com 1\.0\.0\.1#cloudflare-dns\.com 9\.9\.9\.9#dns\.quad9\.net 149\.112\.112\.112#dns\.quad9\.net 2606:4700:4700::1111#cloudflare-dns\.com/m);
+    assert.match(out, /^\[dry-run\] {3}DNSOverTLS=opportunistic$/m);
+    assert.match(out, /^\[dry-run\] {3}Domains=~\.$/m);
+    assert.match(out, /^\[dry-run\] {3}FallbackDNS=$/m);
+    assert.match(out, /sudo systemctl try-reload-or-restart systemd-resolved\.service/);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "custom", DNS_IPV4: "9.9.9.9", DNS_IPV6: "", DNS_OVER_TLS: "no" }, { ip });
+    assert.match(out, /^\[dry-run\] {3}DNSOverTLS=no$/m);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "auto", DNS_OVER_TLS: "no" }, { ip });
+    assert.match(out, /sudo rm -f -- \/etc\/systemd\/resolved\.conf\.d\/zz-hoangducdt-dns\.conf/);
+});
+
 // sell 6.159.12: OneDrive is the shell's own — the packages its installer lists for the group, built for
 // this user, turned on; what the older module left (the onedrive client's unit, the rclone mount,
 // OneDriveGUI at login) turned off, the rest of the login lines kept
@@ -2679,4 +2707,16 @@ test("onedrive / autostart: login lines dropped through a link, the last one too
         assert.ok(fs.lstatSync(as).isSymbolicLink(), "autostart_add: the link is gone");
         assert.match(fs.readFileSync(real, "utf8"), /exec steam -silent" \/\/ steam\n$/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// audit 11 R2#9: the RGB module lets every program of the logged-in user read / write the raw I2C / SMBus
+// buses (i2c-dev at every boot + OpenRGB's uaccess udev rules) and said nothing of it — its detail says so
+// now, in the three languages, and so does the README
+test("56-rgb: its description says what I2C access it gives", () => {
+    const src = fs.readFileSync(path.join(root, "modules", "56-rgb.sh"), "utf8");
+    assert.match(src, /^# detail: [^\n]*đọc \/ ghi được bus I2C/m);
+    assert.match(src, /^# detail\[en\]: [^\n]*read \/ write the I2C/m);
+    assert.match(src, /^# detail\[zh\]: [^\n]*读写 I2C/m);
+    for (const [f, re] of [["README.md", /đọc \/ ghi được bus I2C/], ["README.En.md", /read \/ write the I2C/], ["README.Zh.md", /读写 I2C/]])
+        assert.match(fs.readFileSync(path.join(root, f), "utf8"), re, f);
 });

@@ -31,7 +31,7 @@
 
 - *(no open work — done: `docs/DONE.md`)*
 
-## 4. Audit 10 fixes (2026-12-17)
+## 4. Audit fixes
 
 - *(no open work — done: `docs/DONE.md`)*
 

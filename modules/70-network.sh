@@ -77,7 +77,12 @@
 # dns+tls://IP#name ([IPv6]); the DoT mode becomes every connection's default. auto (or nothing
 # typed) → our file goes: each network's own DNS again.
 # The shell's DNS switch writes the same file afterwards (its root helper nm-dns, first line "# hoangducdt…").
+# NetworkManager's systemd-resolved plugin takes no global DNS (dns+tls:// is for dnsconfd only): with it
+# alone resolved had no server and used its built-in fallback, without DoT (audit 11 R4#1). The servers and
+# the DoT mode also go to resolved itself (a drop-in, every domain, no fallback of its own); NM's file is
+# kept: with a global DNS it gives resolved no per-network (router) DNS beside the one picked.
 NM_DNS_CONF=/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
+RESOLVED_DNS_CONF=/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf
 nm_dns_uri() {
     local s="$1" tls="$2" ip name=""
     ip="${s%%#*}"; [ "$ip" != "$s" ] && name="${s#*#}"
@@ -92,6 +97,10 @@ nm_global_dns() {
         if dry || sudo test -e "$NM_DNS_CONF"; then
             backup_root "$NM_DNS_CONF"; as_root rm -f -- "$NM_DNS_CONF"; as_root nmcli general reload conf || true
         fi
+        if dry || sudo test -e "$RESOLVED_DNS_CONF"; then
+            backup_root "$RESOLVED_DNS_CONF"; as_root rm -f -- "$RESOLVED_DNS_CONF"
+            as_root systemctl try-reload-or-restart systemd-resolved.service || true
+        fi
         return 0
     fi
     for s in ${v4//,/ } ${v6//,/ }; do list+="${list:+,}$(nm_dns_uri "$s" "$tls")"; done
@@ -101,6 +110,11 @@ nm_global_dns() {
     dry && printf '%s\n' "$conf" | sed 's/^/[dry-run]   /'
     printf '%s\n' "$conf" | root_write "$NM_DNS_CONF" && as_root nmcli general reload conf \
         || soft_fail "Không ghi được DNS chung của NetworkManager (%1)" "$NM_DNS_CONF"
+    local rmode=no; [ "$mode" = 2 ] && rmode=yes; [ "$mode" = 1 ] && rmode=opportunistic
+    conf=$(printf '# hoangducdt-dot (Mạng dây): DNS for every connection. Delete to go back to each network'"'"'s own.\n[Resolve]\nDNS=%s\nDNSOverTLS=%s\nDomains=~.\nFallbackDNS=\n' "${v4//,/ }${v4:+${v6:+ }}${v6//,/ }" "$rmode")
+    dry && printf '%s\n' "$conf" | sed 's/^/[dry-run]   /'
+    printf '%s\n' "$conf" | root_write "$RESOLVED_DNS_CONF" && as_root systemctl try-reload-or-restart systemd-resolved.service \
+        || soft_fail "Không ghi được DNS chung của NetworkManager (%1)" "$RESOLVED_DNS_CONF"
 }
 
 main() {

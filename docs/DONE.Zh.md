@@ -81,5 +81,6 @@
 - [x] `4.31` 第 6 轮审计修复 — 安装器（Steam 正在运行却报告 ok、文字界面应用已保存的选择而非显示的值、`options.env` 的 `eval`、`--restore` 清单、字体总是"缺失"、`--doctor` 误报）（2026-12-10）→ `docs/4.31-audit6-fixes.md`
 - [x] `4.35` 修复第 9 轮审计问题——安装程序（安装程序从仅 root 可写的副本运行、`untrusted` 杀掉遗留进程、git 忽略用户配置、外壳安装程序来自 root 自己获取的 commit、.NET PATH、AurReview 记住“不审阅”）（2026-12-15，测试先失败；尚未在真机上验证）→ `docs/4.35-audit9-fixes.md`
 - [x] `4.36` 第 10 次审核修复 — 安装器：HIGH 3、MEDIUM 5、LOW 4（Qt 钩子、未识别 GPU 时的 Vulkan、.NET、预检、首次登录自启动、LocalSend ufw、`untrusted` 中断、`dot_seal`）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
+- [x] `4.37` 第 11 轮审计修复——安装程序：HIGH、MEDIUM、LOW（经 systemd-resolved 的 DNS、git-guard、CI npm、RGB 的 I2C 访问、OneDrive 登录步骤…）（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37-audit11-fixes.Zh.md`
 - [x] `4.34` 修复第 8 轮审计问题——安装程序（“安装”按钮被锁定、主目录中的程序在持有 sudo 票据的 TTY 上运行、PATH、.NET、Antigravity、fprintd 总是被安装）（2026-12-15，测试先失败）→ `docs/4.34-audit8-fixes.md`
 - [x] `4.33` 修复第 7 轮审计问题——安装程序 `HIGH`（下载失败时 Claude 仍显示 ✓、指纹读取器）+ tag / Release `v1.0.0`（2026-12-15）→ `docs/4.33-audit7-fixes.md`

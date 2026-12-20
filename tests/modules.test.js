@@ -2708,3 +2708,15 @@ test("onedrive / autostart: login lines dropped through a link, the last one too
         assert.match(fs.readFileSync(real, "utf8"), /exec steam -silent" \/\/ steam\n$/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
+
+// audit 11 R2#9: the RGB module lets every program of the logged-in user read / write the raw I2C / SMBus
+// buses (i2c-dev at every boot + OpenRGB's uaccess udev rules) and said nothing of it — its detail says so
+// now, in the three languages, and so does the README
+test("56-rgb: its description says what I2C access it gives", () => {
+    const src = fs.readFileSync(path.join(root, "modules", "56-rgb.sh"), "utf8");
+    assert.match(src, /^# detail: [^\n]*đọc \/ ghi được bus I2C/m);
+    assert.match(src, /^# detail\[en\]: [^\n]*read \/ write the I2C/m);
+    assert.match(src, /^# detail\[zh\]: [^\n]*读写 I2C/m);
+    for (const [f, re] of [["README.md", /đọc \/ ghi được bus I2C/], ["README.En.md", /read \/ write the I2C/], ["README.Zh.md", /读写 I2C/]])
+        assert.match(fs.readFileSync(path.join(root, f), "utf8"), re, f);
+});

@@ -125,7 +125,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | Ổ dữ liệu | tắt | chọn ổ nhận được và nơi gắn → `/etc/fstab` theo UUID (`nofail`) |
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
 | OneDrive | tắt | OneDrive của shell: chọn ổ và thư mục (mặc định `~/OneDrive`), tệp chỉ tải khi mở; đăng nhập trong Cài đặt |
-| Google Drive | tắt | Google Drive của shell: chọn ổ và thư mục (mặc định `~/GoogleDrive`), tệp chỉ tải khi mở; cần tệp ứng dụng Google của bạn, chọn và đăng nhập trong Cài đặt |
+| Google Drive | tắt | Google Drive của shell: chọn ổ và thư mục (mặc định `~/GoogleDrive`), tệp chỉ tải khi mở; đăng nhập trong Cài đặt |
 | Sao lưu định kỳ | tắt | restic: home mỗi ngày vào thư mục bạn chọn (nên ở ổ khác), giữ 7 ngày / 4 tuần / 6 tháng |
 | Ollama / Claude Code / Codex / Antigravity | tắt / tắt / tắt / tắt | model AI cục bộ (CUDA / ROCm / Vulkan theo GPU, thư mục model tự chọn); CLI Claude Code; CLI Codex (`openai-codex`) + ứng dụng ChatGPT (`chatgpt-desktop`); Google Antigravity (`antigravity`) + CLI (`antigravity-cli`) |
 | Đèn RGB | tắt | OpenRGB + module `i2c-dev` mỗi lần khởi động (RAM / bo mạch chủ qua SMBus) — mọi chương trình của người đang đăng nhập đọc / ghi được bus I2C / SMBus; bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell |

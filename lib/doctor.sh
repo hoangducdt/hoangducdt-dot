@@ -30,6 +30,13 @@ doctor_system() {
         n=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }' | tr '\n' ' ' | sed 's/ $//')
         [ -z "$n" ] && row ok "$(t "Không unit người dùng nào lỗi")" || row no "$(t "Unit người dùng lỗi: %1 (xem: systemctl --user status <tên>)" "$n")"
     fi
+    # the DNS the installer / Settings picked, in systemd-resolved itself (audit 11 R4#1: it was in
+    # NetworkManager's file only — resolved fell back to its built-in servers, without DoT)
+    if [ -f "${DOCTOR_RESOLVED_DNS:-/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf}" ] && command -v resolvectl >/dev/null; then
+        n=$(resolvectl dns 2>/dev/null | sed -n 's/^Global:[[:space:]]*//p' | head -n 1)
+        [ -n "$n" ] && row ok "$(t "DNS: %1" "${n%% *}")" \
+            || row no "$(t "DNS đã chọn chưa áp dụng (systemd-resolved không có máy chủ): sudo systemctl restart systemd-resolved")"
+    fi
     # a package's new config waiting beside the one in use (pacman never overwrites an edited one):
     # merge with pacdiff (pacman-contrib) — 5.6 B2
     n=$(find "${DOCTOR_ETC:-/etc}" -name '*.pacnew' 2>/dev/null | sort | head -n 20 | tr '\n' ' ' | sed 's/ $//')

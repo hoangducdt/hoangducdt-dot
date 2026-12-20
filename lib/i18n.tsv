@@ -540,3 +540,4 @@ Không cài được .NET SDK %1 của Microsoft (cần mạng)	Could not instal
 Không cài được .NET SDK %1 vào %2	Could not install .NET SDK %1 into %2	无法将 .NET SDK %1 安装到 %2
 CodeQL: cài bằng gh extension install github/gh-codeql rồi gh codeql version (tải CLI)	CodeQL: install with gh extension install github/gh-codeql, then gh codeql version (downloads the CLI)	CodeQL：用 gh extension install github/gh-codeql 安装，再运行 gh codeql version（下载 CLI）
 Không gỡ được runtime .NET cũ trong %1	Could not remove the old .NET runtimes in %1	无法移除 %1 中旧的 .NET 运行时
+DNS đã chọn chưa áp dụng (systemd-resolved không có máy chủ): sudo systemctl restart systemd-resolved	The DNS picked is not applied (systemd-resolved has no server): sudo systemctl restart systemd-resolved	所选 DNS 未生效（systemd-resolved 没有服务器）：sudo systemctl restart systemd-resolved

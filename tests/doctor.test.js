@@ -223,3 +223,21 @@ case "$1" in list) echo "  Process ID: 4242" ;; log) cat "$HOME/qs.log" ;; esac
         assert.match(upd, /qs kill --any-display -c "\$UPD_CFG"/);
     } finally { s.done(); }
 });
+
+// audit 11 R4#1: the DNS picked never reached systemd-resolved, and nothing said so — the doctor reads
+// resolved's own global servers when the installer's DNS file is there
+test("--doctor: the DNS picked is in systemd-resolved, or said not applied", () => {
+    const s = sandbox({ qs: true, niri: true });
+    try {
+        const bin = path.join(s.d, "bin");
+        const conf = path.join(s.d, "dns.conf"); fs.writeFileSync(conf, "[Resolve]\nDNS=1.1.1.1#cloudflare-dns.com\n");
+        const run = global => {
+            fs.writeFileSync(path.join(bin, "resolvectl"), `#!/bin/sh\n[ "$1" = dns ] && printf 'Global:${global}\\nLink 2 (enp5s0):\\n'\n`, { mode: 0o755 });
+            return spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOCTOR_RESOLVED_DNS: conf, DOCTOR_ETC: path.join(s.d, "etc") } }).stdout;
+        };
+        assert.match(run(""), /^no DNS đã chọn chưa áp dụng/m);
+        assert.match(run(" 1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com"), /^ok DNS: 1\.1\.1\.1#cloudflare-dns\.com/m);
+        fs.rmSync(conf);
+        assert.doesNotMatch(run(""), /DNS/, "no DNS of the installer's: no row");
+    } finally { s.done(); }
+});

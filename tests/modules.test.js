@@ -2634,6 +2634,24 @@ test("network: the DNS picked is NetworkManager's global DNS (every connection, 
     assert.doesNotMatch(out, /global-dns/);
 });
 
+// audit 11 R4#1: NetworkManager's global DNS never reached systemd-resolved (its systemd-resolved plugin
+// takes no global-dns: "dns+tls://" is for dnsconfd only) — resolved used its built-in fallback, no DoT,
+// while Settings showed the choice. The DNS and the DoT mode go where resolved reads them.
+test("network: DNS lands where systemd-resolved reads it (resolved.conf.d: DNS=, DNSOverTLS=, Domains=~., no fallback); auto removes it", () => {
+    const ip = "printf '2: enp5s0: <BROADCAST>\\n'";
+    let out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "cloudflare", DNS_FALLBACK: "quad9", DNS_OVER_TLS: "opportunistic" }, { ip });
+    assert.match(out, /ghi \/etc\/systemd\/resolved\.conf\.d\/zz-hoangducdt-dns\.conf/);
+    assert.match(out, /^\[dry-run\] {3}DNS=1\.1\.1\.1#cloudflare-dns\.com 1\.0\.0\.1#cloudflare-dns\.com 9\.9\.9\.9#dns\.quad9\.net 149\.112\.112\.112#dns\.quad9\.net 2606:4700:4700::1111#cloudflare-dns\.com/m);
+    assert.match(out, /^\[dry-run\] {3}DNSOverTLS=opportunistic$/m);
+    assert.match(out, /^\[dry-run\] {3}Domains=~\.$/m);
+    assert.match(out, /^\[dry-run\] {3}FallbackDNS=$/m);
+    assert.match(out, /sudo systemctl try-reload-or-restart systemd-resolved\.service/);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "custom", DNS_IPV4: "9.9.9.9", DNS_IPV6: "", DNS_OVER_TLS: "no" }, { ip });
+    assert.match(out, /^\[dry-run\] {3}DNSOverTLS=no$/m);
+    out = runMod("network", { IFACE: "enp5s0", DNS_PROVIDER: "auto", DNS_OVER_TLS: "no" }, { ip });
+    assert.match(out, /sudo rm -f -- \/etc\/systemd\/resolved\.conf\.d\/zz-hoangducdt-dns\.conf/);
+});
+
 // sell 6.159.12: OneDrive is the shell's own — the packages its installer lists for the group, built for
 // this user, turned on; what the older module left (the onedrive client's unit, the rclone mount,
 // OneDriveGUI at login) turned off, the rest of the login lines kept

@@ -786,6 +786,57 @@ test("isPlaceholder / badMessage know every agent, not only Claude (audit 10 R2#
         assert.equal(G.badMessage(t), "", t);
 });
 
+// audit 11 R2#6: fetch keeps what it brings under refs/remotes unjudged (someone's commits from a remote) —
+// `git fetch . <sha>:refs/remotes/x` "brought" a placeholder commit from this very repo, and a branch from it
+// passed. A fetch from a local path (".", a folder, file://, a remote whose url is one) is judged like any update.
+test("reference-transaction: a fetch from a local path is not let through like one from a remote (audit 11 R2#6)", () => {
+    const d = scratch();
+    try {
+        const g = s => sh(d, s);
+        g("git commit -q --allow-empty -m base");
+        const base = g("git rev-parse HEAD").stdout.trim();
+        const c = spawnSync("git", ["-C", d, "commit-tree", "-m", "ct", base + "^{tree}", "-p", base], { encoding: "utf8", env: cleanEnv(CLAUDE_ENV) }).stdout.trim();
+        for (const cmd of [`git fetch -q . ${c}:refs/remotes/x/s`, `git fetch -q file://${d} ${c}:refs/remotes/x/t`, `git fetch -q ${d}/. ${c}:refs/remotes/x/u`]) {
+            const res = g(cmd);
+            assert.notEqual(res.status, 0, cmd);
+            assert.match(res.stderr, /git-guard/, cmd);
+        }
+        assert.equal(g("git for-each-ref refs/remotes/x").stdout.trim(), "");
+        g(`git remote add self ${d}`);
+        assert.notEqual(g(`git fetch -q self ${c}:refs/remotes/self/s`).status, 0, "a remote whose url is a local path");
+        // the person's own commits fetched from a local path still pass
+        assert.equal(g(`git fetch -q . ${base}:refs/remotes/x/mine`).status, 0);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+test("fetchSourceLocal: what a fetch reads from", () => {
+    const urls = { origin: "https://github.com/a/b", near: "/srv/repo.git", mirror: "git@github.com:a/b.git" };
+    const url = n => urls[n] ?? null, names = Object.keys(urls);
+    assert.equal(G.fetchSourceLocal(["fetch", "origin"], url, names), false);
+    assert.equal(G.fetchSourceLocal(["fetch", "mirror", "main"], url, names), false);
+    assert.equal(G.fetchSourceLocal(["fetch", "https://x/y", "main"], url, names), false);
+    assert.equal(G.fetchSourceLocal(["pull", "--rebase", "origin", "main"], url, names), false);
+    for (const a of [["fetch", "."], ["fetch", "-q", "..", "x:y"], ["fetch", "near"], ["fetch", "file:///srv/r"], ["fetch", "/srv/r"], ["fetch"], ["fetch", "--all"],
+        ["remote", "update"], ["fetch", "--multiple", "origin", "near"], ["fetch", "unknown-group"]])
+        assert.equal(G.fetchSourceLocal(a, url, names), true, a.join(" "));
+    assert.equal(G.fetchSourceLocal(["fetch"], url, ["origin"]), false, "the default remote, a URL");
+});
+
+// audit 11 R2#7: other trailers (Signed-off-by, Reviewed-by, Acked-by, Tested-by…), Cursor / Devin / Aider and
+// "Created / Made / Written with <agent>" slipped past badMessage
+test("badMessage catches an agent in Signed-off-by / Reviewed-by and the like, and Cursor / Devin / Aider", () => {
+    const nr = "@users.noreply.github.com";
+    for (const t of ["Signed-off-" + "by: Claude <noreply@anthropic.com>", "Reviewed-" + "by: Codex <codex@openai.com>", "Acked-" + "by: Copilot",
+        "Tested-" + "by: Gemini CLI <g@example.org>", "Helped-" + "by: Claude Opus 4", "Suggested-" + "by: Devin <devin-ai-integration[bot]" + nr + ">",
+        "Co-authored-" + "by: Cursor Agent <cursoragent@cursor.com>", "Co-authored-" + "by: aider (gpt-4) <noreply@aider.chat>",
+        "Created " + "with Claude", "Made " + "with Cursor", "Written " + "by Aider", "Built " + "using Devin"])
+        assert.notEqual(G.badMessage("fix\n\n" + t), "", t);
+    for (const n of ["Cursor Agent", "Devin", "Aider", "devin-ai-integration[bot]", "cursor[bot]"]) assert.ok(G.isPlaceholder(n, "x@example.org"), n);
+    // people still pass, in any trailer
+    for (const t of ["Signed-off-" + "by: Hoàng Đức <202781559+hoangducdt" + nr + ">", "Reviewed-" + "by: Jules Martin <jules@example.org>",
+        "fix: the cursor blinks in the search box", "docs: made with care"])
+        assert.equal(G.badMessage(t), "", t);
+});
+
 // audit 10 R2#9: the git hooks were switched off for one command where PreToolUse could not read it — a
 // base64 text decoded and run (eval / | sh), a key built from a variable (k=core.hooks; -c "${k}Path=…"),
 // or a script written with Write and then run.
@@ -801,12 +852,14 @@ test("PreToolUse: decoded text run by a shell, a -c key built from a variable, a
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: off } }).status, 2);
     assert.equal(pre({ tool_name: "Edit", tool_input: { file_path: "/tmp/s.py", old_string: "a", new_string: 'subprocess.run(["git", "-c", "core.hooksPath=", "commit"])' } }).status, 2);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/run.sh", content: "git commit --no-verify -m x\n" } }).status, 2);
-    // a test or a doc of the guard itself may name them; ordinary scripts pass
+    // the guard's own tests may name them; any other test or a doc not (`bash docs/x.md` runs it — audit 11
+    // R2#3); ordinary scripts pass
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/gitguard.test.js"), content: off } }).status, 0);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "tests/x.test.js"), content: off } }).status, 2);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: path.join(ROOT, "docs/x.md"), content: off } }).status, 2);
     assert.equal(pre({ tool_name: "Write", tool_input: { file_path: "/tmp/s.sh", content: "#!/bin/sh\ngit status\n" } }).status, 0);
 });
+
 // audit 10 R2#15: reading was refused as if it changed something — `git config core.hooksPath` (no
 // value: a read) and an interpreter one-liner that only reads ~/.claude/settings.json
 test("pretool lets the read-only commands through", () => {

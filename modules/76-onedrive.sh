@@ -11,9 +11,9 @@
 # option: ONEDRIVE_DIR | dir | | Thư mục OneDrive (trống = ~/OneDrive)
 # label[en]: ONEDRIVE_DIR | OneDrive folder (empty = ~/OneDrive)
 # label[zh]: ONEDRIVE_DIR | OneDrive 文件夹（留空 = ~/OneDrive）
-# hint: ONEDRIVE_DIR | Chọn ổ và một thư mục trống; tệp OneDrive hiện ra ở đó. Đổi lại được trong Cài đặt.
-# hint[en]: ONEDRIVE_DIR | Pick a drive and an empty folder; your OneDrive files show there. Settings can change it later.
-# hint[zh]: ONEDRIVE_DIR | 选择磁盘和一个空文件夹，OneDrive 文件将显示在那里。之后可在“设置”中更改。
+# hint: ONEDRIVE_DIR | Chọn ổ và một thư mục trống; tệp OneDrive hiện ra ở đó, dữ liệu tải về nằm trên ổ đó. Đổi lại được trong Cài đặt.
+# hint[en]: ONEDRIVE_DIR | Pick a drive and an empty folder; your OneDrive files show there and what is downloaded is kept on that drive. Settings can change it later.
+# hint[zh]: ONEDRIVE_DIR | 选择磁盘和一个空文件夹，OneDrive 文件将显示在那里，下载的数据也保存在该磁盘上。之后可在“设置”中更改。
 # default: off
 # group: Riêng của máy
 

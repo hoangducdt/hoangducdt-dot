@@ -11,9 +11,9 @@
 # option: GDRIVE_DIR | dir | | Thư mục Google Drive (trống = ~/GoogleDrive)
 # label[en]: GDRIVE_DIR | Google Drive folder (empty = ~/GoogleDrive)
 # label[zh]: GDRIVE_DIR | Google Drive 文件夹（留空 = ~/GoogleDrive）
-# hint: GDRIVE_DIR | Chọn ổ và một thư mục trống; tệp Google Drive hiện ra ở đó. Đổi lại được trong Cài đặt.
-# hint[en]: GDRIVE_DIR | Pick a drive and an empty folder; your Google Drive files show there. Settings can change it later.
-# hint[zh]: GDRIVE_DIR | 选择磁盘和一个空文件夹，Google Drive 文件将显示在那里。之后可在“设置”中更改。
+# hint: GDRIVE_DIR | Chọn ổ và một thư mục trống; tệp Google Drive hiện ra ở đó, dữ liệu tải về nằm trên ổ đó. Đổi lại được trong Cài đặt.
+# hint[en]: GDRIVE_DIR | Pick a drive and an empty folder; your Google Drive files show there and what is downloaded is kept on that drive. Settings can change it later.
+# hint[zh]: GDRIVE_DIR | 选择磁盘和一个空文件夹，Google Drive 文件将显示在那里，下载的数据也保存在该磁盘上。之后可在“设置”中更改。
 # default: off
 # group: Riêng của máy
 

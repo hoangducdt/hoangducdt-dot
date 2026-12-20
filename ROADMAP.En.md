@@ -31,9 +31,9 @@
 
 - *(no open work — done: `docs/DONE.md`)*
 
-## 4. Audit 10 fixes (2026-12-17)
+## 4. Audit fixes
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `4.37` `HIGH` Audit round 11 fixes — installer: HIGH, MEDIUM, LOW → `docs/4.37-audit11-fixes.En.md`
 
 ## 5. Optimization & pre-release verification
 

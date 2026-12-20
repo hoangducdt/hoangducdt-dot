@@ -119,7 +119,8 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 有线网络 | 关 | 选择网卡、DHCP 或静态 IP、DNS（用于所有连接，包括 Wi-Fi）、DNS-over-TLS |
 | 数据盘 | 关 | 选择识别到的磁盘及挂载位置 → 按 UUID 写入 `/etc/fstab`（`nofail`） |
 | Steam 库 | 关 | 游戏库文件夹（输入或选择） |
-| OneDrive | 关 | shell 内置的 OneDrive 云盘 `~/OneDrive`，仅在打开文件时下载。在设置中登录 |
+| OneDrive | 关 | shell 内置的 OneDrive：选择磁盘和文件夹（默认 `~/OneDrive`），仅在打开文件时下载。在设置中登录 |
+| Google Drive | 关 | shell 内置的 Google Drive：选择磁盘和文件夹（默认 `~/GoogleDrive`），仅在打开文件时下载。需要你的 Google 应用文件，在设置中选择并登录 |
 | 定期备份 | 关 | restic：每天将主文件夹备份到你选择的文件夹（最好在另一个磁盘上），保留 7 天 / 4 周 / 6 个月 |
 | Ollama / Claude Code / Codex / Antigravity | 关 / 关 / 关 / 关 | 本地 AI 模型（按 GPU 使用 CUDA / ROCm / Vulkan，模型文件夹可自选）；Claude Code CLI；Codex CLI（`openai-codex`）+ ChatGPT 应用（`chatgpt-desktop`）；Google Antigravity（`antigravity`）+ 命令行（`antigravity-cli`） |
 | RGB 灯光 | 关 | OpenRGB + 每次启动加载 `i2c-dev` 模块（通过 SMBus 的内存 / 主板）——当前登录用户的所有程序都能读写 I2C / SMBus 总线；在 shell 的 设置 → RGB 灯光 中开启并选择灯效 |

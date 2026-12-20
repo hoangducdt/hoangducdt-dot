@@ -35,13 +35,14 @@ mindmap
       preflight.sh – mạng, máy, hệ đích CachyOS + niri · untrusted · soft_fail
       redact.sh · uiscale.sh · dur.sh · qshook.sh
       detect.sh GPU · máy
+      clouddrive.sh – OneDrive, Google Drive của shell: gói, build, thư mục, dịch vụ
       config.sh · i18n.sh · tui.sh
       dns.tsv · i18n.tsv
     modules/NN-*.sh
       08 ngôn ngữ · 10 lõi · 15 GPU · 20 sell – QS_BUILD bản phát hành / quickshell-git
       30 home · 35 style · 40 login – helper root /usr/lib/hoangducdt · 45 bộ gõ
       50 apps · 55 game · 56 đèn RGB · 60 dev
-      70 mạng · 71 kdeconnect · 72 ổ · 75 steam · 76 onedrive · 77 sao lưu
+      70 mạng · 71 kdeconnect · 72 ổ · 75 steam · 76 onedrive · 77 sao lưu · 78 gdrive
       80 ollama · 81 claude · 82 codex · 83 antigravity · 85 hình nền · 90 dịch vụ · 92 máy in · 93 laptop · 94 vân tay · 96 secure boot
     packages/*.txt
       core · apps · dev · gaming

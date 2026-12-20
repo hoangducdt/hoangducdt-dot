@@ -2359,7 +2359,7 @@ test("claude: the installer download failing, or no claude after it, fails the m
 // playwright's browser, enrol a finger) were only lines in the install log — now steps the shell shows
 // (Settings → About), each one an id the shell knows (hoangducdt-sell lib/nextsteps.js)
 test("next_step: the manual steps of codex, claude, dev and fingerprint are left for the shell, with ids it knows (audit 7 R4#F9)", () => {
-    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"], "76-onedrive.sh": ["sell-onedrive-login"] };   // (76: audit 11 R4#4)
+    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"], "76-onedrive.sh": ["sell-onedrive-login"], "78-gdrive.sh": ["sell-gdrive-login"] };   // (76: audit 11 R4#4)
     for (const [f, ids] of Object.entries(want)) {
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
         for (const id of ids) assert.match(src, new RegExp("next_step " + id + "\\b"), f + ": " + id);
@@ -2679,6 +2679,52 @@ test("onedrive: the shell's group installed and built, its service on; the older
         const dry = runMod("onedrive", {});
         assert.match(dry, /onedrive-build\.sh/);
         assert.doesNotMatch(dry, /REAL CALL/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+// sell 6.160.6: two options, each with its folder — handed to the shell's program before the first start, so
+// there is nothing to set again in Settings; none picked: the program's default (nothing written)
+test("cloud drives: the folder picked goes to each one's settings; empty = the default; a refused one is said and not turned on", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-cloud-"));
+    try {
+        const sell = path.join(d, "sell"), log = path.join(d, "log"), bin = path.join(d, "bin"), warn = path.join(d, "warn");
+        for (const x of [path.join(sell, "scripts"), bin, path.join(d, ".local/bin")]) fs.mkdirSync(x, { recursive: true });
+        fs.writeFileSync(path.join(sell, "scripts/install.sh"), `case "$*" in "--list onedrive"|"--list gdrive") printf 'go\nfuse3\n';; esac
+`);
+        fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), `echo build >> "${log}"
+`);
+        fs.writeFileSync(path.join(d, ".local/bin/sell-onedrive"), `#!/bin/sh
+echo "sell $*" >> "${log}"
+case "$4" in *full) echo "not empty" >&2; exit 1;; esac
+`, { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh
+echo "systemctl $*" >> "${log}"
+case "$*" in *is-enabled*|*is-active*) exit 1;; esac
+`, { mode: 0o755 });
+        const go = (mod, env) => {
+            fs.rmSync(log, { force: true }); fs.rmSync(warn, { force: true });
+            const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/${mod}.sh"; untrusted() { "$@"; }; pkg_install() { :; }; main`],
+                { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, DOT_DRY: "0", DOT_LANG: "vi", DOT_WARNFILE: warn, ...env } });
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+            return fs.readFileSync(log, "utf8");
+        };
+        for (const [mod, a, key] of [["76-onedrive", "onedrive", "ONEDRIVE_DIR"], ["78-gdrive", "gdrive", "GDRIVE_DIR"]]) {
+            let c = go(mod, { [key]: d + "/My Cloud/" + a + "/" });
+            assert.match(c, new RegExp(`^sell --account ${a} folder ${d}/My Cloud/${a}$`, "m"));
+            assert.ok(c.indexOf("folder") < c.indexOf(`enable sell-${a}.service`), c);
+            c = go(mod, {});
+            assert.doesNotMatch(c, /folder/);
+            assert.match(c, new RegExp(`enable sell-${a}\\.service`));
+            assert.ok(fs.existsSync(path.join(d, "My Cloud", a)), "made while installing");
+            fs.writeFileSync(path.join(d, "file"), "");                   // (nothing can be made under a file)
+            c = go(mod, { [key]: path.join(d, "file/x") });
+            assert.doesNotMatch(c, new RegExp(`folder|enable sell-${a}`));
+            assert.match(fs.readFileSync(warn, "utf8"), /không tạo được thư mục/);
+            c = go(mod, { [key]: d + "/full" });
+            assert.doesNotMatch(c, new RegExp(`enable sell-${a}`));
+            assert.match(fs.readFileSync(warn, "utf8"), /không dùng được thư mục .*\/full/);
+        }
+        assert.match(runMod("gdrive", { GDRIVE_DIR: "/srv/g" }), /--account gdrive folder \/srv\/g;/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

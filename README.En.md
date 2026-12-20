@@ -129,7 +129,8 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | Wired network | off | pick the card, DHCP or static IP, DNS (for every connection, Wi-Fi too), DNS-over-TLS |
 | Data drives | off | pick the detected drives and where to mount them → `/etc/fstab` by UUID (`nofail`) |
 | Steam libraries | off | game library folders (typed or picked) |
-| OneDrive | off | the shell's OneDrive integration mounts `~/OneDrive` and downloads files only when opened. Sign in under Settings |
+| OneDrive | off | the shell's OneDrive: pick the drive and folder (`~/OneDrive` by default), files download only when opened. Sign in under Settings |
+| Google Drive | off | the shell's Google Drive: pick the drive and folder (`~/GoogleDrive` by default), files download only when opened. Needs your Google application file, chosen under Settings, where you also sign in |
 | Scheduled backup | off | restic: home every day into a folder you choose (best on another drive), keeps 7 days / 4 weeks / 6 months |
 | Ollama / Claude Code / Codex / Antigravity | off / off / off / off | local AI models (CUDA / ROCm / Vulkan by GPU, model folder of your choice); the Claude Code CLI; the Codex CLI (`openai-codex`) + the ChatGPT app (`chatgpt-desktop`); Google Antigravity (`antigravity`) + its CLI (`antigravity-cli`) |
 | RGB lighting | off | OpenRGB + the `i2c-dev` module at every boot (RAM / motherboards on SMBus) — every program of the logged-in user can read / write the I2C / SMBus buses; turn it on and pick the effects in the shell's Settings → RGB lighting |

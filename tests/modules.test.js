@@ -2359,7 +2359,7 @@ test("claude: the installer download failing, or no claude after it, fails the m
 // playwright's browser, enrol a finger) were only lines in the install log — now steps the shell shows
 // (Settings → About), each one an id the shell knows (hoangducdt-sell lib/nextsteps.js)
 test("next_step: the manual steps of codex, claude, dev and fingerprint are left for the shell, with ids it knows (audit 7 R4#F9)", () => {
-    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"] };
+    const want = { "82-codex.sh": ["codex-login"], "81-claude.sh": ["claude-login"], "60-dev.sh": ["gh-login", "gh-codeql", "playwright-browser"], "94-fingerprint.sh": ["fingerprint-enroll"], "76-onedrive.sh": ["sell-onedrive-login"] };   // (76: audit 11 R4#4)
     for (const [f, ids] of Object.entries(want)) {
         const src = fs.readFileSync(path.join(root, "modules", f), "utf8");
         for (const id of ids) assert.match(src, new RegExp("next_step " + id + "\\b"), f + ": " + id);

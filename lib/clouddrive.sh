@@ -4,7 +4,7 @@
 # picked, its service on for the next login.
 #   cloud_drive <onedrive|gdrive> <name shown> <folder, or "" = the default>   → 0 = installed and on
 cloud_drive() {
-    local a="$1" name="$2" to="${3%"${3##*[!/]}"}" dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" pk err
+    local a="$1" name="$2" to="${3%"${3##*[!/]}"}" dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" pk err made=0
     # (a dry run's plan comes before the shell is downloaded: what would be done, nothing asked of it)
     if dry; then
         echo "[dry-run] pkg_install <$dir/scripts/install.sh --list $a>; $dir/scripts/onedrive-build.sh;${to:+ sell-onedrive --account $a folder $to;} systemctl --user enable sell-$a.service"
@@ -23,14 +23,16 @@ cloud_drive() {
     pkg_install $pk || return 1
     untrusted bash "$dir/scripts/onedrive-build.sh" >/dev/null || { soft_fail "%1: chưa build được — Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }
     # (a drive only root writes to: said now, not at the first login)
-    if [ -n "$to" ] && ! [ -d "$to" ] && ! untrusted mkdir -p -- "$to"; then
-        soft_fail "%1: không tạo được thư mục %2 — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"
-        return 2
+    if [ -n "$to" ] && ! [ -d "$to" ]; then
+        untrusted mkdir -p -- "$to" || { soft_fail "%1: không tạo được thư mục %2 — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"; return 2; }
+        made=1
     fi
     # the folder picked, kept by the shell's own program in its settings: nothing to set again there. Refused
     # (it holds files…): not turned on in another place the user did not pick
     if [ -n "$to" ] && ! err="$(untrusted "$HOME/.local/bin/sell-onedrive" --account "$a" folder "$to" 2>&1)"; then
         printf '%s\n' "$err" >&2
+        # (an empty folder left in the other cloud drive would be sent there)
+        [ "$made" = 0 ] || untrusted rmdir -- "$to" 2>/dev/null || true
         soft_fail "%1: không dùng được thư mục %2 (phải trống, không chứa thư mục nhà, không trùng ổ đám mây kia) — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"
         return 2
     fi

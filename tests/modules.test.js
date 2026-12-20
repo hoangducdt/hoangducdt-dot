@@ -2723,6 +2723,8 @@ case "$*" in *is-enabled*|*is-active*) exit 1;; esac
             c = go(mod, { [key]: d + "/full" });
             assert.doesNotMatch(c, new RegExp(`enable sell-${a}`));
             assert.match(fs.readFileSync(warn, "utf8"), /không dùng được thư mục .*\/full/);
+            // (made only to be refused: it would sit in the other drive and be sent to the cloud)
+            assert.ok(!fs.existsSync(path.join(d, "full")), "left behind");
         }
         assert.match(runMod("gdrive", { GDRIVE_DIR: "/srv/g" }), /--account gdrive folder \/srv\/g;/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }

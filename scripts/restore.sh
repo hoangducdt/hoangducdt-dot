@@ -25,7 +25,7 @@ do_() { if [ $dry = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
 if [ -f "$B/restored" ]; then say "Lần cài %1 đã được khôi phục (%2) — không làm lại." "$run" "$(cat "$B/restored")"; exit 0; fi
 say "Khôi phục lần cài %1" "$run"
 # the password asked once, first (not in the middle of the output), when something needs root
-if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwstate|nm|mkdir)'$'\t' "$B/manifest.tsv"; then
+if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwstate|nm|mkdir|dotnetdir)'$'\t' "$B/manifest.tsv"; then
     say "Khôi phục cần quyền quản trị (sudo) — nhập mật khẩu một lần:"; sudo -v || exit 1
     trap 'sudo -k 2>/dev/null' EXIT     # (the ticket ends with the restore — R2#12)
 fi
@@ -122,6 +122,20 @@ while IFS=$'\t' read -r kind path how; do
         rootnewdir) if [[ "$path" =~ ^/(etc|usr|boot)/[A-Za-z0-9._/+@-]+$ ]] && ! [[ "$path" =~ (^|/)\.\.?(/|$) || "$path" == *//* || "$path" == */ ]]; then
                         do_ sudo rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null || fail=1
                     else refuse "$kind" "$path"; fi ;;
+        # Microsoft's SDK 10.0.4xx the dev module put beside Arch's (60-dev.sh): only when root's own list
+        # names it, never a folder a package owns; its sdk-manifests band goes with it (audit 11 R3#2)
+        dotnetdir) d=/usr/share/dotnet mk=/usr/share/dotnet/.hoangducdt-dot-sdk10
+                   if ! [[ "$path" =~ ^/usr/share/dotnet/sdk/10\.0\.[0-9]+$ ]]; then refuse "$kind" "$path"
+                   elif [ $dry = 1 ]; then echo "[dry-run] rm -r $path"
+                   elif ! sudo grep -qxF -- "${path#"$d"/}" "$mk" 2>/dev/null || pacman -Qqo -- "$path" >/dev/null 2>&1; then refuse "$kind" "$path"
+                   else
+                       # shellcheck disable=SC2016  # run by bash -c: expanded there
+                       sudo bash -c 'set -eu; d="$1" mk="$2"
+                           while IFS= read -r rel; do
+                               [[ "$rel" =~ ^(sdk|sdk-manifests)/10\.0\.[0-9]+$ ]] || continue
+                               [ -L "$d/$rel" ] || pacman -Qqo -- "$d/$rel" >/dev/null 2>&1 || rm -rf -- "${d:?}/$rel"
+                           done < "$mk"; rm -f -- "$mk"' restore-dotnet "$d" "$mk" || fail=1
+                   fi ;;
         # a mount point the install made: removed when still empty (a drive mounted / files in it: kept)
         mkdir) if [[ "$path" =~ ^/(mnt|media)/[^/]+ ]] && [[ "$path" != */..* ]]; then
                    mountpoint -q "$path" 2>/dev/null || do_ sudo rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null

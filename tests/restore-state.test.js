@@ -376,3 +376,18 @@ test("restore: a forged svc / new-file line root never recorded is refused; reco
         assert.notEqual(x.status, 0, "the refused lines are reported");
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
+
+// audit 11 R3#2: Microsoft's SDK 10.0.4xx the dev module put in /usr/share/dotnet was kept by --restore /
+// --uninstall; now a "dotnetdir" line takes it away (only what root's own list names), any other path refused
+test("restore: Microsoft's .NET SDK the dev module added is taken away; a dotnetdir line of another shape is refused", () => {
+    const s = sandbox();
+    try {
+        s.sh('manifest dotnetdir /usr/share/dotnet/sdk/10.0.405; manifest dotnetdir /etc/passwd; manifest dotnetdir "/usr/share/dotnet/sdk/10.0.405/../../../etc"');
+        const x = s.restore();
+        const c = x.stdout + x.stderr + s.calls();
+        assert.match(c, /sudo grep -qxF -- sdk\/10\.0\.405 \/usr\/share\/dotnet\/\.hoangducdt-dot-sdk10/, "checked against root's own list");
+        assert.match(c, /sudo bash -c .*restore-dotnet \/usr\/share\/dotnet \/usr\/share\/dotnet\/\.hoangducdt-dot-sdk10/s);
+        assert.equal((c.match(/Bỏ qua dòng lạ/g) || []).length, 2, c);
+        assert.doesNotMatch(c, /rm -rf -- \/etc/);
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});

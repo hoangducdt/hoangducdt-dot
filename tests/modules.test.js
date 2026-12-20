@@ -2382,129 +2382,137 @@ test("codex: the ChatGPT desktop app comes with the CLI, also when a codex of th
     assert.match(own, /pkg_install chatgpt-desktop$/m);
 });
 
-// C# Doctor found no SDK for a global.json pinning 10.0.404 (major 10, band 4xx or later): Arch's dotnet-sdk,
-// built from source, has only 1xx SDKs and has moved to 11 — an SDK 11 does not meet a 10.x pin (audit 10
-// R3#3 took it as enough). Microsoft's newest SDK 10 (sha512 from its release list) goes in the system's own
-// folder next to Arch's: the one `dotnet` sees both — nothing in ~/.dotnet, no DOTNET_ROOT, nothing ahead in
-// PATH; Arch's dotnet, host/ and any folder already there are never written.
+// .NET (audit 11 R1#2, R2#2, R3#1, R3#2): every major's SDK and runtimes from pacman (11 Arch, 10 Arch's
+// dotnet-sdk-10.0, 9 AUR); Arch's SDKs are 1xx only, so Microsoft's SDK 10.0.4xx (global.json pins, C# Dev
+// Kit) goes beside them — its sdk/<v> and sdk-manifests/<band> only, never shared/, packs/, templates/
+// (pacman then refused dotnet-runtime-10.0: "exists in filesystem"). Root downloads and checks it itself.
 function devSdk(opts = {}) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sdk-"));
     const bin = path.join(d, "bin"), home = path.join(d, "home"), pay = path.join(d, "pay"), sys = path.join(d, "sys"), stage = path.join(d, "stage");
     for (const x of [bin, home, pay, stage]) fs.mkdirSync(x);
     const put = (root, rel, body) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), body); };
     if (!opts.noSystem) {
+        // Arch's: dotnet-sdk (11) + dotnet-sdk-10.0 (1xx) with their runtimes, packs, templates
         put(sys, "dotnet", "arch-host"); fs.chmodSync(path.join(sys, "dotnet"), 0o755);
-        put(sys, "host/fxr/11.0.1/libhostfxr.so", "arch");
-        put(sys, "sdk/11.0.101/dotnet.dll", "11.0.101");
-        put(sys, "packs/NETStandard.Library.Ref/2.1.0/x", "pacman's");
+        for (const rel of ["host/fxr/11.0.1/libhostfxr.so", "sdk/11.0.101/dotnet.dll", "sdk/10.0.116/dotnet.dll", "shared/Microsoft.NETCore.App/10.0.16/x",
+            "packs/Microsoft.NETCore.App.Ref/10.0.16/x", "templates/10.0.16/x", "sdk-manifests/10.0.100/x"]) put(sys, rel, "arch");
     }
-    for (const rel of opts.old || []) put(sys, rel + (rel.startsWith("sdk/") ? "/dotnet.dll" : "/x"), "old");
+    for (const [rel, body] of Object.entries(opts.old || {})) put(sys, rel, body);
     if (opts.mark) fs.writeFileSync(path.join(sys, ".hoangducdt-dot-sdk10"), opts.mark.join("\n") + "\n");
-    // the archive: Microsoft's layout
+    // the archive: Microsoft's layout (runtime, packs, templates too — never to be copied)
     const v = opts.v || "10.0.405";
-    for (const [rel, body] of [["dotnet", "ms-host"], ["host/fxr/10.0.5/libhostfxr.so", "ms"], [`sdk/${v}/dotnet.dll`, v],
-        ["shared/Microsoft.NETCore.App/10.0.5/x", "rt"], ["packs/NETStandard.Library.Ref/2.1.0/x", "ms's"],
-        ["packs/Microsoft.NETCore.App.Ref/10.0.5/x", "ref"], ["sdk-manifests/10.0.400/x", "m"], ["templates/10.0.5/x", "t"]]) put(pay, rel, body);
+    for (const [rel, body] of [["dotnet", "ms-host"], ["host/fxr/10.0.16/libhostfxr.so", "ms"], [`sdk/${v}/dotnet.dll`, v], [`sdk/${v}/x/y.dll`, "y"],
+        ["shared/Microsoft.NETCore.App/10.0.16/x", "ms-rt"], ["packs/Microsoft.NETCore.App.Ref/10.0.16/x", "ms-ref"],
+        ["sdk-manifests/10.0.100/x", "ms-m1"], ["sdk-manifests/10.0.400/x", "m"], ["templates/10.0.16/x", "ms-t"]]) put(pay, rel, body);
     const tgz = path.join(d, "sdk.tar.gz");
     spawnSync("tar", ["-czf", tgz, "-C", pay, "."]);
     const sha = require("crypto").createHash("sha512").update(fs.readFileSync(tgz)).digest("hex");
+    const files = (ver, hash) => [{ name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${ver}/x.tar.gz`, hash },
+        { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${ver}/a.tar.gz`, hash: sha }];
+    const releases = opts.releases || [
+        // a newer patch whose runtime Arch has not yet: never picked
+        { runtime: { version: "10.0.17" }, sdk: { version: "10.0.406", files: files("10.0.406", sha) } },
+        { runtime: { version: "10.0.16" }, sdks: [{ version: v, files: files(v, opts.badHash ? "0".repeat(128) : sha) }, { version: "10.0.116", files: files("10.0.116", sha) }] }];
     const rel = path.join(d, "releases.json");
-    fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": opts.latest || v, releases: [{ sdks: [{ version: v, files: [
-        { name: "dotnet-sdk-linux-x64.tar.gz", rid: "linux-x64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${v}/x.tar.gz`, hash: opts.badHash ? "0".repeat(128) : sha },
-        { name: "dotnet-sdk-linux-arm64.tar.gz", rid: "linux-arm64", url: `https://builds.dotnet.microsoft.com/dotnet/Sdk/${v}/a.tar.gz`, hash: sha }] }] }] }));
-    // (a stand-in sudo: runs the command as the test's user, in the scratch folders; never /etc)
-    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $1" >&2\ncase "$*" in *" /etc/"*) exit 0;; esac\nexec "$@"\n', { mode: 0o755 });
+    fs.writeFileSync(rel, JSON.stringify({ "latest-sdk": "10.0.406", releases }));
+    fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "sudo $*" >&2\ncase "$*" in *" /etc/"*) exit 0;; esac\nexec "$@"\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/sh
+case "$1" in
+  -Q) [ -n "$T_RT" ] && echo "dotnet-runtime-10.0 $T_RT" || exit 1 ;;
+  -Qqo) for o in $T_OWNED; do [ "$3" = "$T_SYS/$o" ] && { echo pkg; exit 0; }; done; exit 1 ;;
+esac`, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "curl"), opts.offline ? '#!/bin/sh\necho "curl $*" >&2\nexit 7\n'
-        : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
-    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; ${opts.call || "dotnet_sdk 10"}`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "", DOT_DRY: opts.dry ? "1" : "0", T_ROOT: root, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"), DOTNET_SYSTEM: sys, DOTNET_STAGE: stage, ...(opts.env || {}) } });
-    // (what the system's folder holds, read before the scratch folder goes)
-    const files = {};
-    if (fs.existsSync(sys)) for (const f of fs.readdirSync(sys, { recursive: true })) if (fs.statSync(path.join(sys, f)).isFile()) files[f] = fs.readFileSync(path.join(sys, f), "utf8");
-    const read = f => f in files ? files[f] : null;
-    const out = { log: r.stdout + r.stderr, read, mark: read(".hoangducdt-dot-sdk10"), stage: fs.readdirSync(stage),
-        home: fs.readdirSync(home).filter(x => x !== ".cache"), cache: fs.existsSync(path.join(home, ".cache/hoangducdt-dot")) ? fs.readdirSync(path.join(home, ".cache/hoangducdt-dot")) : [] };
+        : '#!/bin/sh\necho "curl $*" >&2\nout=""; while [ $# -gt 1 ]; do [ "$1" = -o ] && out="$2"; shift; done\ncase "$1" in *releases.json) cp "$REL" "$out";; *) echo "curl-archive" >&2; cp "$TGZ" "$out";; esac\n', { mode: 0o755 });
+    const planf = path.join(d, "plan");
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; ${opts.call || "dotnet_sdk10"}`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, XDG_CACHE_HOME: "",
+        DOT_DRY: opts.dry ? "1" : "0", DOT_PLAN: opts.dry ? planf : "", T_ROOT: root, REL: rel, TGZ: tgz, BACKUP: path.join(home, ".dotfiles-backup/20260101-000000"),
+        DOTNET_SYSTEM: sys, DOTNET_STAGE: stage, T_SYS: sys, T_RT: opts.rt === undefined ? "10.0.16.sdk116-1" : opts.rt, T_OWNED: (opts.owned || []).join(" ") } });
+    const all = {};
+    if (fs.existsSync(sys)) for (const f of fs.readdirSync(sys, { recursive: true })) if (fs.statSync(path.join(sys, f)).isFile()) all[f] = fs.readFileSync(path.join(sys, f), "utf8");
+    const read = f => f in all ? all[f] : null;
+    const man = path.join(home, ".dotfiles-backup/20260101-000000/manifest.tsv");
+    const out = { log: r.stdout + r.stderr, read, files: Object.keys(all), mark: read(".hoangducdt-dot-sdk10"), stage: fs.readdirSync(stage),
+        home: fs.readdirSync(home).filter(x => x !== ".dotfiles-backup"), plan: fs.existsSync(planf) ? fs.readFileSync(planf, "utf8") : "",
+        manifest: fs.existsSync(man) ? fs.readFileSync(man, "utf8") : "" };
     fs.rmSync(d, { recursive: true, force: true });
     return out;
 }
-test("dev: Microsoft's newest .NET 10 SDK goes next to Arch's in the system's folder (sha512 checked); Arch's files untouched", () => {
+test("dev: .NET — Microsoft's SDK 10.0.4xx beside Arch's: sdk/ and sdk-manifests/ only, its runtime not newer than Arch's; root downloads and checks it", () => {
     let r = devSdk();
     assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
-    assert.equal(r.read("shared/Microsoft.NETCore.App/10.0.5/x"), "rt");
-    assert.equal(r.read("packs/Microsoft.NETCore.App.Ref/10.0.5/x"), "ref");
+    assert.equal(r.read("sdk/10.0.405/x/y.dll"), "y");
     assert.equal(r.read("sdk-manifests/10.0.400/x"), "m");
-    assert.equal(r.read("templates/10.0.5/x"), "t");
-    assert.equal(r.read("dotnet"), "arch-host", "Arch's dotnet kept");
-    assert.equal(r.read("host/fxr/10.0.5/libhostfxr.so"), null, "host/ never written");
-    assert.equal(r.read("packs/NETStandard.Library.Ref/2.1.0/x"), "pacman's", "a folder already there kept as it is");
-    assert.equal(r.read("sdk/11.0.101/dotnet.dll"), "11.0.101");
-    assert.deepEqual(r.mark.trim().split("\n").sort(), ["packs/Microsoft.NETCore.App.Ref/10.0.5", "sdk-manifests/10.0.400", "sdk/10.0.405",
-        "shared/Microsoft.NETCore.App/10.0.5", "templates/10.0.5"]);
-    assert.deepEqual(r.home, [], "nothing in ~/.dotnet, no env file");
+    assert.equal(r.read("sdk/10.0.406/dotnet.dll"), null, "a runtime newer than Arch's dotnet-runtime-10.0: not picked");
+    for (const f of ["shared/Microsoft.NETCore.App/10.0.16/x", "packs/Microsoft.NETCore.App.Ref/10.0.16/x", "templates/10.0.16/x", "sdk-manifests/10.0.100/x", "dotnet"])
+        assert.equal(r.read(f), f === "dotnet" ? "arch-host" : "arch", f + ": Arch's, never Microsoft's");
+    assert.ok(!r.files.some(f => f.startsWith("host/fxr/10.")), "host/ never written");
+    assert.deepEqual(r.mark.trim().split("\n").sort(), ["sdk-manifests/10.0.400", "sdk/10.0.405"]);
+    assert.match(r.manifest, /^dotnetdir\t.*\/sdk\/10\.0\.405$/m, "--restore / --uninstall take it away");
+    assert.deepEqual(r.home, [], "nothing in the user's home: no download of the user's, no ~/.dotnet");
     assert.deepEqual(r.stage, [], "root's scratch folder removed");
-    assert.deepEqual(r.cache, [], "the download removed");
-    assert.match(r.log, /curl .*--connect-timeout \d+ .*--speed-time \d+ --speed-limit \d+/);
+    assert.match(r.log, /dotnet-sdk install \S+ \S+ https:\/\/\S+releases\.json linux-x64 \.hoangducdt-dot-sdk10 10\.0\.16\n/, "root is given no hash and no archive");
+    assert.match(r.log, /curl .*--proto =https .*--speed-time \d+ --speed-limit \d+/);
     // the archive not matching the list's sha512: nothing goes in
     r = devSdk({ badHash: true });
     assert.equal(r.read("sdk/10.0.405/dotnet.dll"), null);
     assert.equal(r.mark, null);
-    assert.match(r.log, /Không cài được \.NET SDK 10\.0\.405/);
-    // dry run: says what it would do, writes nothing
+    assert.match(r.log, /!! .*10\.0\.4xx/);
+    // dry run (--plan): what it would put in is listed; nothing downloaded
     r = devSdk({ dry: true });
-    assert.match(r.log, /\[dry-run\] \.NET SDK 10\.0 \(linux-x64, sha512 from https:\/\/builds\.dotnet\.microsoft\.com\/\S+releases\.json\) -> /);
+    assert.match(r.plan, /^file\t.*\/sdk\/10\.0\.4xx$/m);
     assert.doesNotMatch(r.log, /curl /);
-    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), null);
-    // no system .NET (Arch's dotnet-host): nothing
-    r = devSdk({ noSystem: true });
-    assert.doesNotMatch(r.log, /curl /);
+    // no Arch dotnet-runtime-10.0 (dotnet-sdk-10.0 unticked) or no system .NET: nothing
+    assert.doesNotMatch(devSdk({ rt: "" }).log, /curl /);
+    assert.doesNotMatch(devSdk({ noSystem: true }).log, /curl /);
+    // Microsoft's newest whose runtime Arch has is a 1xx: not downloaded
+    r = devSdk({ releases: [{ runtime: { version: "10.0.16" }, sdk: { version: "10.0.116", files: [] } }] });
+    assert.doesNotMatch(r.log, /curl-archive/);
+    assert.match(r.log, /chưa có \.NET SDK 10\.0\.400/);
 });
-test("dev: .NET SDK 10 — the newest already there: no download; a newer patch takes the old one's place; offline: kept", () => {
-    let r = devSdk({ old: ["sdk/10.0.405"], mark: ["sdk/10.0.405"] });
-    assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
+test("dev: .NET — whole already: nothing downloaded; a newer patch takes the listed one's place; a package's folder is never removed", () => {
+    let r = devSdk({ old: { "sdk/10.0.405/dotnet.dll": "10.0.405" }, mark: ["sdk/10.0.405"] });
+    assert.doesNotMatch(r.log, /curl-archive/);
     assert.match(r.log, /10\.0\.405 đã có/);
-    r = devSdk({ old: ["sdk/10.0.404", "shared/Microsoft.NETCore.App/10.0.4", "sdk-manifests/10.0.400"],
-        mark: ["sdk/10.0.404", "shared/Microsoft.NETCore.App/10.0.4", "sdk-manifests/10.0.400"] });
+    r = devSdk({ old: { "sdk/10.0.404/dotnet.dll": "old", "sdk-manifests/10.0.300/x": "old" }, mark: ["sdk/10.0.404", "sdk-manifests/10.0.300"], owned: ["sdk-manifests/10.0.300"] });
     assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
     assert.equal(r.read("sdk/10.0.404/dotnet.dll"), null, "the old patch taken away");
-    assert.equal(r.read("shared/Microsoft.NETCore.App/10.0.4/x"), null);
-    assert.equal(r.read("sdk-manifests/10.0.400/x"), "old", "one with the same name stays (still listed)");
-    assert.match(r.mark, /^sdk-manifests\/10\.0\.400$/m);
-    assert.equal(r.read("sdk/11.0.101/dotnet.dll"), "11.0.101", "Arch's SDK kept");
+    assert.equal(r.read("sdk-manifests/10.0.300/x"), "old", "a folder a package owns now: kept");
     // a folder not in the list is never taken away (not ours)
-    r = devSdk({ old: ["sdk/10.0.404"] });
-    assert.equal(r.read("sdk/10.0.404/dotnet.dll"), "old");
-    // offline, one there: said, not a failure
-    r = devSdk({ offline: true, old: ["sdk/10.0.405"] });
-    assert.match(r.log, /10\.0\.405 đã có/);
-    assert.doesNotMatch(r.log, /!!/);
-    // offline, none there: a warning
+    r = devSdk({ old: { "sdk/10.0.404/dotnet.dll": "mine" } });
+    assert.equal(r.read("sdk/10.0.404/dotnet.dll"), "mine");
+    // offline: a warning, nothing changed
     r = devSdk({ offline: true });
     assert.match(r.log, /!! .*cần mạng/);
-    // Microsoft's newest still a 1xx: not downloaded
-    r = devSdk({ latest: "10.0.310" });
-    assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
 });
-
-// a project on net9.0 / net11.0 found no SDK of its own major: Microsoft's newest SDK of each of 9, 10 and 11
-// goes in, each listed apart (one major's newer patch never takes another major's folders away)
-test("dev: .NET SDKs 9, 10 and 11 — one release list each, from Microsoft's metadata; any band for 9 and 11, 4xx for 10", () => {
-    let r = devSdk({ dry: true, call: "dotnet_sdks" });
-    for (const m of [9, 10, 11]) assert.match(r.log, new RegExp(`\\[dry-run\\] \\.NET SDK ${m}\\.0 \\(linux-x64, sha512 from https://builds\\.dotnet\\.microsoft\\.com/dotnet/release-metadata/${m}\\.0/releases\\.json\\)`));
-    assert.match(r.log, /SDK 11\.0 [^\n]*\(có 11\.0\.101\)/, "Arch's 11 counts as there");
-    r = devSdk({ dry: true, call: "dotnet_sdks", env: { DOTNET_MAJORS: "9 x;rm 11" } });
-    assert.doesNotMatch(r.log, /SDK x/);
-    // SDK 9: a 1xx is enough; listed in its own file, SDK 10's list untouched
-    r = devSdk({ v: "9.0.312", call: "dotnet_sdk 9", mark: ["sdk/10.0.405"], old: ["sdk/10.0.405"] });
-    assert.equal(r.read("sdk/9.0.312/dotnet.dll"), "9.0.312");
-    assert.match(r.read(".hoangducdt-dot-sdk9"), /^sdk\/9\.0\.312$/m);
-    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "old");
+// audit 11 R1#2: a copy cut off (Ctrl-C, power, sudo's ticket) left sdk/<v>.hd-new; the next run copied into
+// it — an SDK nested in a folder without dotnet.dll, listed, "installed" for ever
+test("dev: .NET — an SDK left half-copied by a cut-off run is replaced whole, never nested", () => {
+    let r = devSdk({ old: { "sdk/10.0.405.hd-new/f1.dll": "cut", "sdk-manifests/10.0.400.hd-new/x": "cut" } });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.ok(!r.files.some(f => /\.hd-new|sdk\/10\.0\.405\/10\.0\.405|f1\.dll/.test(f)), r.files.join(" "));
+    // one listed but not whole (no dotnet.dll): put in again
+    r = devSdk({ old: { "sdk/10.0.405/f1.dll": "half" }, mark: ["sdk/10.0.405"] });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    assert.equal(r.read("sdk/10.0.405/f1.dll"), null);
+});
+// audit 11 R2#2: the folders root writes / removes and the list's URL came from the session's environment
+test("dev: .NET — DOTNET_SYSTEM / DOTNET_STAGE / DOTNET_RELEASES change nothing outside the test runner", () => {
+    const env = { ...process.env, T_ROOT: root, DOTNET_SYSTEM: "/home/x", DOTNET_STAGE: "/home/x", DOTNET_RELEASES: "https://evil.example/r.json" };
+    delete env.NODE_TEST_CONTEXT;
+    const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/60-dev.sh"; echo "$DOTNET_SYSTEM|$DOTNET_STAGE|$DOTNET_RELEASES"`], { encoding: "utf8", env });
+    assert.equal(r.stdout.trim().split("\n").pop(), "/usr/share/dotnet|/var/tmp|https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json");
+});
+// audit 11 R3#1: what an older version copied (shared/, packs/, templates/) goes before pacman puts Arch's in
+test("dev: .NET — runtimes / packs an older version copied are taken away before pacman; Arch's and the SDK kept", () => {
+    const r = devSdk({ call: "dotnet_legacy_off", old: { "shared/Microsoft.AspNetCore.App/10.0.16/x": "ms", "templates/10.0.15/x": "ms", "sdk/10.0.405/dotnet.dll": "10.0.405", "../outside/x": "keep" },
+        mark: ["shared/Microsoft.AspNetCore.App/10.0.16", "templates/10.0.15", "sdk/10.0.405", "shared/Microsoft.NETCore.App/10.0.16", "../outside"],
+        owned: ["shared/Microsoft.NETCore.App/10.0.16"] });
+    assert.equal(r.read("shared/Microsoft.AspNetCore.App/10.0.16/x"), null);
+    assert.equal(r.read("templates/10.0.15/x"), null);
+    assert.equal(r.read("shared/Microsoft.NETCore.App/10.0.16/x"), "arch", "a package's: kept");
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
     assert.equal(r.mark.trim(), "sdk/10.0.405");
-    // SDK 11: Microsoft's newer patch next to Arch's 11.0.101 (kept: not ours)
-    r = devSdk({ v: "11.0.102", call: "dotnet_sdk 11" });
-    assert.equal(r.read("sdk/11.0.102/dotnet.dll"), "11.0.102");
-    assert.equal(r.read("sdk/11.0.101/dotnet.dll"), "11.0.101");
-    r = devSdk({ v: "11.0.101", call: "dotnet_sdk 11" });
-    assert.match(r.log, /11\.0\.101 đã có/);
-    assert.doesNotMatch(r.log, /sdk\.tar\.gz/);
+    assert.doesNotMatch(devSdk({ call: "dotnet_legacy_off", mark: ["sdk/10.0.405"] }).log, /sudo bash/, "nothing old: root not asked");
 });
 
 // the env files an older version wrote (~/.dotnet first in PATH, DOTNET_ROOT) hide the system's SDKs: taken away

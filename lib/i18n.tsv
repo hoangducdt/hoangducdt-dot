@@ -539,3 +539,4 @@ Danh sách bản .NET của Microsoft không đọc được — không cài SDK
 Không cài được .NET SDK %1 của Microsoft (cần mạng)	Could not install Microsoft's .NET SDK %1 (needs the network)	无法安装微软的 .NET SDK %1（需要网络）
 Không cài được .NET SDK %1 vào %2	Could not install .NET SDK %1 into %2	无法将 .NET SDK %1 安装到 %2
 CodeQL: cài bằng gh extension install github/gh-codeql rồi gh codeql version (tải CLI)	CodeQL: install with gh extension install github/gh-codeql, then gh codeql version (downloads the CLI)	CodeQL：用 gh extension install github/gh-codeql 安装，再运行 gh codeql version（下载 CLI）
+Không gỡ được runtime .NET cũ trong %1	Could not remove the old .NET runtimes in %1	无法移除 %1 中旧的 .NET 运行时

@@ -193,8 +193,8 @@ main() {
     # the shell added since (noted in $known) — the ones known before stay as the user left them
     # (removed ones are not installed again). No note yet (installed before it was kept): the groups
     # whose packages are all there count as known — one missing a package is installed (once).
-    # (onedrive: 76-onedrive, only when picked — every install had it built and turned on before)
-    local SELL_GROUPS_OWNED="fingerprint onedrive"
+    # (onedrive, gdrive: 76-onedrive, 78-gdrive, only when picked — every install had it built and turned on before)
+    local SELL_GROUPS_OWNED="fingerprint onedrive gdrive"
     # (no group listed — an installer that lists none, or its list failed: none, never "all", which
     # put fprintd on every machine — audit 9 R3-E4)
     local known="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-groups" groups="" now="" g base
@@ -213,7 +213,7 @@ main() {
     elif [ -n "$now" ]; then groups="$(printf '%s\n' "$now" | paste -sd, -)"
     fi
     # groups a module of this installer decides on (fingerprint: 94-fingerprint, only with a reader;
-    # onedrive: 76-onedrive)
+    # onedrive, gdrive: 76-onedrive, 78-gdrive)
     # never come from here — "all" put fprintd on every machine (audit 8 R3-L3)
     groups="$(printf '%s\n' "${groups//,/$'\n'}" | grep -vxF -f <(printf '%s\n' $SELL_GROUPS_OWNED) | paste -sd, -)"
     qs_build

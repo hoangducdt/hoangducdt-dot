@@ -18,6 +18,8 @@ unset __k
 . "$DOT/lib/rootpaths.sh"
 # shellcheck source=mounts.sh
 . "$DOT/lib/mounts.sh"
+# shellcheck source=clouddrive.sh
+. "$DOT/lib/clouddrive.sh"
 # messages through `t` (engine/run.sh has loaded it already; a script sourcing this file alone not)
 # shellcheck source=i18n.sh
 declare -F t >/dev/null || . "$DOT/lib/i18n.sh"

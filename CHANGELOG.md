@@ -8,6 +8,13 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Thêm
+
+- Google Drive của shell: một mục riêng cạnh OneDrive, dùng như OneDrive (thư mục trong Files, tệp chỉ tải khi mở).
+  Cần tệp ứng dụng Google của bạn, chọn trong Cài đặt → Ổ mạng & đám mây.
+- OneDrive và Google Drive: chọn ổ và thư mục ngay trong bộ cài, không phải đặt lại trong Cài đặt; để trống thì dùng
+  `~/OneDrive`, `~/GoogleDrive`.
+
 ### Sửa
 
 - Lập trình: project ghim .NET SDK 10 (`global.json`) không còn báo thiếu SDK sau khi Arch lên .NET 11 — SDK 10 mới nhất

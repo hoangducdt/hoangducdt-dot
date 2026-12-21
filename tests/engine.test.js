@@ -526,11 +526,14 @@ test("install.sh --config with a retired option (ONEDRIVE_SYNC_FOLDERS) warns an
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-cfg-"));
     try {
         const f = path.join(d, "old.conf");
-        fs.writeFileSync(f, "MODULES=printing\nONEDRIVE_SYNC_FOLDERS=Documents\nFIREWALL=no\n");
+        // (sell audit 6.160.8 R3b-H3: ONEDRIVE_DIR is the onedrive part's own option now — kept, not dropped
+        // with the retired ONEDRIVE_* ones, or OneDrive went to ~/OneDrive, not the folder chosen)
+        fs.writeFileSync(f, "MODULES=printing\nONEDRIVE_SYNC_FOLDERS=Documents\nONEDRIVE_DIR=/mnt/data/OneDrive\nFIREWALL=no\n");
         const env = { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LOGS: path.join(d, "logs"), DOT_LANG: "vi" };
         let r = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "vi", "--config", f, "--dry-run"], { encoding: "utf8", env, input: "", timeout: 60000 });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.match(r.stdout + r.stderr, /ONEDRIVE_SYNC_FOLDERS.*không còn dùng/);
+        assert.doesNotMatch(r.stdout + r.stderr, /ONEDRIVE_DIR.*không còn dùng/);
         fs.writeFileSync(f, "MODULES=printing\nNO_SUCH_THING=1\n");
         r = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "vi", "--config", f, "--dry-run"], { encoding: "utf8", env, input: "", timeout: 60000 });
         assert.equal(r.status, 2, r.stdout + r.stderr);

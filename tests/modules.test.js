@@ -2718,7 +2718,8 @@ case "$*" in *is-enabled*|*is-active*) exit 1;; esac
             assert.ok(fs.existsSync(path.join(d, "My Cloud", a)), "made while installing");
             fs.writeFileSync(path.join(d, "file"), "");                   // (nothing can be made under a file)
             c = go(mod, { [key]: path.join(d, "file/x") });
-            assert.doesNotMatch(c, new RegExp(`folder|enable sell-${a}`));
+            // (checked first since sell audit 6.160.8 N9, then made: not turned on)
+            assert.doesNotMatch(c, new RegExp(`enable sell-${a}`));
             assert.match(fs.readFileSync(warn, "utf8"), /không tạo được thư mục/);
             c = go(mod, { [key]: d + "/full" });
             assert.doesNotMatch(c, new RegExp(`enable sell-${a}`));

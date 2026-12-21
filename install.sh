@@ -184,7 +184,10 @@ case "$MODE" in
                         # (an option dropped since — ONEDRIVE_* at 5.11 — skipped, said: a file from an
                         # older install stopped the whole install; an unknown one stops, naming key and
                         # file — audit 11 R3#5)
-                        case "$k" in ONEDRIVE_*) say "Bỏ qua %1 trong %2: tuỳ chọn không còn dùng" "$k" "$CFGFILE" >&2; continue ;; esac
+                        # (only one no part declares: ONEDRIVE_DIR is the onedrive part's own — sell audit
+                        # 6.160.8 R3b-H3)
+                        case "$k" in ONEDRIVE_*) grep -qE "^# option: $k \|" "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null \
+                            || { say "Bỏ qua %1 trong %2: tuỳ chọn không còn dùng" "$k" "$CFGFILE" >&2; continue; } ;; esac
                         [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] && { grep -qE "^# option: $k \|" "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null || grep -qE "^$k=" "$DOT/config.env" 2>/dev/null; } \
                             || { say "Tuỳ chọn lạ %1 trong %2" "$k" "$CFGFILE" >&2; exit 2; }
                         sets+=(--set "$l") ;;

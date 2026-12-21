@@ -11,7 +11,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Thêm
 
 - Google Drive của shell: một mục riêng cạnh OneDrive, dùng như OneDrive (thư mục trong Files, tệp chỉ tải khi mở).
-  Cần tệp ứng dụng Google của bạn, chọn trong Cài đặt → Ổ mạng & đám mây.
+  Đăng nhập trong Cài đặt → Ổ mạng & đám mây, không phải tự tạo ứng dụng Google.
 - OneDrive và Google Drive: chọn ổ và thư mục ngay trong bộ cài, không phải đặt lại trong Cài đặt; để trống thì dùng
   `~/OneDrive`, `~/GoogleDrive`.
 

@@ -44,9 +44,6 @@
 # default: on
 # group: Hệ thống
 # required: yes
-# What this hardware needs that a minimal system may lack (5.5 A8): the CPU's microcode (AMD /
-# Intel), and the firmware of Intel's Smart Sound audio (laptops: no sound without it). Nothing for
-# hardware that isn't there. DOT_CPUINFO: tests.
 hw_pkgs() {
     case "$(awk -F': ' '/^vendor_id/ { print $2; exit }' "${DOT_CPUINFO:-/proc/cpuinfo}" 2>/dev/null)" in
         AuthenticAMD) echo amd-ucode ;;
@@ -56,9 +53,6 @@ hw_pkgs() {
     return 0
 }
 
-# In a virtual machine (5.7 C5): the guest tools of its hypervisor — clipboard and screen size with
-# the host, clean shutdown, time sync — and their services. Nothing on real hardware.
-# "<packages>|<services>"
 vm_guest() {
     case "$(systemd-detect-virt --vm 2>/dev/null)" in
         kvm|qemu) echo "qemu-guest-agent spice-vdagent|qemu-guest-agent.service" ;;
@@ -69,8 +63,6 @@ vm_guest() {
     return 0
 }
 
-# The fallback LTS kernel's packages (5.7 C6): CachyOS's or Arch's, its headers (DKMS drivers build
-# for it), and the prebuilt NVIDIA module for it when the main kernel uses one
 lts_pkgs() {
     local q; q="$(pacman -Qq 2>/dev/null)"
     if grep -q '^linux-cachyos$' <<< "$q"; then
@@ -80,7 +72,6 @@ lts_pkgs() {
     return 0
 }
 
-# The packages to remove: only the "## <group>" sections of packages/remove.txt picked "remove" (all kept by default)
 remove_picked() {
     local g k
     for g in yay:REMOVE_YAY zsh:REMOVE_ZSH term:REMOVE_TERMINALS; do
@@ -93,14 +84,11 @@ remove_picked() {
 main() {
     grep -q '^ID=cachyos' /etc/os-release 2>/dev/null || warn "Không phải CachyOS: các gói cachyos-* có thể không có."
     progress 1 4 "Cập nhật hệ thống"
-    # lib32-* packages (32-bit Vulkan, Steam…) live in multilib: on unless pacman.conf already has it
     local conf="${PACMAN_CONF:-/etc/pacman.conf}"
     if ! grep -q '^\[multilib\]' "$conf" 2>/dev/null; then
         info "Bật repo multilib (gói 32-bit: Steam, Vulkan 32-bit) trong %1" "$conf"
         root_append "$conf" $'\n[multilib]\nInclude = /etc/pacman.d/mirrorlist' || { warn "Không ghi được %1" "$conf"; return 1; }
     fi
-    # the fastest mirrors when the list is two weeks old or more (a fresh install's often is): CachyOS'
-    # own ranking (its repos and Arch's), else reflector; the lists saved for --restore (5.5 A10)
     local ml=/etc/pacman.d/mirrorlist
     if [ -z "$(find "$ml" -mtime -14 2>/dev/null)" ]; then
         if command -v cachyos-rate-mirrors >/dev/null; then
@@ -118,7 +106,7 @@ main() {
     if [ -n "$vm" ]; then
         vmp="${vm%%|*}"; vms="${vm#*|}"
         info "Máy ảo: cài công cụ khách (%1)" "$vmp"
-        # shellcheck disable=SC2086  # (lists of names)
+        # shellcheck disable=SC2086
         if as_root pacman -S --needed --noconfirm $vmp; then for u in $vms; do svc_enable "$u" || soft_fail "Không bật được %1" "$u"; done
         else soft_fail "Không cài được công cụ máy ảo: %1" "$vmp"; fi
     fi
@@ -126,7 +114,6 @@ main() {
         local lts; mapfile -t lts < <(lts_pkgs | tr ' ' '\n')
         info "Kernel LTS dự phòng: %1" "${lts[*]}"
         if as_root pacman -S --needed --noconfirm "${lts[@]}"; then
-            # (limine: its pacman hooks add the entry; GRUB: the menu written again)
             if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then backup_root /boot/grub/grub.cfg; as_root grub-mkconfig -o /boot/grub/grub.cfg || soft_fail "grub-mkconfig lỗi"; fi
         else soft_fail "Không cài được kernel LTS"; fi
     fi
@@ -134,8 +121,6 @@ main() {
     if [ ${#hw[@]} -gt 0 ]; then as_root pacman -S --needed --noconfirm "${hw[@]}" || soft_fail "Không cài được: %1" "${hw[*]}"; fi
     progress 2 4 "paru (AUR helper)"
     command -v paru >/dev/null || as_root pacman -S --needed --noconfirm paru || return 1
-    # Lotus: the source-built AUR package conflicts with fcitx5-lotus-bin (--noconfirm would refuse to swap)
-    # (exact names: "pacman -Qq fcitx5-lotus" also answers fcitx5-lotus-bin, which provides that name)
     local old; old="$(pacman -Qq 2>/dev/null | grep -xE 'fcitx5-lotus(-openrc|-runit)?' || true)"
     # shellcheck disable=SC2086
     [ -n "$old" ] && as_root pacman -Rdd --noconfirm $old
@@ -146,16 +131,12 @@ main() {
     progress 4 4 "Gỡ gói thừa (yay, zsh, terminal khác)"
     mapfile -t unwanted < <(remove_picked)
     [ ${#unwanted[@]} -gt 0 ] || { info "Giữ nguyên yay, zsh và các terminal khác (không chọn gỡ)"; return 0; }
-    # the user's login shell goes only after the login shell is fish (else the account can't log in
-    # on a TTY): switch now (fish is in the core list); if that fails, keep that shell installed
     local cur; cur="$(getent passwd "$USER" | cut -d: -f7)"
     if [ -n "$cur" ] && printf '%s\n' "${unwanted[@]}" | grep -qx "$(basename "$cur")"; then
         if login_shell /usr/bin/fish; then info "Shell đăng nhập: fish (thay %1)" "$(basename "$cur")"
         else warn "Không đổi được shell đăng nhập — giữ lại %1" "$(basename "$cur")"; mapfile -t unwanted < <(printf '%s\n' "${unwanted[@]}" | grep -vx "$(basename "$cur")"); fi
     fi
     pkg_remove_present "${unwanted[@]}"
-    # CachyOS's ~/.zshrc only sources cachyos-zsh-config, removed just above: moved aside (backup,
-    # undone by --restore) so nothing points at a missing file; a .zshrc with anything else stays
     if printf '%s\n' "${unwanted[@]}" | grep -qx cachyos-zsh-config && [ -f "$HOME/.zshrc" ] \
         && ! grep -vE '^[[:space:]]*(#|$)' "$HOME/.zshrc" | grep -qv 'cachyos-zsh-config'; then
         backup "$HOME/.zshrc"

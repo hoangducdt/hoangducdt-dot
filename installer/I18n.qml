@@ -3,12 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The installer's language (vi | en | zh) and its translations: lib/i18n.tsv, shared with the text
-// installer ("Vietnamese<TAB>English<TAB>中文"). Strings are written in Vietnamese; I18n.tr() gives them
-// in the chosen language (a missing one stays Vietnamese). Starts from DOT_LANG, else LANG.
 Singleton {
     id: root
-    readonly property string heading: "Ngôn ngữ · Language · 语言"   // (the picker, in every language)
+    readonly property string heading: "Ngôn ngữ · Language · 语言"
     readonly property var langs: [{ id: "vi", label: "Tiếng Việt", sample: "Xin chào" }, { id: "en", label: "English", sample: "Hello" }, { id: "zh", label: "中文", sample: "你好" }]
     property string lang: {
         const l = Quickshell.env("DOT_LANG") || Quickshell.env("LC_ALL") || Quickshell.env("LC_MESSAGES") || Quickshell.env("LANG") || "";

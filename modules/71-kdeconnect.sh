@@ -15,12 +15,7 @@
 # group: Ứng dụng
 main() {
     pkg_install kdeconnect || return 1
-    # the daemon starts by itself (XDG autostart through niri-session's systemd, D-Bus activation);
-    # the session starts the tray icon, once the tray is there — /usr/lib/kdeconnectd it used to
-    # start does not exist (audit 6 R4 F2); the same id replaces that line
     autostart_add kdeconnect "exec kdeconnect-indicator"
-    # the firewall (90-services) blocks KDE Connect's discovery and links: open its ports to
-    # private networks only (the same ranges as Steam's LAN ports in 55-gaming)
     if dry || command -v ufw >/dev/null; then
         local net proto
         for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do

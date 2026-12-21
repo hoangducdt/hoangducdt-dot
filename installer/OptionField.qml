@@ -5,26 +5,20 @@ import "appicons.js" as AppIcons
 import Quickshell
 import Quickshell.Io
 
-// One module option on the "Tuỳ chỉnh" page, drawn by its kind:
-//   text / dir · dirs (a list of folders, "a;b": add with Chọn, remove each) · choice:a,b,… (chips) · iface (detected cards) · drives (detected drives: tick + mount
-//   point) · packages:<group> (all, or tick programs). `value` is the string handed to the engine.
 ColumnLayout {
     id: root
-    property var opt: ({})                 // { key, kind, def, label }
+    property var opt: ({})
     property string value: ""
     property var detect: ({ drives: [], ifaces: [], gpu: "" })
-    property var packages: []              // for packages:<group>
+    property var packages: []
     signal changed(string value)
-    signal browse(string start)                  // a folder field's "Chọn" button
-    property var checker: null             // pathProblem(p) → "" or why the folder can't be used (shell.qml)
+    signal browse(string start)
+    property var checker: null
     function problem(p: string): string { return checker ? checker.pathProblem(p) : ""; }
     readonly property string kind: opt.kind ?? "text"
     spacing: 8
 
-    // only report it: the parent's `value: app.values[key]` binding stays, so a value picked
-    // elsewhere (the folder picker) still shows here after the user typed
     function set(v: string): void { changed(v); }
-    // a choice's value in words ("auto" with the detected GPU)
     function choiceText(v: string): string {
         const gpu = String(detect.gpu || "").split("+").map(g => ({ nvidia: "NVIDIA", amd: "AMD", intel: "Intel" })[g]).filter(g => g).join(" + ");
         const words = ({ auto: I18n.tr("Tự động"), none: I18n.tr("Không cài"), yes: I18n.tr("Bật"), no: I18n.tr("Tắt"), opportunistic: I18n.tr("Khi máy chủ DNS hỗ trợ"), nvidia: "NVIDIA", amd: "AMD", intel: "Intel",
@@ -33,13 +27,11 @@ ColumnLayout {
         const t = words[v] ?? v;
         return v === "auto" && opt.key === "GPU" && gpu ? t + " (" + gpu + ")" : t;
     }
-    // a drive's label as a safe folder name (as modules/72-drives.sh makes it)
     function mountName(d: var): string { return Drv.mountName(d); }
 
-    property string backup: ""             // DNS_PROVIDER: the backup providers picked (DNS_FALLBACK)
-    property string exclude: ""            // a multi-choice value not offered (DNS_FALLBACK: the main provider)
+    property string backup: ""
+    property string exclude: ""
     Text { textFormat: Text.PlainText; text: root.opt.label ?? root.opt.key; font.family: Ui.font; font.pixelSize: 13; font.weight: Font.DemiBold; color: Ui.fg }
-    // what it is for ("# hint:" in the module)
     Text { textFormat: Text.PlainText;
         visible: (root.opt.hint ?? "") !== ""
         Layout.fillWidth: true
@@ -48,7 +40,6 @@ ColumnLayout {
         font.family: Ui.font; font.pixelSize: 12; color: Ui.fgDim
     }
 
-    // text / folder
     Rectangle {
         visible: root.kind === "text" || root.kind === "dir"
         Layout.fillWidth: true
@@ -69,7 +60,6 @@ ColumnLayout {
                 font.family: Ui.font; font.pixelSize: 13
                 clip: true
                 onTextEdited: root.set(text)
-                // (typing breaks the text binding: follow the value when it changes from elsewhere)
                 Connections { target: root; function onValueChanged() { if (input.text !== root.value) input.text = root.value; } }
             }
             Btn { visible: root.kind === "dir"; compact: true; text: I18n.tr("Chọn"); icon: "folder_open"; onClicked: root.browse(root.value) }
@@ -80,7 +70,6 @@ ColumnLayout {
         text: I18n.tr("Gõ đường dẫn hoặc bấm Chọn để duyệt các ổ. Chưa có thì bộ cài tự tạo.")
         font.family: Ui.font; font.pixelSize: 11; color: Ui.fgDim
     }
-    // a folder that can't be used (the installer's temporary browse place, a drive not mounted)
     Text { textFormat: Text.PlainText;
         readonly property string why: root.kind === "dir" ? root.problem(root.value) : ""
         visible: why !== ""
@@ -90,7 +79,6 @@ ColumnLayout {
         font.family: Ui.font; font.pixelSize: 12; color: Ui.error
     }
 
-    // a list of folders: one row each (remove), then type a path or Chọn to add one
     ColumnLayout {
         id: dl
         visible: root.kind === "dirs"
@@ -153,7 +141,6 @@ ColumnLayout {
         }
     }
 
-    // chips: choice / network card
     Flow {
         visible: root.kind.indexOf("choice:") === 0 || root.kind === "iface"
         Layout.fillWidth: true
@@ -170,7 +157,6 @@ ColumnLayout {
         }
     }
 
-    // several values (multi:a,b,…): tick in any order — the order ticked is kept
     Flow {
         visible: root.kind.indexOf("multi:") === 0
         Layout.fillWidth: true
@@ -187,7 +173,6 @@ ColumnLayout {
             }
         }
     }
-    // a DNS provider: what it sets (lib/dns.tsv)
     Text { textFormat: Text.PlainText;
         visible: root.opt.key === "DNS_PROVIDER" && text !== ""
         Layout.fillWidth: true
@@ -202,13 +187,11 @@ ColumnLayout {
     }
     FileView { id: dnsFile; path: (Quickshell.env("DOT") || Quickshell.shellDir + "/..") + "/lib/dns.tsv"; blockLoading: true; printErrors: false }
 
-    // drives: tick the ones to mount, edit where
     ColumnLayout {
         id: drv
         visible: root.kind === "drives"
         Layout.fillWidth: true
         spacing: 6
-        // "auto" → every drive at /mnt/<label>; else "uuid=/mount;…"
         readonly property var picked: {
             const m = {};
             if (root.value === "auto") return Drv.autoMounts(root.detect.drives);
@@ -245,7 +228,6 @@ ColumnLayout {
                         spacing: 0
                         Text { textFormat: Text.PlainText; text: (dr.modelData.label || I18n.tr("(không nhãn)")) + "  ·  " + dr.modelData.size + "  ·  " + dr.modelData.fstype; font.family: Ui.font; font.pixelSize: 13; color: Ui.fg }
                         Text { textFormat: Text.PlainText; text: dr.modelData.dev + (dr.modelData.mount ? "  ·  " + I18n.tr("đang gắn ở %1").arg(dr.modelData.mount) : ""); font.family: Ui.font; font.pixelSize: 11; color: Ui.fgDim }
-                        // Windows: only once its Fast Startup is off (a hibernated NTFS written here can lose data)
                         Text { textFormat: Text.PlainText; visible: Drv.isWindows(dr.modelData); text: I18n.tr("Phân vùng Windows — chỉ gắn khi đã tắt Fast Startup của Windows"); font.family: Ui.font; font.pixelSize: 11; color: Ui.error }
                     }
                     Item { Layout.fillWidth: true }
@@ -266,7 +248,6 @@ ColumnLayout {
         }
     }
 
-    // packages: all, or tick programs
     ColumnLayout {
         id: pk
         visible: root.kind.indexOf("packages:") === 0
@@ -287,7 +268,6 @@ ColumnLayout {
                     required property string modelData
                     readonly property var ic: AppIcons.iconOf(modelData)
                     text: modelData
-                    // the app's logo when the icon theme has it, else a symbol of what it is
                     image: { for (const n of ic.theme) { const p = Quickshell.iconPath(n, true); if (p) return p; } return ""; }
                     sym: ic.sym
                     selected: pk.chosen.indexOf(modelData) >= 0

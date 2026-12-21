@@ -28,8 +28,6 @@
 # required: yes
 main() {
     local s
-    # (a network already run by iwd or systemd-networkd is left to it: two managers fight over the
-    # cards after the reboot — audit 3 R3#17; Settings' Wi-Fi then needs NetworkManager)
     local nm=NetworkManager
     for s in iwd systemd-networkd; do
         if systemctl is-enabled "$s.service" >/dev/null 2>&1; then
@@ -42,11 +40,7 @@ main() {
     done
     if [ "${FIREWALL:-yes}" = yes ]; then
         if svc_enable ufw.service 2>/dev/null; then
-            # SSH in use stays reachable (a box reached over SSH must not lock itself out)
             systemctl is-enabled sshd >/dev/null 2>&1 && ufw_allow ssh
-            # the shell's "Receive files over LAN" (LocalSend protocol: discovery + transfer on 53317)
-            # from private networks only, like KDE Connect / Steam (audit 10 R4#2); off in the shell
-            # until turned on, so nothing listens there before
             local net proto
             for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
                 for proto in tcp udp; do
@@ -58,10 +52,6 @@ main() {
     else info "Tường lửa: không bật (theo lựa chọn)"; fi
     if [ "${PSD:-yes}" = yes ]; then run systemctl --user enable psd.service 2>/dev/null
     else info "profile-sync-daemon: không bật (theo lựa chọn)"; run systemctl --user disable --now psd.service 2>/dev/null; fi
-    # disks, firmware and memory looked after (5.6 B6) — only what this machine lacks:
-    # TRIM weekly on SSDs; SMART health watched (not in a VM); firmware updates from LVFS checked
-    # (fwupd-refresh: it installs nothing by itself — fwupdmgr update); an out-of-memory killer
-    # before the desktop freezes (systemd-oomd, unless one runs); zram swap when there is no swap
     lsblk -dno ROTA 2>/dev/null | grep -qx 0 && { systemctl is-enabled fstrim.timer >/dev/null 2>&1 || svc_enable fstrim.timer || soft_fail "Không bật được fstrim.timer"; }
     if ! systemd-detect-virt -q 2>/dev/null; then
         as_root pacman -S --needed --noconfirm smartmontools fwupd || soft_fail "Không cài được smartmontools, fwupd"
@@ -78,15 +68,11 @@ main() {
             && printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' | root_write /etc/systemd/zram-generator.conf \
             || soft_fail "Không bật được zram"
     fi
-    # pkgfile ("which package has this command"): filled now, then kept fresh by its timer
     if command -v pkgfile >/dev/null; then
         as_root pkgfile -u >/dev/null 2>&1
         svc_enable pkgfile-update.timer || soft_fail "Không bật được pkgfile-update.timer"
     fi
-    # plocate (the shell launcher's "@" file search, sell 5.80): its database filled now, then daily by its timer
     if command -v plocate >/dev/null; then
-        # on btrfs a subvolume (@home) looks like a bind mount in mountinfo, and updatedb skips those by
-        # default: "@" found nothing under home on CachyOS's layout (audit 7 R3#M4). DOT_UPDATEDB_CONF: tests
         local udb="${DOT_UPDATEDB_CONF:-/etc/updatedb.conf}"
         if [ "$(findmnt -no FSTYPE -T "$HOME" 2>/dev/null)" = btrfs ] && grep -qE '^\s*PRUNE_BIND_MOUNTS\s*=\s*"?(yes|1)"?' "$udb" 2>/dev/null; then
             sed -E 's/^\s*PRUNE_BIND_MOUNTS\s*=.*/PRUNE_BIND_MOUNTS = "no"/' "$udb" | root_write "$udb" || soft_fail "Không sửa được %1" "$udb"

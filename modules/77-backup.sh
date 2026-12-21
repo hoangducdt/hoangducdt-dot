@@ -17,18 +17,13 @@
 # default: off
 # group: Riêng của máy
 main() {
-    # (5.7 C3)
     local repo="${BACKUP_REPO:-}" key="$HOME/.config/hoangducdt-dot/backup.key" u="$HOME/.config/systemd/user" n=hoangducdt-backup
     [ -n "$repo" ] || { soft_fail "Chưa chọn thư mục chứa bản sao lưu (BACKUP_REPO) — bỏ qua"; return 0; }
     [[ "$repo" == /* ]] && [[ "$repo" != *$'\n'* ]] || { warn "Thư mục không hợp lệ: %1" "$repo"; return 1; }
     case "$repo/" in "$HOME"/*) soft_fail "Kho sao lưu nằm trong home (%1): ổ hỏng thì mất cả bản sao lưu — nên chọn ổ khác" "$repo" ;; esac
-    # (libnotify: notify-send, a failed backup said on the desktop)
     pkg_install restic libnotify || return 1
     if dry; then echo "[dry-run] restic init $repo; $u/$n.{service,timer}"; next_step backup-key; return 0; fi
     mkdir -p "$(dirname "$key")" "$u" "$repo" || { warn "Không tạo được %1" "$repo"; return 1; }
-    # the backups on, only with a key that opens the repository: a reinstall that kept the folder made
-    # a new key, and restic said "wrong password" every day while the module said ok (audit 5 R5#1)
-    # (and the failed run the old timer left: --doctor kept saying ✗ for it)
     off() { systemctl --user disable --now "$n.timer"; systemctl --user reset-failed "$n.service"; }
     if [ ! -f "$repo/config" ]; then
         if [ ! -s "$key" ]; then (umask 077; head -c 32 /dev/urandom | base64 > "$key"); fi
@@ -45,7 +40,6 @@ main() {
         soft_fail "$(t "Khoá %2 không mở được kho sao lưu ở %1 (kho tạo với mật khẩu khác?) — chưa bật sao lưu: chép khoá cũ vào %2, hoặc chọn thư mục khác, rồi chạy lại phần này" "$repo" "$key")"
         return 0
     fi
-    # a backup that fails says so on the desktop (in the language picked; % doubled for systemd)
     local title body
     title="$(t "Sao lưu hằng ngày bị lỗi" | sed 's/%/%%/g; s/"/'"'"'/g')"
     body="$(t "Xem: journalctl --user -u %1" "$n" | sed 's/%/%%/g; s/"/'"'"'/g')"
@@ -54,8 +48,6 @@ main() {
         "$n" "$repo" "$key" "$repo" "$key" > "$u/$n.service"
     printf '[Unit]\nDescription=Sao lưu home mỗi ngày (hoangducdt-dot)\n\n[Timer]\nOnCalendar=daily\nPersistent=true\nRandomizedDelaySec=30min\n\n[Install]\nWantedBy=timers.target\n' > "$u/$n.timer"
     systemctl --user daemon-reload && systemctl --user enable --now "$n.timer" || soft_fail "Không bật được %1.timer" "$n"
-    # the key lives on the home disk: keeping a copy elsewhere stays in the shell's "left to do" list
-    # (Settings → About) until marked done — said once in the log only, before (audit 6 R4 F3)
     next_step backup-key
     info "Sao lưu home mỗi ngày vào %1. Mật khẩu kho: %2 — giữ một bản ở nơi khác (mất nó là không mở được bản sao lưu)." "$repo" "$key"
     info "Xem / khôi phục: restic -r \"%1\" --password-file \"%2\" snapshots | restore latest --target <thư mục>" "$repo" "$key"

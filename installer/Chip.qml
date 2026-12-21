@@ -1,14 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Small toggle pill (choices on the "Tuỳ chỉnh" page), with an optional leading icon: an image
-// (an app's logo from the icon theme) or else a Material symbol.
 Rectangle {
     id: root
     property string text: ""
     property bool selected: false
-    property string image: ""      // icon file (file path or URL); wins over `sym`
-    property string sym: ""        // Material symbol name
+    property string image: ""
+    property string sym: ""
     signal clicked()
     implicitWidth: row.implicitWidth + 28
     implicitHeight: 32

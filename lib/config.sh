@@ -1,17 +1,11 @@
 # shellcheck shell=bash
-# config.env, under the last install's picks, under what is already set: a value the installer picked (exported by engine/run.sh,
-# or given by the user on the command line) wins over config.env's default.
-#   . "$DOT/lib/config.sh"
 __keep=()
 while IFS= read -r __k; do
     [ -n "${!__k+x}" ] && __keep+=("$__k=${!__k}")
 done < <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$DOT/config.env" 2>/dev/null | tr -d '=')
 # shellcheck source=../config.env
 [ -f "$DOT/config.env" ] && . "$DOT/config.env"
-# what the last install picked (engine/run.sh savepicks) over config.env's defaults
 __picks="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env"
-# (only NAME=… lines with an option's name: a line written by hand or by an older version that
-# would run something or set PATH is skipped — audit 3 R2#11)
 # shellcheck source=picks.sh
 . "$DOT/lib/picks.sh"
 if [ -f "$__picks" ]; then
@@ -19,7 +13,6 @@ if [ -f "$__picks" ]; then
         [[ "$__kv" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || continue
         __k="${BASH_REMATCH[1]}"; __v="${BASH_REMATCH[2]}"
         case "$__k" in PATH|HOME|IFS|USER|SHELL|PWD|ENV|BASH_ENV|BASH_*|LD_*|PS[0-9]|PROMPT_COMMAND|DOT|DOT_*|SUDO_*) continue ;; esac
-        # (the value as savepicks wrote it, printf %q — unquoted, never run: lib/picks.sh, audit 6 R2#M1)
         printf -v "$__k" '%s' "$(picks_unq "$__v")"
     done < "$__picks"
 fi

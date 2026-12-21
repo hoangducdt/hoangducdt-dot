@@ -4,33 +4,26 @@ import Quickshell
 import Quickshell.Io
 import "aurreview.js" as Aur
 
-// The AUR packages the install would build, read on the summary page (4.29) — not a [Y/n] on the
-// TTY before the window opens. scripts/aur-review.sh does the work (no TTY): --gui-list the packages
-// of the parts and programs picked; review on (option AUR_REVIEW) → --gui-fetch each one and the AUR
-// packages it needs; "Đọc" shows its files (--gui-show: the diff since the last approval, else every
-// file, control bytes visible); "Duyệt" notes its hash (--gui-approve: only the files shown). One not
-// approved is skipped by the install and named, as with install.sh --aur-review. Install waits until
-// each one is approved or refused (`ready`, aurreview.js).
 Rectangle {
     id: root
     property string dot: ""
-    property string base: ""                  // where the PKGBUILDs are fetched (a fetch.* folder per fetch)
-    property bool active: false               // the summary is shown
-    property string mods: ""                  // ids picked, "a,b"
-    property var sets: []                     // ["KEY=VALUE"] picked
-    property bool reviewOn: false             // AUR_REVIEW=yes
+    property string base: ""
+    property bool active: false
+    property string mods: ""
+    property var sets: []
+    property bool reviewOn: false
     signal reviewChanged(bool on)
 
     readonly property string script: dot + "/scripts/aur-review.sh"
-    property var names: []                    // the AUR packages the parts picked would build
+    property var names: []
     property bool listing: false
-    property var rows: []                     // [{ name, hash, state: approved|changed|new|failed|refused, dir }]
+    property var rows: []
     property bool fetching: false
-    property int viewing: -1                  // the row read now
+    property int viewing: -1
     property string viewText: ""
     readonly property var pending: rows.filter(r => r.state !== "approved")
-    property bool listed: false               // the list below is this choice's
-    property var prog: Aur.progressStart([])  // where the listing / fetching is (aurreview.js progress)
+    property bool listed: false
+    property var prog: Aur.progressStart([])
     readonly property string progText: prog.phase === "shell" ? I18n.tr("Đang tải danh sách gói của shell…")
         : prog.phase === "check" ? I18n.tr("Đang kiểm gói nào phải build từ AUR (%1/%2): %3").arg(prog.n).arg(prog.total).arg(prog.name)
         : prog.phase === "fetch" ? I18n.tr("Đang tải PKGBUILD (%1/%2): %3").arg(prog.n).arg(prog.total).arg(prog.name)
@@ -46,13 +39,11 @@ Rectangle {
     border.width: 1
     border.color: Qt.alpha(reviewOn && pending.length ? Ui.error : Ui.primary, 0.4)
 
-    // listed again whenever the summary shows another choice (parts, programs, Quickshell build)
     readonly property string listKey: active ? mods + "\n" + sets.filter(s => /^(PKGS_|QS_BUILD=)/.test(s)).join("\n") : ""
     onListKeyChanged: if (listKey !== "") relist()
-    // (one still running for another choice: stopped, its output dropped, started again once it ended)
     property bool relistWanted: false
     property bool refetchWanted: false
-    property var refusedBefore: []    // rows refused before a relist (Aur.merge keeps them refused)
+    property var refusedBefore: []
     function relist(): void {
         listed = false; listing = true; names = []; viewing = -1;
         if (lister.running) { relistWanted = true; lister.running = false; return; }
@@ -62,9 +53,7 @@ Rectangle {
     }
     function refetch(): void {
         if (!reviewOn) return;
-        // (the refusals kept: a relist empties names first, then lists them again — audit 9 R4-6)
         if (!names.length) { refusedBefore = refusedBefore.concat(rows.filter(r => r.state === "refused")); rows = []; viewing = -1;
-            // (one still fetching for the earlier choice: its output dropped)
             if (fetcher.running) { refetchWanted = true; fetcher.running = false; } else fetching = false;
             return; }
         fetching = true; viewing = -1;
@@ -83,7 +72,6 @@ Rectangle {
     }
     function setState(i: int, st: string): void {
         rows = rows.map((r, k) => k === i ? Object.assign({}, r, { state: st }) : r);
-        // the next one still to read, else closed
         const n = rows.findIndex((r, k) => k > i && (r.state === "new" || r.state === "changed"));
         if (n >= 0) open(n); else viewing = -1;
     }
@@ -120,7 +108,6 @@ Rectangle {
     Process {
         id: approver
         property int row: -1
-        // (not approved: the files changed since shown — fetched again)
         onExited: code => { if (row < 0) return; if (code === 0) root.setState(row, "approved"); else root.refetch(); }
     }
 
@@ -145,7 +132,6 @@ Rectangle {
             Chip { text: I18n.tr("Build luôn, không đọc"); sym: "bolt"; selected: !root.reviewOn; onClicked: root.reviewChanged(false) }
             Chip { text: I18n.tr("Đọc và duyệt PKGBUILD trước"); sym: "visibility"; selected: root.reviewOn; onClicked: root.reviewChanged(true) }
         }
-        // what it is doing now, how far it is
         RowLayout {
             visible: root.listing || (root.reviewOn && root.fetching)
             Layout.leftMargin: 26; Layout.fillWidth: true
@@ -161,7 +147,6 @@ Rectangle {
             implicitHeight: 6
             value: root.prog.n / Math.max(1, root.prog.total)
         }
-        // one row per package (and the AUR packages it needs)
         Repeater {
             model: !root.reviewOn ? [] : root.fetching ? root.prog.items : root.rows
             RowLayout {
@@ -178,7 +163,6 @@ Rectangle {
                 Btn { compact: true; visible: (rr.modelData.dir ?? "") !== ""; icon: "visibility"; text: I18n.tr("Đọc"); onClicked: root.open(rr.index) }
             }
         }
-        // Install waits for these: fetch what failed again, or skip them knowingly
         Flow {
             visible: root.reviewOn && !root.busy && root.undecided.length > 0
             Layout.leftMargin: 26; Layout.fillWidth: true
@@ -190,7 +174,6 @@ Rectangle {
             Layout.leftMargin: 26; Layout.fillWidth: true; wrapMode: Text.Wrap
             text: I18n.tr("%1 gói chưa duyệt sẽ được bỏ qua khi cài (báo tên); duyệt sau: install.sh --aur-review rồi install.sh --repair <phần>").arg(root.pending.length)
             font.family: Ui.font; font.pixelSize: 12; color: Ui.error }
-        // the files of the package read now: as the TTY review shows them (control bytes as ^[ …)
         Rectangle {
             visible: root.reviewOn && root.viewing >= 0 && root.viewing < root.rows.length
             Layout.leftMargin: 26; Layout.fillWidth: true

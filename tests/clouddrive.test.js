@@ -1,6 +1,3 @@
-// lib/clouddrive.sh cloud_drive: a folder picked that the shell's program refuses (in the other cloud drive,
-// not empty…) leaves nothing made for it behind — a new nested folder's parents too, which the other drive
-// would send to the cloud (sell audit 6.160.8 R1-14). The steps around it are stubs.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -24,8 +21,6 @@ dry() { return 1; }; warn() { echo "warn $*"; }; soft_fail() { echo "soft_fail $
 untrusted() { "$@"; }; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
 . "$CD_ROOT/lib/mounts.sh"; . "$CD_ROOT/lib/clouddrive.sh"
 cloud_drive gdrive "Google Drive" "$CD_TO"; echo "rc=$?"`;
-    // (the paths go in the environment: the command is the fixed script alone — an absolute path among the
-    // arguments of `bash -c` is still a command built from it to CodeQL, alert 70)
     const r = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell,
         XDG_STATE_HOME: path.join(home, "state"), CD_ROOT: root, CD_TO: to.replace("<home>", home) } });
     return { r, home };
@@ -60,8 +55,6 @@ test("cloud_drive: a folder taken is made and the service turned on", () => {
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-// sell audit 6.160.8 R1-13: the shell's "Reinstall" turns on the drives the install chose — marked before the
-// build, with the folder; the mark gone once on
 test("cloud_drive: a failed build leaves the drive marked as chosen, with its folder; on, the mark goes", () => {
     const pend = h => path.join(h, "state/hoangducdt/gdrive/install-pending");
     let { r, home } = run("<home>/Mây/G", false, null, "exit 4");
@@ -75,8 +68,6 @@ test("cloud_drive: a failed build leaves the drive marked as chosen, with its fo
     try { assert.match(r.stdout, /rc=0/); assert.ok(!fs.existsSync(pend(home))); } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-// sell audit 6.160.8 N9: the folder was made before the shell's program checked it — one inside the other
-// drive's mount was made (and sent to that cloud), then removed there. Checked first now, made once taken.
 test("cloud_drive: the folder is checked before anything is made", () => {
     for (const refuse of [true, false]) {
         const { r, home } = run("<home>/OneDrive/a/Google", refuse);

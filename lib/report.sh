@@ -1,19 +1,12 @@
 # shellcheck shell=bash
-# install.sh --report (5.6 B4): one text file to attach to a bug report — the system, what the last
-# install did, the --doctor rows, the end of its log — with this machine's private details masked
-# (host name, user name — as words of their own, not inside a name like a project's — home path,
-# IP / MAC addresses, secrets: lib/redact.sh). Read-only, no sudo.
-#   report_main [<out file>]   (default ~/hoangducdt-report-<time>.txt); prints the file's path
-# Needs t (lib/i18n.sh), DOT.
 # shellcheck source=lib/redact.sh
 . "$DOT/lib/redact.sh"
 # shellcheck source=lib/doctor.sh
 . "$DOT/lib/doctor.sh"
 
-# (machine-id — /boot/<id>/… paths —, UUIDs, IPv6, monitor serials too: audit 4 R2#8)
 report_mask() {
     local host user
-    host="${DOT_REPORT_HOST:-$(cat /etc/hostname 2>/dev/null || hostname 2>/dev/null)}"; user="${DOT_REPORT_USER:-$(id -un)}"   # (overrides: tests)
+    host="${DOT_REPORT_HOST:-$(cat /etc/hostname 2>/dev/null || hostname 2>/dev/null)}"; user="${DOT_REPORT_USER:-$(id -un)}"
     redact | sed -E -e "s#$HOME#~#g" \
         -e 's/\b([0-9]{1,3}\.){3}[0-9]{1,3}\b/<ip>/g' -e 's/\b([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b/<mac>/g' \
         -e 's/\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/<uuid>/g' \

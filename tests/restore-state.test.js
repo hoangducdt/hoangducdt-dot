@@ -1,15 +1,9 @@
-// 4.2.1: --restore also undoes what isn't a file — services switched on/off, the docker group, the
-// login shell, firewall rules and state, NetworkManager profiles, the SDDM theme. The changes are
-// noted as typed manifest lines (never a command line: restore.sh runs them with sudo), each value
-// checked again before restore.sh acts on it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { asUser } = require("./lib/asuser.js");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 
 function sandbox() {
@@ -18,14 +12,12 @@ function sandbox() {
     fs.mkdirSync(bin); fs.mkdirSync(B, { recursive: true });
     const log = path.join(d, "calls");
     const fake = (n, body) => fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho "${n} $*" >> "${log}"\n${body || ""}\n`, { mode: 0o755 });
-    // (root's ledger, in a folder of the test's: written and read for real — audit 6 R2#M2)
     fake("sudo", 'case "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac; [ "$1" = test ] && exit 1; [ "$1" = ufw ] && [ "$2" = status ] && echo "Status: inactive"; exit 0');
     fake("systemctl", 'case "$*" in "is-enabled docker.service") echo disabled;; "is-enabled gdm.service") echo enabled;; "is-enabled sddm.service") echo disabled;; esac; exit 0');
     fake("getent", 'echo "u:x:1000:1000::/home/u:/bin/bash"');
     fake("id", 'echo "u wheel"');
     fake("nmcli", 'case "$*" in *FILENAME*) echo "Wired:/etc/NetworkManager/system-connections/Wired.nmconnection";; *connection.uuid*) echo "11111111-2222-3333-4444-555555555555";; esac; exit 0');
     const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi", DOT_ROOT_LEDGER: path.join(d, "ledger") };
-    // code: constant shell; paths go in `extra` (env) and are read there as "$T_…", never spliced in
     const sh = (code, extra) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env: { ...env, ...extra } });
     const calls = () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
     const manifest = () => fs.readFileSync(path.join(B, "manifest.tsv"), "utf8");
@@ -51,7 +43,6 @@ test("restore: services, group, login shell, firewall come back to how they were
         const x = s.restore();
         assert.equal(x.status, 0, x.stdout + x.stderr);
         const c = x.stdout + s.calls();
-        // the password asked once, first, with why
         assert.match(x.stdout, /quyền quản trị/);
         assert.match(s.calls(), /^sudo -v\n/);
         assert.match(c, /sudo systemctl disable docker\.service/);
@@ -104,8 +95,6 @@ test("modules note what they change for --restore (helpers, not bare systemctl/u
     assert.deepEqual(bad, []);
 });
 
-// a rule that was already there ("Skipping adding existing rule") is not the run's: never noted, so
-// --restore doesn't delete a rule the machine had before
 test("ufw_allow: a rule already there is not noted (restore must not delete it)", () => {
     const s = sandbox();
     try {
@@ -118,10 +107,6 @@ test("ufw_allow: a rule already there is not noted (restore must not delete it)"
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 3 R1#1: a second --restore of the same run (pressed again, or --rollback after a failure)
-// took the user's ORIGINAL, put back by the first one, for "changed since install" and moved it to
-// .da-sua — gone from its real path, exit 0. Now a run restored in full says so and does nothing;
-// a file whose backup was already put back is never touched again.
 test("restore twice: the original put back by the first run stays where it is", () => {
     const s = sandbox();
     try {
@@ -138,7 +123,6 @@ test("restore twice: the original put back by the first run stays where it is", 
         assert.equal(fs.readFileSync(p, "utf8"), "MY OWN CONFIG\n", "second restore leaves it there");
         assert.ok(!fs.existsSync(p + ".da-sua"));
         assert.match(x.stdout, /đã được khôi phục/);
-        // a partial rerun (marker gone): still nothing moved aside
         fs.rmSync(path.join(s.B, "restored"), { force: true });
         x = s.restore();
         assert.equal(fs.readFileSync(p, "utf8"), "MY OWN CONFIG\n");
@@ -157,13 +141,9 @@ test("root_dir_note: the copy of a system folder in ~/.dotfiles-backup belongs t
         const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; BACKUP="$T_B"; root_dir_note "$T_SRC"`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, DOT_DRY: "0", T_B: B, T_SRC: src } });
         assert.equal(r.status, 0, r.stderr);
         assert.ok(fs.existsSync(path.join(B, "root" + src, "f")));
-        // the user's own copy, unpacked by the user — root never chowns in HOME (audit 4 R2#5)
         assert.equal(fs.statSync(path.join(B, "root" + src, "f")).uid, process.getuid());
         assert.doesNotMatch(fs.readFileSync(log, "utf8"), /^(chown|cp)\b/m);
         const rs = fs.readFileSync(path.join(root, "scripts/restore.sh"), "utf8");
-        // put back as root's: a file written by root from what this user reads, a folder unpacked by
-        // root in a folder of its own (audit 4 R2#6)
-        // (from a file of root's own, the copy checked first — audit 5 R2#2)
         assert.match(rs, /sudo tee -- "\$tmp" < "\$src"/);
         assert.match(rs, /sudo install -m "\$\(printf '%o' \$\(\(8#\$mode & 8#755\)\)\)" -o root -g root -- "\$tmp" "\$path"/);
         assert.match(rs, /sudo chown -R root:root -- "\$path"/);
@@ -203,10 +183,6 @@ test("install.sh --uninstall: every run undone newest first, the packages the ru
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 4 R2#6: manifest.tsv is a file of the user's — a "root" line naming any path made --restore
-// (with sudo) delete /etc/passwd or drop a sudoers file in; a saved copy swapped for a symlink was
-// copied as a link. Only the paths the modules write, a plain file, written as root from what the
-// user can read.
 test("restore: a root line outside the paths the modules write is refused; a saved symlink is refused", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const root = path.join(__dirname, "..");
@@ -235,7 +211,6 @@ test("restore: every system path a module writes is one restore.sh accepts (root
         "/usr/local/lib/hoangducdt-dot/rebuild-quickshell.sh", "/etc/pacman.d/hooks/hoangducdt-quickshell-qt.hook", "/etc/systemd/system/hoangducdt-quickshell-rebuild.service",
         "/etc/modprobe.d/zz-hoangducdt-nvidia.conf", "/etc/sddm.conf.d/zz-hoangducdt-wayland.conf",
         "/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf",
-        // (written through a variable in 40-login: the scan above misses it — 4.22 VM: --restore skipped it as "unexpected")
         "/usr/lib/hoangducdt/sddm-install"]) paths.add(p);
     assert.ok(paths.size > 15);
     for (const p of paths) {
@@ -248,18 +223,11 @@ test("restore: every system path a module writes is one restore.sh accepts (root
     }
 });
 
-// audit 5 R2#2: the copies in ~/.dotfiles-backup and manifest.tsv are the user's — a program under
-// this account made --restore install a setuid-root program (mode taken from the copy), a pacman hook
-// root then ran, a block device from a theme folder. Now a saved system file goes back only as root
-// recorded it when saving (sha256 + mode in a folder of root's), never with s/t bits; a saved folder
-// with anything but files and folders in it is refused.
 function rootSandbox() {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-r22-"));
     const bin = path.join(d, "bin"), home = path.join(d, "home"), L = path.join(d, "ledger"), log = path.join(d, "calls");
     const run = "20260101-000000", B = path.join(home, ".dotfiles-backup", run);
     fs.mkdirSync(bin); fs.mkdirSync(B, { recursive: true });
-    // sudo: logged; what writes the system (install, chown, a system path removed/moved) only logged,
-    // the rest (mktemp, tee, sha256sum, tar, find, chmod) run as this user
     fs.writeFileSync(path.join(bin, "sudo"), `#!/bin/bash
 echo "sudo $*" >> "${log}"
 case "$1" in -v|-k) exit 0;; install|chown|systemctl|nmcli) exit 0;; esac
@@ -284,15 +252,10 @@ exec "$@"`, { mode: 0o755 });
 test("restore: a saved system file comes back only as root recorded it — never setuid, never a copy the user changed (audit 5 R2#2)", () => {
     const s = rootSandbox();
     try {
-        // root recorded 755; the user's copy is now 4755 → installed 755
         s.save("/usr/local/lib/hoangducdt-dot/rebuild-quickshell.sh", "#!/bin/sh\necho ok\n", 0o4755, "755");
-        // root recorded 4755 (never a real case): the s bit still dropped
         s.save("/usr/lib/hoangducdt/sddm-install", "#!/bin/sh\n", 0o755, "4755");
-        // a NetworkManager profile: its 600 kept
         s.save("/etc/NetworkManager/system-connections/W.nmconnection", "[connection]\n", 0o600, "600");
-        // a pacman hook the user wrote (no record of root's) → refused
         s.save("/etc/pacman.d/hooks/hoangducdt-poc.hook", "[Action]\nExec = /bin/sh -c id\n", 0o644, null);
-        // recorded, then changed in ~ after the backup → refused
         s.save("/etc/fstab", "UUID=1 / btrfs defaults 0 0\n", 0o644, "644");
         fs.writeFileSync(path.join(s.B, "root/etc/fstab"), "/dev/sda1 /mnt ext4 user,suid 0 0\n");
         fs.writeFileSync(path.join(s.B, "manifest.tsv"), [
@@ -310,7 +273,6 @@ test("restore: a saved system file comes back only as root recorded it — never
         assert.doesNotMatch(c, /hoangducdt-poc\.hook$|install .*\/etc\/fstab$/m, c);
         assert.match(x.stderr, /hoangducdt-poc\.hook/);
         assert.match(x.stderr, /\/etc\/fstab/);
-        // what root installs is a file of root's own, read once — never the user's path itself
         assert.doesNotMatch(c, /install .*\.dotfiles-backup/);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
@@ -327,7 +289,6 @@ test("restore: a saved SDDM theme folder with a FIFO (anything but files/folders
         assert.equal(x.status, 1, x.stdout + x.stderr);
         assert.doesNotMatch(s.calls(), /^sudo mv /m, s.calls());
         assert.match(x.stderr, /Bỏ qua dòng lạ/);
-        // without the FIFO: unpacked without the saved permissions, s bits and go-w taken off, then moved in
         fs.rmSync(path.join(t, "pipe"));
         x = s.restore();
         assert.equal(x.status, 0, x.stdout + x.stderr);
@@ -350,14 +311,10 @@ test("backup_root: root records the saved file's sha256 and mode in a folder of 
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 6 R2#M2: the manifest is the user's file — "svc debug-shell.service enabled" had --restore
-// enable a root shell on tty9, "root /etc/fstab new" removed fstab. A svc line or a new system file is
-// acted on only when root recorded it too (its ledger); root's ledger is root's alone (0700 / 0600, L2)
 test("restore: a forged svc / new-file line root never recorded is refused; recorded ones still undone", () => {
     const s = rootSandbox();
     try {
         const env = { ...s.env, DOT_DRY: "0", BACKUP: s.B };
-        // what a module really did: a unit switched on, a new system file
         fs.writeFileSync(path.join(s.d, "bin/systemctl"), '#!/bin/sh\n[ "$1" = is-enabled ] && echo disabled; exit 0\n', { mode: 0o755 });
         const r = spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; svc_note docker.service; backup_root /etc/sddm.conf.d/hd-audit6-test-absent.conf'], { encoding: "utf8", env });
         assert.equal(r.status, 0, r.stderr);
@@ -366,7 +323,6 @@ test("restore: a forged svc / new-file line root never recorded is refused; reco
         assert.match(fs.readFileSync(L, "utf8"), /^new\t-\t\/etc\/sddm\.conf\.d\/hd-audit6-test-absent\.conf$/m);
         assert.equal(fs.statSync(L).mode & 0o777, 0o600);
         assert.equal(fs.statSync(s.L).mode & 0o777, 0o700);
-        // the user's manifest, with forged lines added
         fs.appendFileSync(path.join(s.B, "manifest.tsv"), "svc\tdebug-shell.service\tenabled\nroot\t/etc/fstab\tnew\nroot\t/etc/pacman.conf\tnew\n");
         const x = s.restore(), c = s.calls();
         assert.doesNotMatch(c, /debug-shell/);
@@ -377,8 +333,6 @@ test("restore: a forged svc / new-file line root never recorded is refused; reco
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 11 R3#2: Microsoft's SDK 10.0.4xx the dev module put in /usr/share/dotnet was kept by --restore /
-// --uninstall; now a "dotnetdir" line takes it away (only what root's own list names), any other path refused
 test("restore: Microsoft's .NET SDK the dev module added is taken away; a dotnetdir line of another shape is refused", () => {
     const s = sandbox();
     try {

@@ -3,11 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 
-// install.sh with a fake graphical front-end (`qs`), fake modules, dry-run, isolated HOME/runtime dir
 function sandbox(qsBody) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ins-"));
     const bin = path.join(d, "bin"), m = path.join(d, "modules"), run = path.join(d, "run");
@@ -35,7 +32,6 @@ test("install.sh: the install finishes even if the front-end dies mid-way; the r
     try {
         const r = s.go();
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        // (a dry run: its own log, its own words — audit 5 R4#6)
         const log = fs.readFileSync(path.join(s.d, "logs/dry-run-latest.log"), "utf8");
         assert.match(log, /line-10/);
         assert.match(r.stdout, /dry-run-latest\.log/);
@@ -57,13 +53,11 @@ test("install.sh: 'Thử lại phần lỗi' — after the run the window can se
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// 4.22 (seen in a clean VM): in cage, Qt drew its own title bar — minimise/maximise/close on a full-screen
-// installer, close quitting it mid-way; the window there is the whole screen, no decorations
 test("install.sh: the window in cage has no title bar of its own (QT_WAYLAND_DISABLE_WINDOWDECORATION)", asUser, () => {
     const s = sandbox('echo "deco=$QT_WAYLAND_DISABLE_WINDOWDECORATION cage=$DOT_INSTALLER_CAGE" > "$HOME/env"; touch "$R/ready"; exit 1');
     try {
         fs.writeFileSync(path.join(s.d, "bin/cage"), '#!/bin/bash\nwhile [ "$1" != -- ]; do shift; done; shift; exec "$@"\n', { mode: 0o755 });
-        const r = s.go({ WAYLAND_DISPLAY: "", QT_WAYLAND_DISABLE_WINDOWDECORATION: "" });   // (a niri session sets it)
+        const r = s.go({ WAYLAND_DISPLAY: "", QT_WAYLAND_DISABLE_WINDOWDECORATION: "" });
         assert.equal(fs.readFileSync(path.join(s.d, "env"), "utf8"), "deco=1 cage=1\n", r.stdout + r.stderr);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
@@ -100,18 +94,15 @@ test("preflight: quickshell-git already installed is named before anything is in
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
-// 4.7 R4: `install.sh --dry-run` on a fresh machine (no quickshell/cage yet: dry-run installs nothing)
-// says the graphical installer needs them and goes to the text one — no "could not open" error
 test("install.sh --dry-run without quickshell/cage: the text installer, no front-end error", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-ins-"));
     try {
-        // a PATH with everything this machine has except the front-end's programs
         const bin = path.join(d, "bin"), run = path.join(d, "run");
         fs.mkdirSync(bin); fs.mkdirSync(run, { mode: 0o700 });
         const skip = new Set(["qs", "quickshell", "cage"]);
         for (const dir of ["/usr/bin", "/bin"]) {
             if (!fs.existsSync(dir)) continue;
-            for (const f of fs.readdirSync(dir)) if (!skip.has(f)) try { fs.symlinkSync(path.join(dir, f), path.join(bin, f)); } catch { /* /bin = /usr/bin */ }
+            for (const f of fs.readdirSync(dir)) if (!skip.has(f)) try { fs.symlinkSync(path.join(dir, f), path.join(bin, f)); } catch { }
         }
         const m = path.join(d, "modules"); fs.mkdirSync(m);
         fs.writeFileSync(path.join(m, "10-base.sh"), "# title: Base\n# desc: d\n# default: on\n# group: G\n# required: yes\nmain() { :; }\n");
@@ -124,8 +115,6 @@ test("install.sh --dry-run without quickshell/cage: the text installer, no front
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// 4.7 R4: the text installer marks Windows partitions as the graphical one does (mount one only once
-// Windows Fast Startup is off), and "auto" says it leaves them out
 test("tui: the drive list marks Windows (NTFS) partitions", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-tui-"));
     try {
@@ -192,9 +181,6 @@ test("preflight machine_check: too little room stops; low memory, a laptop on ba
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 10 R3#8 / R4#3: 15 GB free asked of every run — `--repair network` on an installed machine
-// with 11 GB free stopped ("nothing was installed"), naming wallpapers that weren't picked and never
-// DOT_PREFLIGHT=warn. A first install still stops; a machine installed before is only warned.
 test("preflight: --repair network with 11 GB free runs (a warning, not a stop)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-mc2-"));
     try {
@@ -232,24 +218,18 @@ test("AUR review is asked, not left to be found (4.27): once, on the TTY of the 
         r = ask("n\n");
         assert.match(r.stdout, /AUR_REVIEW=no/);
         assert.ok(!fs.existsSync(mark));
-        // answered in an earlier install (options.env): not asked again
         fs.mkdirSync(path.join(d, "state/hoangducdt-dot"), { recursive: true });
         fs.writeFileSync(path.join(d, "state/hoangducdt-dot/options.env"), "AUR_REVIEW=no\n");
         r = ask("y\n");
         assert.doesNotMatch(r.stdout, /\[Y\/n\]/);
         assert.match(r.stdout, /AUR_REVIEW=unset/);
-        // given beforehand: not asked
         fs.rmSync(path.join(d, "state"), { recursive: true });
         r = ask("y\n", { AUR_REVIEW: "no" });
         assert.doesNotMatch(r.stdout, /\[Y\/n\]/);
-        // the front-ends' default follows the answer; nobody asked (--all, --config) → no
         const def = (e) => spawnSync("bash", [path.join(root, "engine/run.sh"), "--options"], { encoding: "utf8", env: { ...process.env, HOME: d, DOT_LANG: "vi", ...e } }).stdout
             .split("\n").find(l => l.split("\t")[1] === "AUR_REVIEW").split("\t")[3];
         assert.equal(def({ AUR_REVIEW: "yes" }), "yes");
         assert.equal(def({ AUR_REVIEW: "" }), "no");
-        // asked in the interactive text install only (the graphical one reads them on its summary page,
-        // 4.29 — no [Y/n] on the TTY before its window opens); a window that fails lands in tui(), which
-        // has the text installer ask it after the language (audit 7 R3#L2)
         const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
         const tui = /\ntui\(\) \{\n([\s\S]*?)\n\}\n/.exec(src);
         assert.ok(tui, "tui() found");
@@ -261,9 +241,6 @@ test("AUR review is asked, not left to be found (4.27): once, on the TTY of the 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 5 R4#6: `install.sh --gui --dry-run` overwrote the real install's logs — the events log, the
-// install-latest.log link (--report then took the dry run's log), a picture of the done screen — and
-// said "Installed". A dry run writes dry-run-* files beside them and says nothing was installed.
 test("install.sh --dry-run leaves the real install's logs alone (dry-run-* files); says nothing was installed (audit 5 R4#6)", asUser, () => {
     const s = sandbox('touch "$R/ready"; printf "base\\n@end\\n" > "$R/select"; cat "$R/events" > /dev/null; exit 0');
     try {
@@ -282,15 +259,12 @@ test("install.sh --dry-run leaves the real install's logs alone (dry-run-* files
         assert.match(r.stdout, /Chạy thử xong — không cài gì/);
         assert.doesNotMatch(r.stdout, /Cài xong/);
         assert.match(r.stdout, /dry-run-latest\.log/);
-        // the graphical installer: its done screen says so, its picture is a dry-run-* one
         const q = fs.readFileSync(path.join(root, "installer/shell.qml"), "utf8");
         assert.match(q, /app\.dry \? I18n\.tr\("Chạy thử xong — không cài gì"\)/);
         assert.match(q, /\[ -n "\$\{DOT_INSTALLER_DRY:-\}" \] && p=dry-run/);
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 6 R1#M1: `fc-list | grep -q` under pipefail — grep stops at the first match, fc-list (more
-// than a pipe buffer on a real system) gets SIGPIPE, the pipeline fails: both fonts "missing" every run
 test("install.sh: fonts already there are not listed to install, however long fc-list's output", asUser, () => {
     const s = sandbox('touch "$R/ready"; exit 1');
     try {
@@ -301,9 +275,6 @@ test("install.sh: fonts already there are not listed to install, however long fc
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// audit 8 R2#H2: the installer took sudo, pacman, setsid… from the PATH it was started with; an AUR
-// build (run as the user, same install) could put a "sudo" in ~/.local/bin or ~/.dotnet/tools and the
-// next as_root ran it on the TTY holding the ticket. A real run keeps only folders the user can't change.
 test("install.sh: a real run drops every PATH folder the user can change (theirs, writable, or under one)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-path-"));
     try {

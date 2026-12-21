@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// The installer's look: the shell's default dark palette (lib/palette.js DEFAULT_DARK; tested) (Material 3 tones, rounded, JetBrains Mono).
 Singleton {
     readonly property color surface: "#111418"
     readonly property color container: "#202227"

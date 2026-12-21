@@ -29,7 +29,6 @@
 # default: off
 # group: Hệ thống
 main() {
-    # (5.6 B8) each file localectl / timedatectl rewrites is saved first: --restore puts it back
     local loc="${SYS_LOCALE:-keep}" tz="${TIMEZONE:-}" kb="${KB_LAYOUT:-}" lg="${DOT_LOCALE_GEN:-/etc/locale.gen}"
     if [ "$loc" != keep ]; then
         [[ "$loc" =~ ^[a-z]{2}_[A-Z]{2}\.UTF-8$ ]] || { warn "Ngôn ngữ không hợp lệ: %1" "$loc"; return 1; }

@@ -1,13 +1,4 @@
 # shellcheck shell=bash
-# install.sh --update / --rollback: an update that goes back by itself when the new shell doesn't load.
-#   update_main [--dry-run]  snapshot → pull the repo → the shell and home/ brought up to date
-#                            (lib/tui.sh --run sell,home) → niri validate → the shell restarted and
-#                            watched; any of these failing → update_rollback, then the old shell again
-#   update_rollback          back to the last snapshot: the update's home changes undone
-#                            (scripts/restore.sh <run>), the repo and the shell at their old commits
-# The snapshot ($UPD_STATE/update-last: "key<TAB>value") holds only commits and a run id, each
-# checked before use (it is a file of this user's, and its values reach git).
-# Needs DOT, t/say (lib/i18n.sh).
 UPD_STATE="${UPD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot}"
 UPD_CFG="${UPD_CFG:-hoangducdt}"
 UPD_WAIT="${UPD_WAIT:-20}"
@@ -15,11 +6,9 @@ SELL_DIR="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}"
 UPD_RUN_RE='^[0-9]{8}-[0-9]{6}$'
 
 declare -F say >/dev/null || say() { t "$@"; echo; }
-# ugit (git off the TTY, without the user's git config), dot_seal (lib/trust.sh)
 # shellcheck source=trust.sh
 declare -F dot_seal >/dev/null || . "$(dirname "${BASH_SOURCE[0]}")/trust.sh"
 
-# the PID of the shell running from this config (none: empty)
 upd_shell_pid() { qs list --any-display -c "$UPD_CFG" 2>/dev/null | awk '/Process ID:/ { print $3; exit }'; }
 
 upd_snapshot() {
@@ -31,25 +20,20 @@ upd_snapshot() {
     printf 'dot\t%s\nshell\t%s\nbranch\t%s\nrun\t%s\n' "$(ugit -C "${DOT_REPO:-$DOT}" rev-parse HEAD)" "$sh" "$br" "${BACKUP##*/}" > "$UPD_STATE/update-last"
 }
 
-# restart the shell through niri (it gets the session's environment) and watch its log:
-# 0 = loaded and still running 3 s later; 1 = failed to load, died, or nothing within UPD_WAIT s
 upd_trial() {
     local log="$UPD_STATE/update-trial.log" i
     mkdir -p "$UPD_STATE"
-    # (qs kill stops one instance at a time)
     for ((i = 0; i < 5; i++)); do qs kill --any-display -c "$UPD_CFG" >/dev/null 2>&1 || break; done
     for ((i = 0; i < 20; i++)); do [ -z "$(upd_shell_pid)" ] && break; sleep 0.25; done
     : > "$log"
-    # the shell's own launcher when it has one (no GTK in the shell, its icon theme — sell 4.16 M#2)
     local run="$SELL_DIR/scripts/run.sh"; [ -x "$run" ] || run=qs
-    # shellcheck disable=SC2016  # ($1 $2 $3: the inner sh's arguments)
+    # shellcheck disable=SC2016
     niri msg action spawn -- sh -c 'exec "$3" -c "$1" > "$2" 2>&1' sh "$UPD_CFG" "$log" "$run" >/dev/null 2>&1 || return 1
     for ((i = 0; i < UPD_WAIT * 4; i++)); do
         grep -q 'Failed to load configuration' "$log" && return 1
         if grep -q 'Configuration Loaded' "$log"; then
             sleep 3; [ -n "$(upd_shell_pid)" ]; return
         fi
-        # started a while ago and gone (a crash before any log line)
         [ "$i" -ge 16 ] && [ -z "$(upd_shell_pid)" ] && return 1
         sleep 0.25
     done
@@ -70,7 +54,6 @@ update_rollback() {
     if [ -n "$run" ] && [ -f "$HOME/.dotfiles-backup/$run/manifest.tsv" ]; then
         DOT_ROLLBACK=1 bash "$DOT/scripts/restore.sh" "$run" || fail=1
     fi
-    # --keep: changes made by hand stay; it stops rather than overwrite them
     ugit -C "${DOT_REPO:-$DOT}" reset -q --keep "$dot" || { say "Không đưa được %1 về bản cũ (có thay đổi tay?)" "${DOT_REPO:-$DOT}" >&2; fail=1; }
     if [ -n "$sh" ]; then
         if [ -n "$br" ]; then ugit -C "$SELL_DIR" checkout -q "$br" && ugit -C "$SELL_DIR" reset -q --keep "$sh"
@@ -79,7 +62,6 @@ update_rollback() {
     return $fail
 }
 
-# after a failed step: back to the old version, and the old shell started again when it was running
 upd_fail() {
     local was="$1"
     if update_rollback; then
@@ -91,17 +73,12 @@ upd_fail() {
     return 1
 }
 
-# niri's own DEBUG/INFO lines only when the config is wrong
 upd_validate() {
     local v
     command -v niri >/dev/null && [ -f "$HOME/.config/niri/config.kdl" ] || return 0
     v="$(niri validate -c "$HOME/.config/niri/config.kdl" 2>&1)" || { printf '%s\n' "$v" >&2; return 1; }
 }
 
-# pull the new version. A local edit to a file of the repo (many are linked into HOME: micro,
-# fastfetch, browser flags…) is set aside first and put back after; when it conflicts with the new
-# version it stays in `git stash` and the files are the new version, clean — never conflict
-# markers in a linked config (pull --autostash returned 0 on that, and the rollback then failed).
 upd_pull() {
     local stashed=0
     if [ -n "$(ugit -C "${DOT_REPO:-$DOT}" status --porcelain --untracked-files=no)" ]; then
@@ -123,12 +100,7 @@ upd_pull() {
     return 0
 }
 
-# What the update brings (5.6 B1), before anything changes: the new commits of this installer and
-# the files they touch; on a terminal, asked first (DOT_YES=1: not asked). 1 = declined.
 upd_preview() {
-    # (out of reach: UPD_OFFLINE — update_main then leaves the pull out, as said here). Tags with --force:
-    # a release tag moved upstream (re-tagged) replaces the old copy, so the installer still knows which
-    # release it is at (20-sell pins the shell to the same tag)
     ugit -C "${DOT_REPO:-$DOT}" fetch -q --tags --force 2>/dev/null || { say "Không tải được thông tin bản mới (mạng?) — vẫn cập nhật shell và liên kết."; UPD_OFFLINE=1; return 0; }
     local n; n=$(ugit -C "${DOT_REPO:-$DOT}" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)
     if [ "$n" = 0 ]; then say "Bộ cài đã là bản mới nhất."; return 0; fi
@@ -142,8 +114,6 @@ upd_preview() {
     return 0
 }
 
-# the parts an update brings up to date: the shell too only when it is installed (dot used with
-# another shell: never installed by an update)
 upd_parts() { if [ -d "$SELL_DIR/.git" ]; then echo sell,home; else echo home; fi; }
 
 update_main() {
@@ -155,17 +125,11 @@ update_main() {
     fi
     upd_preview || return 0
     say "Cập nhật cần quyền quản trị (sudo) — nhập mật khẩu một lần:"; sudo -v || return 1
-    trap 'sudo -k 2>/dev/null' EXIT     # (the ticket ends with the update — R2#12)
-    # this update's home changes go to a run of their own (scripts/restore.sh undoes it): named here,
-    # used by engine/run.sh (DOT_BACKUP)
+    trap 'sudo -k 2>/dev/null' EXIT
     DOT_BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"; BACKUP="$DOT_BACKUP"; export DOT_BACKUP
     upd_snapshot || return 1
-    # the shell is tried only when it runs here, in this niri session
     [ -n "${NIRI_SOCKET:-}" ] && [ -n "$(upd_shell_pid)" ] && was=1
     [ -n "${UPD_OFFLINE:-}" ] || upd_pull || return 1
-    # the update runs from a root-owned copy of the version just pulled, as an install does (install.sh,
-    # lib/trust.sh): the shell's AUR builds run as this user and could change this checkout, which the
-    # TTY then ran with the ticket (the rest of the update, a rollback's restore.sh — audit 9 R2-H1)
     DOT_REPO="$DOT"; export DOT_REPO
     dot_seal "$DOT_REPO" || { say "Không tạo được bản sao chỉ root ghi được của bộ cài (trong %1) — chưa cài gì." "$DOT_SEAL_BASE" >&2; return 1; }
     DOT="$DOT_SEALED"

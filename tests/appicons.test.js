@@ -18,7 +18,6 @@ test("appicons: theme names first (the app's own logo when an icon theme has it)
     assert.ok(b.theme.indexOf("brave-browser") >= 0);
     assert.equal(b.sym, "public");
     assert.ok(A.iconOf("visual-studio-code-bin").theme.indexOf("visual-studio-code") >= 0);
-    // unknown: the name without -bin / -git / -stable, and a generic package symbol
     assert.deepEqual(A.iconOf("foo-bar-git"), { theme: ["foo-bar"], sym: "package_2" });
     assert.deepEqual(A.iconOf(""), { theme: [], sym: "package_2" });
 });

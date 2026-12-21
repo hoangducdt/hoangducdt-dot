@@ -1,7 +1,3 @@
-// The drive picker's "auto" choice, as modules/72-drives.sh makes it: every data drive at
-// /mnt/<label> (a safe folder name, else the UUID), same labels numbered (_2, _3…), Windows
-// partitions (NTFS / BitLocker) left out — a hibernated Windows (Fast Startup) can lose data.
-
 function isWindows(d) { return /^(ntfs|ntfs3|bitlocker)$/i.test(String((d && d.fstype) || "")); }
 
 function mountName(d) {
@@ -21,9 +17,6 @@ function autoMounts(drives) {
     return m;
 }
 
-// install.sh mounts the drives not mounted yet read-only at $RUN/drives/<uuid> (to browse them)
-// before the window detects drives: such a mount is not where the drive lives — it counts as not
-// mounted (a run dir of any earlier run too: "…/hoangducdt-dot.XXXXXX/drives/…").
 const BROWSE = /\/hoangducdt-dot\.[^/]+\/drives(\/|$)/;
 function isBrowse(p, runDir) {
     p = String(p || "");
@@ -34,12 +27,6 @@ function unbrowse(drives, runDir) {
 }
 
 const under = (p, m) => !!m && (p === m || p.indexOf(m.replace(/\/+$/, "") + "/") === 0);
-// What is wrong with a folder picked for the install:
-//   ""          fine
-//   "relative"  not an absolute path
-//   "temp"      the installer's temporary browse place (gone once the install starts)
-//   "unmounted" under /mnt or /media but on no drive that is (or will be) mounted there — the
-//               folder would end up on the system drive (or the module refuses it)
 function pathIssue(p, drives, future, runDir) {
     p = String(p || "").trim();
     if (!p) return "";
@@ -53,7 +40,6 @@ function pathIssue(p, drives, future, runDir) {
     return "";
 }
 
-// a list of folders ("a;b;c", e.g. the Steam libraries): trimmed, no trailing "/", no duplicates
 function splitDirs(v) {
     const out = [];
     for (let x of String(v || "").split(";")) {
@@ -65,8 +51,6 @@ function splitDirs(v) {
 function addDir(v, p) { return splitDirs(String(v || "") + ";" + p).join(";"); }
 function removeDir(v, p) { return splitDirs(v).filter(x => x !== p).join(";"); }
 
-// A drive's mount point changed (the "Ổ dữ liệu" step): the folders (kinds dir / dirs) picked on it
-// follow it. Returns the new values, or null when nothing moved.
 function remap(values, opts, before, after) {
     const moves = [];
     for (const k in before || {}) if (after && after[k] && after[k] !== before[k]) moves.push([before[k], after[k]]);

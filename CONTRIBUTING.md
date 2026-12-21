@@ -69,6 +69,8 @@ bước trên cho mọi pull request.
 11. **Tài liệu ba bản:** mọi tài liệu ở gốc repo (trừ `CHANGELOG.md`, `CREDITS.md`) và trong `docs/`, kể cả
     `ROADMAP.md`, có bản tiếng Việt (`X.md`, bản gốc), tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
     `tests/translations.test.js` báo khi các bản lệch nhau.
+12. **Không viết chú thích trong mã** (kể cả test, script, workflow): mã phải tự nói, lý do ghi ở tài liệu,
+    commit hoặc tên test. `node scripts/comments.js` liệt kê, `--fix` xoá; `tests/no-comments.test.js` chặn.
 
 ## Commit
 

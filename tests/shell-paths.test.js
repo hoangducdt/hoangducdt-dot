@@ -1,6 +1,3 @@
-// Shell code the tests hand to bash -c must not carry the checkout's path pasted in: a checkout path with
-// " or $ in it breaks out of the quotes (CodeQL js/shell-command-injection-from-environment). Tests name it
-// "$T_ROOT" (or pass it as an argument) instead — this catches a new one before code scanning does.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

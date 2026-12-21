@@ -1,8 +1,4 @@
 # shellcheck shell=bash
-# The system paths the modules write (root_write / root_append / backup_root / root_dir_note) — the
-# only ones scripts/restore.sh puts back or removes with sudo: manifest.tsv is a file of the user's,
-# a "root" line naming /etc/passwd or a sudoers file must not reach sudo (audit 4 R2#6).
-# tests/restore-state.test.js checks every literal path in modules/ is accepted here.
 root_path_ok() {
     local p="$1"
     case "$p" in /*) ;; *) return 1 ;; esac
@@ -20,7 +16,4 @@ root_path_ok() {
     return 1
 }
 
-# root's record of the system files a run saved, "sha256<TAB>mode<TAB>path" a line: written by
-# lib/common.sh backup_root, checked by scripts/restore.sh before a saved copy (a file of the user's)
-# goes back (audit 5 R2#2). $1: the run (default: that of $BACKUP). DOT_ROOT_LEDGER: tests only.
 root_ledger() { printf '%s/%s.sums' "${DOT_ROOT_LEDGER:-/var/lib/hoangducdt-dot/backups}" "${1:-${BACKUP##*/}}"; }

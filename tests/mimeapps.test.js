@@ -1,12 +1,8 @@
-// 4.7 giám sát B: home/.config/mimeapps.list must only name .desktop files a package of the
-// installer ships — an id an app writes for itself when it first runs (jetbrainsd, the Claude Code
-// URL handler, a downloader's own id) does not exist on a fresh install. Apps add those back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 const root = path.join(__dirname, "..");
 
-// desktop id → the package that ships it (/usr/share/applications)
 const SHIPPED = {
     "firefox.desktop": "firefox", "org.kde.ark.desktop": "ark", "gnome-disk-image-mounter.desktop": "gnome-disk-utility",
     "gimp.desktop": "gimp", "micro.desktop": "micro", "org.gnome.Nautilus.desktop": "nautilus",
@@ -22,7 +18,6 @@ test("mimeapps.list names only .desktop files of packages the installer installs
     }
 });
 
-// 5.4: with no inode/directory default, kitty's kitty-open.desktop wins and "open folder" opens a terminal
 test("mimeapps.list opens folders in the file manager (not kitty-open)", () => {
     const t = fs.readFileSync(path.join(root, "home/.config/mimeapps.list"), "utf8");
     assert.match(t, /^\[Default Applications\][^[]*^inode\/directory=org\.gnome\.Nautilus\.desktop$/m);

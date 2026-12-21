@@ -17,13 +17,11 @@
 # default: off
 # group: Riêng của máy
 
-# The shell's own Google Drive (hoangducdt-sell 6.160): the same program as OneDrive, a service of its own
-# (lib/clouddrive.sh). 20-sell leaves the group to this module (SELL_GROUPS_OWNED).
 main() {
     local rc=0
     cloud_drive gdrive "Google Drive" "${GDRIVE_DIR:-}" || rc=$?
     dry && return 0
     [ "$rc" = 1 ] && return 1
-    [ "$rc" = 2 ] && return 0 # (said: it goes on in Settings)
+    [ "$rc" = 2 ] && return 0
     next_step sell-gdrive-login
 }

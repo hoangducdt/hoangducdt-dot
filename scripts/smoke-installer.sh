@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# smoke-installer.sh — the graphical installer (demo: nothing is installed) in a real niri, headless
-# (cage → niri → qs, software rendering): every step of the wizard shown, then the summary with the AUR
-# review on: its packages listed and fetched (paru and pacman faked), Install pressed → held back while
-# they wait for a decision; review off → it starts. Fails on any QML / script error.
-# Own HOME / runtime dir / session bus, no system bus. Needs: qs, niri, cage, dbus-run-session.
-# SMOKE_SHOTS=<dir>: a picture of each run (grim).
 set -uo pipefail
 dot="$(cd "$(dirname "$0")/.." && pwd)"
 for c in qs niri cage dbus-run-session; do command -v "$c" >/dev/null || { echo "smoke-installer: missing $c" >&2; exit 2; }; done
@@ -17,7 +11,6 @@ n="${!#}"; mkdir -p "$n"; printf 'pkgbase = %s\n' "$n" > "$n/.SRCINFO"; printf '
 SH
 cat > "$t/bin/pacman" <<'SH'
 #!/bin/bash
-# only these two are missing, and only in the AUR
 case "$1" in
     -T) shift; for p in "$@"; do case "$p" in rider|powershell-bin) echo "$p" ;; esac; done; exit 127 ;;
     -Qq) [ $# -gt 1 ] && exit 1 ;;
@@ -28,7 +21,6 @@ SH
 for c in sudo pkexec systemctl; do printf '#!/bin/sh\nexit 1\n' > "$t/bin/$c"; done
 chmod +x "$t"/bin/*
 bad=""
-# run <name> <seconds> <VAR=value…>: one start of the installer → $t/<name>.log
 run() {
     local name="$1" secs="$2" rt; shift 2
     rt="$t/r-$name"; mkdir -p "$rt"; chmod 700 "$rt"

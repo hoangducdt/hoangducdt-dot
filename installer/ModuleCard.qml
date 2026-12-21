@@ -1,13 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 
-// One module on the choose page: title, description, switch (locked when required).
 Rectangle {
     id: root
     property string title: ""
     property string desc: ""
-    property string detail: ""             // technical (shown on demand)
-    property string warn: ""               // what it removes / overwrites
+    property string detail: ""
+    property string warn: ""
     property bool showDetail: false
     property bool checked: false
     property bool required: false
@@ -20,7 +19,6 @@ Rectangle {
     border.color: checked ? Qt.alpha(Ui.primary, 0.45) : Ui.outlineVariant
     Behavior on color { ColorAnimation { duration: 120 } }
 
-    // (first: the "Chi tiết kỹ thuật" line above it gets its own clicks)
     MouseArea { anchors.fill: parent; enabled: !root.required; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled() }
     RowLayout {
         anchors.fill: parent
@@ -39,8 +37,6 @@ Rectangle {
                 Icon { icon: "warning"; fill: 1; font.pixelSize: 16; color: Ui.error; Layout.alignment: Qt.AlignTop }
                 Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: root.warn; wrapMode: Text.Wrap; font.family: Ui.font; font.pixelSize: 12; color: Ui.error }
             }
-            // the technical detail, on demand (its own click area: it never toggles the part)
-            // (the click area beside the row, not in it: a layout's children take no anchors)
             Item {
                 visible: root.detail !== ""
                 implicitWidth: detailRow.implicitWidth; implicitHeight: detailRow.implicitHeight
@@ -55,7 +51,6 @@ Rectangle {
             }
             Text { textFormat: Text.PlainText; visible: root.showDetail; Layout.fillWidth: true; text: root.detail; wrapMode: Text.Wrap; font.family: Ui.font; font.pixelSize: 11; color: Ui.outline }
         }
-        // switch / lock
         Icon { visible: root.required; icon: "lock"; color: Ui.outline }
         Rectangle {
             visible: !root.required

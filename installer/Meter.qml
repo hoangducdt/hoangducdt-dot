@@ -1,6 +1,5 @@
 import QtQuick
 
-// Progress bar (0..1), rounded, animated.
 Rectangle {
     property real value: 0
     property color tint: Ui.primary

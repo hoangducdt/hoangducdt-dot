@@ -1,7 +1,3 @@
-// dev/vm-cachyos.sh (the clean test VM, 4.22) and dev/vm-tty.py: root never writes through a link in
-// the user's VM folder (audit 5 R2#8); `stop` on a VM already off ends cleanly (R1#11), `run` never
-// pulls the overlay from under a running VM; ssh takes keys only, root's password locked (R2#13);
-// vm-tty.py stops the ssh at its timeout and types non-ASCII keys as they are (R1#12).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
@@ -16,7 +12,7 @@ function harness() {
     for (const n of ["truncate", "sgdisk", "losetup", "mkfs.fat", "mkfs.btrfs", "mount", "umount", "pacstrap", "qemu-img", "qemu-system-x86_64", "runuser", "mktemp", "limine"])
         fake(n, `echo "${n} $*" >> "${log}"`);
     fake("sleep", "true");
-    fake("socat", "exit 1");   // (no monitor socket: the VM is off)
+    fake("socat", "exit 1");
     const env = { ...process.env, PATH: bin + ":/usr/bin:/bin", VM_DIR: vm };
     delete env.SUDO_USER;
     const calls = () => fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
@@ -40,7 +36,6 @@ test("vm-cachyos build (root): a link in the VM folder is refused before anythin
             fs.unlinkSync(l);
         }
         const src = fs.readFileSync(VM, "utf8");
-        // root builds in a folder of its own, the user copies the result into the VM folder
         assert.match(src, /mktemp -d \/var\/tmp\//);
         assert.match(src, /runuser -u "\$owner"/);
         assert.doesNotMatch(src, /> "\$dir\/pacstrap\.log"/);
@@ -96,7 +91,6 @@ test("vm-tty.py: the ssh is stopped at VM_TTY_TIMEOUT (exit 124, no hang); non-A
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// 2026-12-10 (audit 6): a missing tool / QEMU without its display modules said up front, with the package
 test("vm-cachyos run: QEMU without the egl-headless display → the packages to install, nothing started", () => {
     const h = harness();
     try {
@@ -109,12 +103,10 @@ test("vm-cachyos run: QEMU without the egl-headless display → the packages to 
     } finally { h.done(); }
 });
 
-// audit 10 R4#4: `shot` under VM_GL=1 (the default: egl-headless) — the monitor writes no screendump,
-// and magick's "unable to open image …/shot.ppm" said nothing of why
 test("shot: explains VM_GL=1 instead of a magick error", () => {
     const h = harness();
     try {
-        h.fake("socat", "cat > /dev/null; exit 0");      // a monitor that answers, writes nothing
+        h.fake("socat", "cat > /dev/null; exit 0");
         h.fake("magick", `echo "magick $*" >> "${path.join(h.d, "calls")}"; echo "magick: unable to open image" >&2; exit 1`);
         const r = spawnSync("bash", [VM, "shot", path.join(h.d, "out.png")], { encoding: "utf8", env: h.env, timeout: 30000 });
         assert.equal(r.status, 2, r.stderr);

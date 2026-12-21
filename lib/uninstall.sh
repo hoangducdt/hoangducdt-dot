@@ -1,11 +1,4 @@
 # shellcheck shell=bash
-# install.sh --uninstall (5.7 C1): what this installer added, taken away —
-#   1. the shell's own uninstall (its links, niri includes, root helpers): its scripts/install.sh
-#   2. every install run undone, newest first (scripts/restore.sh: files, services, groups, firewall
-#      rules, network profiles, mount points); runs already undone are skipped by restore.sh
-#   3. the packages the runs added (packages-before/after.txt) listed with the command to remove
-#      them — never removed by itself: a package the system needs since would go too
-# Asked first on a terminal (DOT_YES=1: not asked). Needs t / say (lib/i18n.sh), DOT.
 uninstall_main() {
     local dry="${1:-}" base="$HOME/.dotfiles-backup" sd="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" r rc=0 added
     if [ -z "$dry" ] && [ -z "${DOT_YES:-}" ] && [ -t 0 ]; then

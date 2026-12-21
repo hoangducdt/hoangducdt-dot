@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# vm-snap.sh <name> — inside the test VM (dev/vm-cachyos.sh): note the system's state into
-# ~/snap-<name>/ to compare before / after an install, --restore, --uninstall (4.22):
-#   packages, enabled units, the login shell, and a checksum of every file under /etc,
-#   /usr/share/sddm, /usr/lib/hoangducdt, /usr/local (pacman's own databases left out).
-#   diff -r ~/snap-before ~/snap-after
 set -euo pipefail
 out="$HOME/snap-${1:?name}"; rm -rf "$out"; mkdir -p "$out"
 pacman -Qq > "$out/packages"

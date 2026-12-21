@@ -12,15 +12,10 @@
 # group: Hệ thống
 main() {
     pkg_install openrgb || return 1
-    # RAM sticks and most motherboard controllers sit on the SMBus: OpenRGB reaches them through
-    # /dev/i2c-* (the package's udev rules give the logged-in user access — every program of theirs can
-    # read / write those buses raw: said in the detail above, audit 11 R2#9; loading i2c-dev only when
-    # OpenRGB sees an SMBus device is not possible — it sees none without i2c-dev)
     printf 'i2c-dev\n' | root_write /etc/modules-load.d/hoangducdt-i2c-dev.conf || soft_fail "Không ghi được %1" /etc/modules-load.d/hoangducdt-i2c-dev.conf
     as_root modprobe i2c-dev || soft_fail "Không nạp được module %1" i2c-dev
     as_root udevadm control --reload-rules
     as_root udevadm trigger
-    # the shell's switch stays the user's: OpenRGB probes the SMBus when it starts (sell docs/6.143)
     info "Bật và chọn hiệu ứng trong Cài đặt → Đèn RGB của shell"
     return 0
 }

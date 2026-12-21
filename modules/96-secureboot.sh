@@ -14,15 +14,10 @@
 # default: off
 # group: Hệ thống
 main() {
-    # (5.7 C4) the firmware's state from sbctl itself; nothing enrolled outside Setup Mode
     [ -d "${DOT_EFI:-/sys/firmware/efi}" ] || { info "Máy không khởi động UEFI — bỏ qua Secure Boot"; return 0; }
-    # not in Setup Mode (the firmware's own variable) and no keys of our own: nothing sbctl could do —
-    # not installed at all (its pacman hook printed "not signing!" at every transaction, audit 4 R4#F7)
     local sm="${DOT_EFI:-/sys/firmware/efi}/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c"
     local keys="${DOT_SBCTL_KEYS:-}"
     [ -n "$keys" ] || for keys in /var/lib/sbctl/keys /usr/share/secureboot/keys; do [ -d "$keys" ] && break; done
-    # UEFI without any Secure Boot variable (OVMF without secboot, old firmware): nothing to enroll in
-    # (sbctl was installed and the firmware called "vendor keys present" — audit 6 R3#BK5-L1)
     if [ -d "${DOT_EFI:-/sys/firmware/efi}/efivars" ] && ! [ -e "$sm" ] && ! [ -d "$keys" ]; then
         soft_fail "Secure Boot: firmware không hỗ trợ Secure Boot (không có biến SetupMode) — bỏ qua"
         return 0
@@ -33,7 +28,7 @@ main() {
     fi
     pkg_install sbctl || return 1
     local st setup on own f unsigned=()
-    st="$(sbctl status --json 2>/dev/null)"   # (no root needed to read it)
+    st="$(sbctl status --json 2>/dev/null)"
     setup=$(grep -o '"setup_mode": *[a-z]*' <<< "$st" | grep -c true); on=$(grep -o '"secure_boot": *[a-z]*' <<< "$st" | grep -c true)
     own=$(grep -o '"installed": *[a-z]*' <<< "$st" | grep -c true)
     sb_sign_all() {

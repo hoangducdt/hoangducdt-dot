@@ -72,15 +72,6 @@
 # hint: DNS_OVER_TLS | Mã hoá truy vấn DNS để nhà mạng không đọc được. "Khi máy chủ hỗ trợ" an toàn nhất: không hỗ trợ thì vẫn dùng bình thường.
 # hint[en]: DNS_OVER_TLS | Encrypts DNS lookups so the network can't read them. "When the server supports it" is safest: it still works when it doesn't.
 # hint[zh]: DNS_OVER_TLS | 加密 DNS 查询，使网络无法读取。“DNS 服务器支持时”最稳妥：不支持时仍可正常使用。
-# The DNS picked is also NetworkManager's global DNS: it overrides every connection's (Wi-Fi, every
-# network, new ones too) — in the wired profile alone, Wi-Fi kept the router's. "IP#name" (DoT) →
-# dns+tls://IP#name ([IPv6]); the DoT mode becomes every connection's default. auto (or nothing
-# typed) → our file goes: each network's own DNS again.
-# The shell's DNS switch writes the same file afterwards (its root helper nm-dns, first line "# hoangducdt…").
-# NetworkManager's systemd-resolved plugin takes no global DNS (dns+tls:// is for dnsconfd only): with it
-# alone resolved had no server and used its built-in fallback, without DoT (audit 11 R4#1). The servers and
-# the DoT mode also go to resolved itself (a drop-in, every domain, no fallback of its own); NM's file is
-# kept: with a global DNS it gives resolved no per-network (router) DNS beside the one picked.
 NM_DNS_CONF=/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf
 RESOLVED_DNS_CONF=/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf
 nm_dns_uri() {
@@ -119,24 +110,20 @@ nm_global_dns() {
 
 main() {
     local dev="${IFACE:-}" mac name
-    # no pick: the first wired card
     [ -n "$dev" ] || dev="$(bash "$DOT/lib/detect.sh" | awk -F'\t' '$1 == "iface" { print $2; exit }')"
     if [ -z "$dev" ]; then warn "Không tìm thấy card mạng dây — bỏ qua."; return 0; fi
     name="${LAN_NAME:-$dev}"
-    # values checked before anything changes (a bad one would leave the machine without a profile)
     [[ "$name" =~ ^[A-Za-z0-9_-]{1,15}$ ]] || { warn "Tên card không hợp lệ: '%1' (chữ, số, _ -; tối đa 15 ký tự)" "$name"; return 1; }
     case "${DNS_OVER_TLS:-no}" in yes|opportunistic|no) ;; *) warn "DNS-over-TLS phải là yes/opportunistic/no"; return 1 ;; esac
-    # the DNS: a provider's primary + backup (lib/dns.tsv), the network's own (auto), or typed (custom)
     case "${DNS_PROVIDER:-custom}" in
         custom) ;;
         auto) DNS_IPV4="" DNS_IPV6="" DNS_OVER_TLS="${DNS_OVER_TLS:-no}" ;;
         *)
-            # the main provider's two servers, then each backup provider's, in the order picked
             local row p fb used=",$DNS_PROVIDER,"; row=$(awk -F'\t' -v p="$DNS_PROVIDER" '$1 == p { print; exit }' "$DOT/lib/dns.tsv")
             [ -n "$row" ] || { warn "Không biết nhà cung cấp DNS: %1" "$DNS_PROVIDER"; return 1; }
             DNS_IPV4=$(cut -f2 <<< "$row"); DNS_IPV6=$(cut -f3 <<< "$row")
             for p in ${DNS_FALLBACK//,/ }; do
-                [ "$p" = auto ] && continue                       # (an older single choice: none)
+                [ "$p" = auto ] && continue
                 [[ "$used" == *",$p,"* ]] && continue; used+="$p,"
                 fb=$(awk -F'\t' -v p="$p" '$1 == p { print; exit }' "$DOT/lib/dns.tsv")
                 [ -n "$fb" ] || { warn "Không biết nhà cung cấp DNS dự phòng: %1" "$p"; return 1; }
@@ -155,9 +142,6 @@ main() {
         if [ -n "$mac" ] || dry; then printf '[Match]\nMACAddress=%s\n\n[Link]\nName=%s\n' "$mac" "$name" | root_write /etc/systemd/network/10-lan.link || { warn "Không ghi được 10-lan.link"; return 1; }; fi
     fi
     svc_enable --now systemd-resolved.service
-    # avahi announces this machine on the LAN; systemd-resolved announcing it too makes avahi
-    # rename it (<host>-2.local). resolved keeps resolving .local (nsswitch goes through it), stops
-    # announcing; LLMNR off (the firewall drops its answers anyway).
     if pacman -Q avahi >/dev/null 2>&1; then
         local mdns=$'[Resolve]\nMulticastDNS=resolve\nLLMNR=no'
         dry && printf '%s\n' "$mdns" | sed 's/^/[dry-run]   /'
@@ -165,11 +149,7 @@ main() {
             && as_root systemctl try-reload-or-restart systemd-resolved.service \
             || soft_fail "Không ghi được cấu hình mDNS của systemd-resolved"
     fi
-    # the profile bound to the (new) name, effective after reboot. Run again, the existing "Wired"
-    # (the one in use) is changed in place — deleting it would drop the network mid-install.
     local dns4="${DNS_IPV4:-}" dns6="${DNS_IPV6:-}"
-    # a static address gets no DNS from DHCP: "auto" there means the gateway (the router answers DNS
-    # on almost every home network) — never an empty list (no lookups at all on IPv4-only) (R3#10)
     if [ -n "${STATIC_IPV4:-}" ] && [ -z "$dns4" ]; then
         dns4="$GATEWAY_IPV4"; info "DNS: IP tĩnh không nhận DNS tự động — dùng gateway %1" "$GATEWAY_IPV4"
     fi
@@ -180,7 +160,7 @@ main() {
         if [ -n "${STATIC_IPV4:-}" ]; then mod+=(ipv4.method manual ipv4.addresses "$STATIC_IPV4" ipv4.gateway "${GATEWAY_IPV4:-}")
         else mod+=(ipv4.method auto ipv4.addresses "" ipv4.gateway ""); fi
         mod+=(ipv4.dns "$dns4" ipv6.dns "$dns6")
-        nm_note_change Wired                  # (its file saved: --restore puts it back)
+        nm_note_change Wired
         as_root nmcli "${mod[@]}" || { warn "nmcli không sửa được profile 'Wired'"; return 1; }
         info "Profile 'Wired' đã cập nhật; có hiệu lực sau khi khởi động lại."
         return 0
@@ -194,6 +174,6 @@ main() {
     [ -n "$dns6" ] && args+=(ipv6.dns "$dns6")
     as_root nmcli "${args[@]}" || { warn "nmcli không tạo được profile — giữ profile cũ"; return 1; }
     as_root nmcli con modify "Wired-new" connection.id "Wired" || return 1
-    nm_note_new Wired                         # (--restore deletes it)
+    nm_note_new Wired
     info "Profile 'Wired' đã tạo; có hiệu lực sau khi khởi động lại."
 }

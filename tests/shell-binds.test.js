@@ -1,7 +1,3 @@
-// The shell's niri keys (hoangducdt-sell niri/sell.kdl) must be free in this repo's keybinds: the installer
-// puts the two together, and a key both bind is never the shell's (audit 8 R3#M1: the recorder's pause key
-// was one keybinds.kdl already used). The keys older than that check niri's own defaults hold too (the
-// shell's README says so). Run against the shell checked out beside this repo (CI clones it there).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");

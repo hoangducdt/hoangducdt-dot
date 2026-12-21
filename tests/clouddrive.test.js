@@ -18,7 +18,7 @@ function run(to, refuse, before, build = "exit 0") {
     fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
     fs.writeFileSync(path.join(sell, "scripts/install.sh"), "echo fuse3\n");
     fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), build + "\n");
-    fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), `#!/bin/sh\n${refuse ? 'echo "config: refused" >&2; exit 1' : "exit 0"}\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), `#!/bin/sh\n[ "$3" = folder ] && [ -e "$4" ] && echo existed >> "$HOME/folder-check"\n${refuse ? 'echo "config: refused" >&2; exit 1' : "exit 0"}\n`, { mode: 0o755 });
     const script = `
 dry() { return 1; }; warn() { echo "warn $*"; }; soft_fail() { echo "soft_fail $1"; }; info() { :; }
 untrusted() { "$@"; }; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
@@ -73,4 +73,16 @@ test("cloud_drive: a failed build leaves the drive marked as chosen, with its fo
     try { assert.equal(fs.readFileSync(pend(home), "utf8"), "\n", "the default folder"); } finally { fs.rmSync(home, { recursive: true, force: true }); }
     ({ r, home } = run("<home>/Mây/G", false));
     try { assert.match(r.stdout, /rc=0/); assert.ok(!fs.existsSync(pend(home))); } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// sell audit 6.160.8 N9: the folder was made before the shell's program checked it — one inside the other
+// drive's mount was made (and sent to that cloud), then removed there. Checked first now, made once taken.
+test("cloud_drive: the folder is checked before anything is made", () => {
+    for (const refuse of [true, false]) {
+        const { r, home } = run("<home>/OneDrive/a/Google", refuse);
+        try {
+            assert.ok(!fs.existsSync(path.join(home, "folder-check")), "made before the check: " + r.stdout + r.stderr);
+            assert.equal(fs.existsSync(path.join(home, "OneDrive")), !refuse);
+        } finally { fs.rmSync(home, { recursive: true, force: true }); }
+    }
 });

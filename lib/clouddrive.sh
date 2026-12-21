@@ -4,7 +4,7 @@
 # picked, its service on for the next login.
 #   cloud_drive <onedrive|gdrive> <name shown> <folder, or "" = the default>   → 0 = installed and on
 cloud_drive() {
-    local a="$1" name="$2" to="${3%"${3##*[!/]}"}" dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" pk err made=""
+    local a="$1" name="$2" to="${3%"${3##*[!/]}"}" dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" pk err
     # (a dry run's plan comes before the shell is downloaded: what would be done, nothing asked of it)
     if dry; then
         echo "[dry-run] pkg_install <$dir/scripts/install.sh --list $a>; $dir/scripts/onedrive-build.sh;${to:+ sell-onedrive --account $a folder $to;} systemctl --user enable sell-$a.service"
@@ -26,25 +26,18 @@ cloud_drive() {
     local pend="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/$a/install-pending"
     mkdir -p -- "$(dirname -- "$pend")" && printf '%s\n' "$to" > "$pend"
     untrusted bash "$dir/scripts/onedrive-build.sh" >/dev/null || { soft_fail "%1: chưa build được — Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }
-    # (a drive only root writes to: said now, not at the first login)
-    if [ -n "$to" ] && ! [ -d "$to" ]; then
-        # (the first folder made: all from it down are this run's, taken back if the folder is refused)
-        made="$to"; while [ ! -e "$(dirname -- "$made")" ]; do made="$(dirname -- "$made")"; done
-        untrusted mkdir -p -- "$to" || { soft_fail "%1: không tạo được thư mục %2 — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"; return 2; }
-    fi
-    # the folder picked, kept by the shell's own program in its settings: nothing to set again there. Refused
-    # (it holds files…): not turned on in another place the user did not pick
+    # the folder picked, kept by the shell's own program in its settings: nothing to set again there — checked
+    # before anything is made (one inside the other drive's mount was made there, sent to that cloud, then
+    # removed — sell audit 6.160.8 N9). Refused (it holds files…): not turned on in a place not picked
     if [ -n "$to" ] && ! err="$(untrusted "$HOME/.local/bin/sell-onedrive" --account "$a" folder "$to" 2>&1)"; then
         printf '%s\n' "$err" >&2
-        # (empty folders left in the other cloud drive would be sent there: those made here go, parents too —
-        # sell audit 6.160.8 R1-14)
-        if [ -n "$made" ]; then
-            local p="$to"
-            while untrusted rmdir -- "$p" 2>/dev/null && [ "$p" != "$made" ]; do p="$(dirname -- "$p")"; done
-        fi
         rm -f -- "$pend"   # (built: the folder is picked again in Settings)
         soft_fail "%1: không dùng được thư mục %2 (phải trống, không chứa thư mục nhà, không trùng ổ đám mây kia) — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"
         return 2
+    fi
+    # (a drive only root writes to: said now, not at the first login)
+    if [ -n "$to" ] && ! [ -d "$to" ]; then
+        untrusted mkdir -p -- "$to" || { soft_fail "%1: không tạo được thư mục %2 — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"; return 2; }
     fi
     systemctl --user enable "sell-$a.service" 2>/dev/null \
         || { soft_fail "%1: chưa bật được — bật trong Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }

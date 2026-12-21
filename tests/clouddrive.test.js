@@ -22,9 +22,10 @@ function run(to, refuse, before, build = "exit 0") {
     const script = `
 dry() { return 1; }; warn() { echo "warn $*"; }; soft_fail() { echo "soft_fail $1"; }; info() { :; }
 untrusted() { "$@"; }; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
-. "${root}/lib/mounts.sh"; . "${root}/lib/clouddrive.sh"
-cloud_drive gdrive "Google Drive" "$1"; echo "rc=$?"`;
-    const r = spawnSync("bash", ["-c", script, "bash", to.replace("<home>", home)], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell, XDG_STATE_HOME: path.join(home, "state") } });
+. "$1/lib/mounts.sh"; . "$1/lib/clouddrive.sh"
+cloud_drive gdrive "Google Drive" "$2"; echo "rc=$?"`;
+    // (the paths are arguments, not spliced into the script: CodeQL js/shell-command-constructed-from-input)
+    const r = spawnSync("bash", ["-c", script, "bash", root, to.replace("<home>", home)], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell, XDG_STATE_HOME: path.join(home, "state") } });
     return { r, home };
 }
 

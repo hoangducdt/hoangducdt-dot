@@ -10,21 +10,21 @@ const { spawnSync } = require("node:child_process");
 
 const root = path.join(__dirname, "..");
 
-function run(to, refuse, before) {
+function run(to, refuse, before, build = "exit 0") {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "clouddrive-"));
     if (before) before(home);
     const sell = path.join(home, "sell");
     fs.mkdirSync(path.join(sell, "scripts"), { recursive: true });
     fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
     fs.writeFileSync(path.join(sell, "scripts/install.sh"), "echo fuse3\n");
-    fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), "exit 0\n");
+    fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), build + "\n");
     fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), `#!/bin/sh\n${refuse ? 'echo "config: refused" >&2; exit 1' : "exit 0"}\n`, { mode: 0o755 });
     const script = `
 dry() { return 1; }; warn() { echo "warn $*"; }; soft_fail() { echo "soft_fail $1"; }; info() { :; }
 untrusted() { "$@"; }; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
 . "${root}/lib/mounts.sh"; . "${root}/lib/clouddrive.sh"
 cloud_drive gdrive "Google Drive" "$1"; echo "rc=$?"`;
-    const r = spawnSync("bash", ["-c", script, "bash", to.replace("<home>", home)], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell } });
+    const r = spawnSync("bash", ["-c", script, "bash", to.replace("<home>", home)], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell, XDG_STATE_HOME: path.join(home, "state") } });
     return { r, home };
 }
 
@@ -55,4 +55,19 @@ test("cloud_drive: a folder taken is made and the service turned on", () => {
         assert.match(r.stdout, /rc=0/);
         assert.ok(fs.statSync(path.join(home, "Mây/Google Drive")).isDirectory());
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+// sell audit 6.160.8 R1-13: the shell's "Reinstall" turns on the drives the install chose — marked before the
+// build, with the folder; the mark gone once on
+test("cloud_drive: a failed build leaves the drive marked as chosen, with its folder; on, the mark goes", () => {
+    const pend = h => path.join(h, "state/hoangducdt/gdrive/install-pending");
+    let { r, home } = run("<home>/Mây/G", false, null, "exit 4");
+    try {
+        assert.match(r.stdout, /rc=2/);
+        assert.equal(fs.readFileSync(pend(home), "utf8"), path.join(home, "Mây/G") + "\n");
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+    ({ r, home } = run("", false, null, "exit 4"));
+    try { assert.equal(fs.readFileSync(pend(home), "utf8"), "\n", "the default folder"); } finally { fs.rmSync(home, { recursive: true, force: true }); }
+    ({ r, home } = run("<home>/Mây/G", false));
+    try { assert.match(r.stdout, /rc=0/); assert.ok(!fs.existsSync(pend(home))); } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

@@ -21,6 +21,10 @@ cloud_drive() {
     [ -n "$pk" ] || { warn "%1: bản shell này chưa có — cập nhật shell rồi chạy lại" "$name"; return 1; }
     # shellcheck disable=SC2086  # (package names: one word each)
     pkg_install $pk || return 1
+    # (this drive chosen, its folder: Settings' "Reinstall" after a failed build turns on only the drives
+    # marked so, each in its folder — sell audit 6.160.8 R1-13; gone once it is on)
+    local pend="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/$a/install-pending"
+    mkdir -p -- "$(dirname -- "$pend")" && printf '%s\n' "$to" > "$pend"
     untrusted bash "$dir/scripts/onedrive-build.sh" >/dev/null || { soft_fail "%1: chưa build được — Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }
     # (a drive only root writes to: said now, not at the first login)
     if [ -n "$to" ] && ! [ -d "$to" ]; then
@@ -38,11 +42,13 @@ cloud_drive() {
             local p="$to"
             while untrusted rmdir -- "$p" 2>/dev/null && [ "$p" != "$made" ]; do p="$(dirname -- "$p")"; done
         fi
+        rm -f -- "$pend"   # (built: the folder is picked again in Settings)
         soft_fail "%1: không dùng được thư mục %2 (phải trống, không chứa thư mục nhà, không trùng ổ đám mây kia) — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"
         return 2
     fi
     systemctl --user enable "sell-$a.service" 2>/dev/null \
         || { soft_fail "%1: chưa bật được — bật trong Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }
+    rm -f -- "$pend"
     # (enabled, not started: the installer runs before the session — sell audit 6.159.10 R3-11)
     # (signing in needs a browser and the person: a step the shell shows until done — audit 11 R4#4)
     info "%1: đã cài, chạy từ lần đăng nhập niri tới. Đăng nhập tài khoản: biểu tượng trên khay, hoặc Cài đặt → Ổ mạng & đám mây" "$name"

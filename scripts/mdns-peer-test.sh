@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Kiểm phân giải "<tên>.local" của MỘT MÁY KHÁC khi LAN không có máy nào: dựng network namespace
-# + cặp veth, trong đó một responder mDNS nhỏ trả lời cho tên đó, rồi hỏi qua systemd-resolved
-# (resolvectl) và NSS (getent). systemd-resolved bỏ qua gói mDNS từ chính địa chỉ của máy, nên
-# avahi-publish trên cùng máy không thử được — cần một "máy" có địa chỉ riêng.
-# Cần sudo (ip netns). Dọn sạch khi thoát.  Dùng: scripts/mdns-peer-test.sh [tên.local]
 set -euo pipefail
 name="${1:-fakepeer.local}"
 ns=mdnstest host_if=vmdh0 peer_if=vmdp0 host_ip=10.77.0.1 peer_ip=10.77.0.2
@@ -29,7 +24,6 @@ while True:
     d, _ = s.recvfrom(9000)
     if struct.unpack('!H', d[2:4])[0] & 0x8000 or q not in d.lower():
         continue
-    # one A record, cache-flush bit, TTL 120
     s.sendto(struct.pack('!HHHHHH', 0, 0x8400, 0, 1, 0, 0) + enc(name) + struct.pack('!HHIH', 1, 0x8001, 120, 4) + ip,
              ('224.0.0.251', 5353))
 EOF
@@ -39,7 +33,7 @@ sudo ip link add "$host_if" type veth peer name "$peer_if"
 sudo ip link set "$peer_if" netns "$ns"
 sudo ip addr add "$host_ip/24" dev "$host_if"; sudo ip link set "$host_if" up
 sudo ip -n "$ns" addr add "$peer_ip/24" dev "$peer_if"; sudo ip -n "$ns" link set "$peer_if" up
-sleep 2                                          # resolved picks up the new link
+sleep 2
 resolvectl mdns "$host_if"
 sudo ip netns exec "$ns" python3 -I "$tmp/resp.py" "$name" "$peer_ip" & resp=$!
 sleep 1

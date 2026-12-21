@@ -1,12 +1,8 @@
-// GitHub workflows: what a step sees (audit 11 R2#10).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs"), path = require("node:path");
 const DIR = path.join(__dirname, "..", ".github", "workflows");
 
-// audit 11 R2#10: the lint job installed ESLint from npm (packages of strangers, their install scripts run)
-// with the checkout's GITHUB_TOKEN still in .git/config — a job that runs npm keeps no credentials and runs
-// no package scripts
 test("a job that runs npm has persist-credentials: false and --ignore-scripts", () => {
     const bad = [];
     for (const f of fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))) {

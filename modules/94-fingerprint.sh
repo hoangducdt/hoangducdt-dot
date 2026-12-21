@@ -11,11 +11,6 @@
 # default: auto
 # group: Hệ thống
 
-# A reader libfprint supports: the plugged USB devices' ids (sysfs) against libfprint's list as systemd
-# ships it (60-autosuspend-fingerprint-reader.hwdb, up to "Known unsupported devices") — usb.ids names
-# only some readers, most ELAN (04f3) / Synaptics (06cb) ones show as the vendor alone (audit 7 R3#H2).
-# Then lsusb: a device named a fingerprint reader, or a vendor that makes only readers (a reader newer
-# than the list). DOT_SYS / DOT_HWDB: tests.
 fp_reader() {
     local hwdb="${DOT_HWDB:-/usr/lib/udev/hwdb.d/60-autosuspend-fingerprint-reader.hwdb}" ids="" d v p
     if [ -r "$hwdb" ]; then
@@ -31,15 +26,12 @@ fp_reader() {
 detect() { fp_reader; }
 
 main() {
-    # sell 5.84: the lock screen runs pam_fprintd (its own PAM file) when fprintd has an enrolled finger.
     if ! fp_reader; then
         info "Không thấy cảm biến vân tay: không cài fprintd"
         return 0
     fi
-    # python-gobject: Settings deletes one finger over D-Bus (sell scripts/fprint-delete-finger.py, 5.87)
     pkg_install fprintd python-gobject || return 1
     info "Đăng ký vân tay: Cài đặt → Thông báo & Nguồn (hoặc fprintd-enroll)"
-    # (a step the shell shows until a finger is enrolled — audit 7 R4#F9)
     next_step fingerprint-enroll
     return 0
 }

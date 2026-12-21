@@ -17,13 +17,6 @@
 # default: off
 # group: Riêng của máy
 
-# The shell's own OneDrive (hoangducdt-sell 6.159): its group "onedrive" — the packages its installer
-# lists for it, then built for this user by its scripts/onedrive-build.sh (no root) and turned on
-# (lib/clouddrive.sh, shared with 78-gdrive).
-# 20-sell leaves the group to this module (SELL_GROUPS_OWNED), so OneDrive comes only when picked.
-# What this module put on a machine before (the older OneDrive: the onedrive client run by OneDriveGUI
-# or its user unit, an rclone mount of all of OneDrive) turned off — both would sync the same drive
-# beside Sell's. Their sign-ins, settings and synced folder stay (the user's files); the packages stay.
 onedrive_old_off() {
     local u f="$HOME/.config/niri/cfg/autostart.local.kdl"
     for u in onedrive.service rclone-onedrive.service; do
@@ -39,7 +32,7 @@ main() {
     cloud_drive onedrive OneDrive "${ONEDRIVE_DIR:-}" || rc=$?
     if dry; then echo "[dry-run] tắt OneDrive cũ (onedrive.service, rclone-onedrive.service, OneDriveGUI)"; return 0; fi
     [ "$rc" = 1 ] && return 1
-    [ "$rc" = 2 ] && return 0 # (said: it goes on in Settings)
+    [ "$rc" = 2 ] && return 0
     onedrive_old_off
     next_step sell-onedrive-login
 }

@@ -1,23 +1,11 @@
-// 4.26: --restore puts the machine back exactly as it was. A whole system in a folder: a fake sudo
-// runs each command with the system's paths (/etc, /usr, /boot) moved into it, and fake systemctl /
-// usermod / gpasswd / chsh / ufw keep their state there as files. The install's own helpers
-// (lib/common.sh) change files, a folder, services, a group, the login shell and the firewall; the
-// tree is then different; scripts/restore.sh must bring every byte and mode back (packages aside:
-// they are listed, never removed).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
-// a system's own umask (022): restore.sh takes group/others write off a folder it puts back (go-w —
-// audit 4 R2#6), so a tree made under a user's 002 (a new user's default on some systems) would come
-// back 755 where it was 775 — the folder made here as /usr/share is on a real system
 process.umask(0o022);
 
-// every file and folder under d: path, mode, content hash (a symlink: its target)
 function snapshot(d) {
     const out = [];
     const walk = (p) => {
@@ -38,7 +26,6 @@ function machine() {
     const B = path.join(home, ".dotfiles-backup/20260101-000000");
     for (const x of [bin, B, R]) fs.mkdirSync(x, { recursive: true });
     const put = (rel, text, mode = 0o644) => { const f = path.join(R, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); fs.chmodSync(f, mode); };
-    // the system before the install
     put("etc/fstab", "UUID=1 / btrfs defaults 0 0\n");
     put("etc/pacman.conf", "[options]\nArchitecture = auto\n");
     put("etc/sddm.conf.d/10-mine.conf", "[Theme]\nCurrent=breeze\n", 0o600);
@@ -53,8 +40,6 @@ function machine() {
     put("state/ufw-rules", "");
     const S = path.join(R, "state");
     const w = (n, body) => fs.writeFileSync(path.join(bin, n), "#!/bin/bash\n" + body + "\n", { mode: 0o755 });
-    // sudo: the command run with /etc, /usr, /boot moved under the folder; -o/-g of install and chown
-    // dropped (not root here)
     w("sudo", `case "$1" in -v|-k) exit 0;; -n) shift;; esac
 a=(); skip=0
 for x in "$@"; do
@@ -71,7 +56,6 @@ exec "\${a[@]}"`);
 esac
 exit 0`);
     w("id", `[ "$1" = -nG ] && { cut -d' ' -f2- "${S}/groups"; exit 0; }; exec /usr/bin/id "$@"`);
-    // (state rewritten in place: its mode stays)
     w("usermod", `[ "$1" = -aG ] && { g="$(printf '%s %s\\n' "$(cat "${S}/groups")" "$2" | tr -s ' ')"; printf '%s\\n' "$g" > "${S}/groups"; }; exit 0`);
     w("gpasswd", `[ "$1" = -d ] && { g="$(tr ' ' '\\n' < "${S}/groups" | grep -vx "$3" | paste -sd' ')"; printf '%s\\n' "$g" > "${S}/groups"; }; exit 0`);
     w("getent", `echo "u:x:1000:1000::/home/u:$(cat "${S}/shell")"`);
@@ -84,7 +68,6 @@ exit 0`);
     delete) shift 2; r="$(grep -vxF "$*" "${S}/ufw-rules")"; printf '%s' "\${r:+$r$'\\n'}" > "${S}/ufw-rules";;
 esac
 exit 0`);
-    // (root's record of the saved files — /var/lib/hoangducdt-dot — beside the system folder: audit 5 R2#2)
     const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_DRY: "0", BACKUP: B, DOT_LANG: "vi", DOT_ROOT_LEDGER: path.join(d, "ledger") };
     const sh = (code) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; ${code}`], { encoding: "utf8", env });
     const restore = () => spawnSync("bash", [path.join(root, "scripts/restore.sh"), "20260101-000000"], { encoding: "utf8", env });
@@ -95,7 +78,6 @@ test("--restore round trip: files, a folder, services, a group, the login shell 
     const m = machine();
     try {
         const before = snapshot(m.R);
-        // what the modules do (the same helpers, the same order of kinds)
         const r = m.sh([
             'root_append /etc/fstab "UUID=2 /mnt/Data auto nofail 0 0"',
             'printf "[options]\\nArchitecture = auto\\nIgnorePkg = quickshell\\n" | root_write /etc/pacman.conf',
@@ -115,7 +97,6 @@ test("--restore round trip: files, a folder, services, a group, the login shell 
         const x = m.restore();
         assert.equal(x.status, 0, x.stdout + x.stderr);
         assert.deepEqual(snapshot(m.R), before, "every file, mode, folder and state back as before");
-        // a second restore changes nothing (audit 3 R1#1)
         const y = m.restore();
         assert.equal(y.status, 0);
         assert.deepEqual(snapshot(m.R), before);
@@ -123,11 +104,11 @@ test("--restore round trip: files, a folder, services, a group, the login shell 
 });
 
 test("--restore round trip: every system helper a module calls is one the round trip covers (a new kind needs its own case here)", () => {
-    // the change helpers of lib/common.sh: each one notes something restore.sh undoes
     const src = fs.readFileSync(path.join(root, "lib/common.sh"), "utf8");
     const helpers = ["root_write", "root_append", "root_dir_note", "svc_enable", "svc_disable", "group_add", "login_shell", "ufw_allow", "ufw_on", "nm_note_new", "nm_note_change"];
     for (const h of helpers) assert.match(src, new RegExp("^" + h + "\\(\\)", "m"), h);
-    const kinds = [...src.matchAll(/^#\s{3}([a-z]+)<TAB>/gm)].map(m => m[1]);
+    const kinds = [...src.matchAll(/\bmanifest ([a-z]+)\b/g)].map(m => m[1]);
+    assert.ok(kinds.length > 10, "the kinds of change are found in lib/common.sh");
     const restore = fs.readFileSync(path.join(root, "scripts/restore.sh"), "utf8");
     for (const k of kinds) assert.match(restore, new RegExp("^\\s+" + k + "\\)", "m"), "restore.sh handles " + k);
 });

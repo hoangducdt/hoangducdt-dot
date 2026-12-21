@@ -23,11 +23,9 @@
 # default: auto
 # group: Hệ thống
 
-# only on a machine with a battery (a laptop); DOT_SYS: tests
 detect() { compgen -G "${DOT_SYS:-/sys}/class/power_supply/BAT*" >/dev/null; }
 
 main() {
-    # (5.6 B9) logind's own keys; hibernate checked with logind itself (CanHibernate)
     local a b can
     can="$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null | awk '{ gsub(/"/, "", $2); print $2 }')"
     lid() {

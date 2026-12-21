@@ -2,42 +2,33 @@ import QtQuick
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 
-// Folder browser over the installer (pure QML: works under cage, no dialog app needed).
-// Places: home, the root, and every data drive — mounted ones at their mount point, the others
-// through the read-only mounts install.sh made for browsing; a folder picked on one of those is
-// returned at the place the drive will be mounted (the "Ổ dữ liệu" choice). A drive that won't be
-// mounted is listed greyed out: nothing on it can be picked (the folder would not exist after the install).
 Rectangle {
     id: root
-    property var drives: []                 // detect.drives: { uuid, label, size, mount }
-    property var browse: ({})               // uuid → read-only browse path (install.sh)
-    property var future: ({})               // uuid → where the drive will be mounted
+    property var drives: []
+    property var browse: ({})
+    property var future: ({})
     property string home: ""
-    property var checker: null              // pathProblem(p) (shell.qml): a folder that can't be used isn't picked
+    property var checker: null
     readonly property string why: checker && visible ? checker.pathProblem(result) : ""
     signal picked(string path)
     signal closed()
 
-    property string base: ""                // the place being browsed (a real path)
-    property string shownBase: ""           // what it is called in the result
-    property string dir: ""                 // current folder (real path)
+    property string base: ""
+    property string shownBase: ""
+    property string dir: ""
     function open(start: string): void {
         visible = true;
-        // the most specific place holding it (a drive before the root)
         const p = places.filter(x => !x.off && start && (start === x.shown || start.indexOf(x.shown + "/") === 0))
             .sort((a, b) => b.shown.length - a.shown.length)[0];
         if (p) { base = p.real; shownBase = p.shown; dir = p.real + start.slice(p.shown.length); }
         else { base = home; shownBase = home; dir = home; }
     }
-    // the folder as the installer will use it
-    // always absolute ("Gốc /" is shown as "": "mnt/Data" would be relative)
     readonly property string result: ("/" + shownBase + dir.slice(base.length)).replace(/\/+/g, "/").replace(/(.)\/$/, "$1")
     readonly property var places: {
         const out = [{ t: I18n.tr("Thư mục nhà"), i: "home", real: home, shown: home }, { t: I18n.tr("Gốc /"), i: "folder", real: "/", shown: "" }];
         for (const d of drives) {
             const name = I18n.tr("Ổ %1").arg(d.label || d.uuid.slice(0, 8)) + " · " + d.size;
             if (d.mount) out.push({ t: name, i: "hard_drive", real: d.mount, shown: d.mount });
-            // a drive not mounted yet: only where the drives module will mount it
             else if (browse[d.uuid] && future[d.uuid]) out.push({ t: name + " → " + future[d.uuid], i: "hard_drive", real: browse[d.uuid], shown: future[d.uuid] });
             else out.push({ t: name, i: "block", real: "", shown: "", off: true,
                             why: future[d.uuid] ? I18n.tr("không mở được để xem — gõ đường dẫn tay") : I18n.tr("chưa chọn gắn ở bước Ổ dữ liệu") });
@@ -63,7 +54,6 @@ Rectangle {
             anchors.fill: parent
             anchors.margins: 18
             spacing: 16
-            // places
             ColumnLayout {
                 Layout.preferredWidth: 260
                 Layout.fillHeight: true
@@ -101,7 +91,6 @@ Rectangle {
                     font.family: Ui.font; font.pixelSize: 11; color: Ui.fgDim
                 }
             }
-            // folders
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -146,7 +135,6 @@ Rectangle {
                         }
                     }
                 }
-                // a new folder under the current one (created by the installer when needed)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8

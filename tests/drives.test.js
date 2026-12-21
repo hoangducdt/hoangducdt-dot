@@ -13,9 +13,6 @@ test("installer auto drives: Windows left out, same labels numbered, as the modu
     assert.ok(D.isWindows({ fstype: "BitLocker" }));
 });
 
-// install.sh mounts the not-yet-mounted drives read-only at $RUN/drives/<uuid> BEFORE the window
-// detects drives: those must count as not mounted, else a folder picked there is the temporary
-// path (a real install put Steam libraries and the Ollama models under /run/user/…/drives/…)
 test("installer drives: a browse mount ($RUN/drives/<uuid>) is not a real mount", () => {
     const run = "/run/user/1000/hoangducdt-dot.AbC123";
     const d = D.unbrowse([
@@ -29,7 +26,7 @@ test("installer drives: a browse mount ($RUN/drives/<uuid>) is not a real mount"
 test("installer drives: a folder on a temporary place or on a drive that won't be mounted is refused", () => {
     const run = "/run/user/1000/hoangducdt-dot.AbC123";
     const drives = [{ uuid: "u1", label: "Data", mount: "" }, { uuid: "u2", label: "Games", mount: "/mnt/Games" }, { uuid: "u3", label: "Media", mount: "" }];
-    const future = { u1: "/mnt/Data" };                       // u3 not ticked in "Ổ dữ liệu"
+    const future = { u1: "/mnt/Data" };
     const issue = p => D.pathIssue(p, drives, future, run);
     assert.equal(issue(""), "");
     assert.equal(issue("/mnt/Data/Ollama"), "");
@@ -39,7 +36,7 @@ test("installer drives: a folder on a temporary place or on a drive that won't b
     assert.equal(issue(run + "/drives/u1/Games/Steam"), "temp");
     assert.equal(issue("/run/user/1000/hoangducdt-dot.old/drives/u1/x"), "temp");
     assert.equal(issue("/mnt/Media/Films"), "unmounted");
-    assert.equal(issue("/mnt/DataX/a"), "unmounted");     // a prefix of a name is not that drive
+    assert.equal(issue("/mnt/DataX/a"), "unmounted");
     assert.equal(issue("/media/usb/x"), "unmounted");
     assert.equal(issue("relative/path"), "relative");
 });
@@ -57,6 +54,6 @@ test("installer drives: moving a drive's mount point moves the folders picked on
     const v = { OLLAMA_MODELS: "/mnt/Data/ollama", STEAM_LIBS: "/mnt/Data/Steam;/mnt/Games/Steam", NAME: "/mnt/Data" };
     const n = D.remap(v, opts, { u1: "/mnt/Data", u2: "/mnt/Games" }, { u1: "/mnt/data", u2: "/mnt/Games" });
     assert.deepEqual(n, { OLLAMA_MODELS: "/mnt/data/ollama", STEAM_LIBS: "/mnt/data/Steam;/mnt/Games/Steam", NAME: "/mnt/Data" });
-    assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, { u1: "/mnt/Data" }), null);   // nothing moved
-    assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, {}), null);                     // unticked: refused later, not moved
+    assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, { u1: "/mnt/Data" }), null);
+    assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, {}), null);
 });

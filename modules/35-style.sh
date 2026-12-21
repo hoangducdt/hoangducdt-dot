@@ -28,7 +28,6 @@ main() {
         run "${gs[@]}" set com.github.stunkymonkey.nautilus-open-any-terminal terminal 'kitty' 2>/dev/null || true
     fi
     command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
-    # Downloads / Documents / Music / Pictures / Videos pinned in the Nautilus sidebar
     run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh" "${DOT_REPO:-$DOT}"
     local fish
     fish="$(command -v fish || true)"
@@ -36,8 +35,6 @@ main() {
         info "fish làm shell mặc định"
         login_shell "$fish" || warn "Không đổi được shell — chạy: chsh -s %1" "$fish"
     fi
-    # fish plugins: fisher at a fixed version, its file checked before it runs; all of it detached
-    # from the TTY (no sudo for code from the Internet)
     if [ -n "$fish" ] && [ -s "$HOME/.config/fish/fish_plugins" ] && ! dry; then
         local tag=4.4.8 sha=0fb6c81ae3003e95b5671766fa6c25c3597066e29965b7772f6c1b007387356d f
         f="$(mktemp)"

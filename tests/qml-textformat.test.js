@@ -1,5 +1,3 @@
-// audit 4 R2#14: a plain Qt `Text {}` defaults to AutoText — HTML in a log line or a drive label was
-// rendered, an <img src="http://…"> fetched. Every raw Text of the installer states its textFormat.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), { execFileSync } = require("node:child_process");
@@ -26,16 +24,12 @@ test("installer: every raw Text {} sets textFormat", () => {
     assert.deepEqual(bad, []);
 });
 
-// audit 4 R2#13: the install lock fell back to /tmp without XDG_RUNTIME_DIR — another user's file
-// there blocked every run
 test("install lock never under /tmp", () => {
     const s = fs.readFileSync(path.join(root, "install.sh"), "utf8");
     assert.doesNotMatch(s, /:-\/tmp\}\/hoangducdt-dot\.lock/);
     assert.match(s, /__lf="\$__ld\/hoangducdt-dot\.lock"/);
 });
 
-// audit 4 R1#L1: the language changed while the module list was still loading → `running = true` on a
-// running Process does nothing, the list stayed in the old language
 test("installer: a language change during listing lists again after", () => {
     const s = fs.readFileSync(path.join(root, "installer/shell.qml"), "utf8");
     assert.equal((s.match(/onRunningChanged: if \(!running && again\) \{ again = false; running = true; \}/g) || []).length, 2);

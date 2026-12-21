@@ -19,9 +19,6 @@
 # hint: DRIVES | Các ổ/phân vùng dữ liệu tự gắn mỗi lần mở máy, và nơi gắn chúng (vd /mnt/Data).
 # hint[en]: DRIVES | The data drives/partitions mounted at every start, and where (e.g. /mnt/Data).
 # hint[zh]: DRIVES | 每次开机自动挂载的数据盘/分区及挂载位置（如 /mnt/Data）。
-# A drive just mounted that the user cannot write (a freshly formatted ext4/btrfs: its top folder is
-# root's, 755 — audit 6 R4 F6): empty (lost+found at most) → its top folder given to the user (not
-# what is in it); with files → said, the owners there are someone's choice.
 drive_writable() {
     local mp="$1" e
     [ -d "$mp" ] && ! [ -w "$mp" ] || return 0
@@ -34,14 +31,8 @@ drive_writable() {
 }
 
 main() {
-    # DRIVES: "auto" = every data drive at /mnt/<label> (or /mnt/<UUID>); else "uuid=/mount;uuid=/mount"
     local list=() uuid mp
     if [ "${DRIVES-auto}" = auto ]; then
-        # (awk: empty fields — an unlabelled drive — survive; `read` would merge the tabs). The
-        # label becomes a safe folder name (only letters, digits . _ -; never "." or ".."), else the UUID;
-        # two drives with the same label get New_Volume, New_Volume_2… Windows (NTFS / BitLocker)
-        # partitions are left out: mounting one written by a hibernated Windows (Fast Startup) can
-        # damage it — tick it by hand once Fast Startup is off.
         local det
         det="$(bash "$DOT/lib/detect.sh")"
         if awk -F'\t' '$1 == "drive" && tolower($4) ~ /^(ntfs|ntfs3|bitlocker)$/ { f = 1 } END { exit !f }' <<< "$det"; then
@@ -52,7 +43,6 @@ main() {
             k = ++seen[n]; if (k > 1) n = n "_" k
             print $2 "=/mnt/" n }' <<< "$det")
     else
-        # split on ";" keeping every character (read stopped at a newline: the rest dropped unseen)
         local rest="${DRIVES:-}"; list=()
         while :; do list+=("${rest%%;*}"); [[ "$rest" == *";"* ]] || break; rest="${rest#*;}"; done
     fi
@@ -62,18 +52,11 @@ main() {
         [ -n "$item" ] || continue
         uuid="${item%%=*}"; mp="${item#*=}"
         [ -n "$uuid" ] && [ -n "$mp" ] || continue
-        # only a plain folder under /mnt or /media (no "..", never over a system place); the UUID
-        # only hex and dashes
-        # (no control character: a newline would start a line of its own in fstab — R2#15)
         if ! [[ "$uuid" =~ ^[A-Fa-f0-9-]+$ ]] || [[ "${item//$'\t'/}" == *[[:cntrl:]]* ]] || ! [[ "$mp" =~ ^/(mnt|media)/[^/] ]] || [ "$(realpath -m -- "$mp")" != "$mp" ]; then
             warn "Bỏ qua nơi gắn không hợp lệ: %1 (chỉ dùng thư mục trong /mnt hoặc /media)" "${mp//[[:cntrl:]]/?}"; continue
         fi
-        # fstab fields: space, tab and backslash in octal
         local f="${mp//\\/\\134}"; f="${f// /\\040}"; f="${f//$'\t'/\\011}"
-        # (device-timeout: a data drive gone or slow never holds the boot for systemd's 90 s — 5.5 A4)
         line="UUID=$uuid $f auto nosuid,nodev,nofail,x-gvfs-show,x-systemd.device-timeout=10s 0 0"
-        # already there in any form (UUID=, LABEL=, PARTUUID=, /dev/…), or the mount point already
-        # taken (by fstab or by another drive of this run): two drives on one folder hide each other
         if findmnt --fstab -n -S "UUID=$uuid" >/dev/null 2>&1 || grep -qs "UUID=$uuid " /etc/fstab; then
             info "Đã có trong fstab: %1" "$mp"; continue
         fi
@@ -81,13 +64,10 @@ main() {
             warn "Nơi gắn đã dùng cho ổ khác: %1 — bỏ qua %2 (chọn nơi gắn khác)" "$mp" "$uuid"; continue
         fi
         used+="$mp "; added+=("$mp")
-        # fstab with this line checked on a copy first: a parse error there would break the boot
-        # (a drive not reachable yet / its folder not made yet is expected, not checked here)
         local tmp pe; tmp=$(mktemp); { cat /etc/fstab 2>/dev/null; printf '%s\n' "$line"; } > "$tmp"
         pe=$(findmnt --verify --tab-file "$tmp" 2>&1 | sed -n 's/^\([0-9][0-9]*\) parse errors.*/\1/p'); rm -f "$tmp"
         if [ "${pe:-0}" != 0 ]; then warn "fstab sẽ có lỗi cú pháp với %1 (findmnt --verify) — bỏ qua %2" "$mp" "$uuid"; continue; fi
         root_append /etc/fstab "$line" || { warn "Không ghi được /etc/fstab"; return 1; }
-        # (a mount point made here is noted: --restore removes it again when empty — 5.5 A3)
         [ -d "$mp" ] || { plan mkdir "$mp"; manifest mkdir "$mp"; }
         as_root mkdir -p "$mp"
         info "+ %1" "$mp"

@@ -1,5 +1,3 @@
-# Tests (engine + every module dry-run with fake system commands), a linter for every language of the
-# repo (shell, QML syntax, JavaScript, Python, fish, workflows, Markdown), on Arch Linux.
 name: CI
 on:
   push:
@@ -14,16 +12,11 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Tools
-        # (jq: the Claude Code settings merge — without it the merge is skipped and its test fails)
         run: pacman -Syu --noconfirm --needed git nodejs python qt6-declarative shellcheck which pciutils iproute2 util-linux diffutils jq
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0   # (tests/repo-identity reads the whole history of HEAD, not only its tip — audit 7 R2#L5)
+          fetch-depth: 0
       - name: The shell repo beside this one
-        # (the cross-repo tests — the installer's palette is the shell's — are skipped without it:
-        # audit 3 R3#13)
-        # A change made in both repos lives on a branch of the same name in each: test against the shell's
-        # branch when it has one (its main does not know the new pieces yet), else its main.
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
@@ -34,7 +27,6 @@ jobs:
             git clone -q --depth 1 "$url" "$GITHUB_WORKSPACE/../hoangducdt-sell"
           fi
       - name: Tests
-        # as a normal user: install.sh refuses root (it asks for sudo itself), as on a real machine
         run: |
           useradd -m tester
           chown -R tester: "$GITHUB_WORKSPACE"
@@ -53,10 +45,8 @@ jobs:
         run: pacman -Syu --noconfirm --needed git nodejs npm ruff fish actionlint
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          persist-credentials: false   # (npm packages run in this job: no token left in .git/config — audit 11 R2#10)
+          persist-credentials: false
       - name: JavaScript (ESLint — eslint.config.js)
-        # pinned versions, not saved to package.json: nothing else in the repo needs npm packages; their install
-        # scripts never run (--ignore-scripts)
         run: npm install --no-save --no-audit --no-fund --ignore-scripts eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 && npx eslint .
       - name: Python (ruff — ruff.toml)
         run: ruff check .
@@ -65,8 +55,6 @@ jobs:
       - name: Workflows (actionlint)
         run: actionlint
   installer:
-    # the graphical installer shown in a real niri (headless), every step, and Install held back while
-    # AUR packages wait for their review (docs/4.29.1)
     runs-on: ubuntu-latest
     container: archlinux:latest
     timeout-minutes: 20

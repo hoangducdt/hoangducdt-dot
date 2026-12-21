@@ -4,8 +4,6 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 const { asUser } = require("./lib/asuser.js");
 const { escRe } = require("./lib/escre.js");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 
 function fakeMods() {
@@ -54,7 +52,6 @@ test("engine --options: one row per '# option:' header; defaults expand config/e
     const s = fakeMods();
     try {
         fs.appendFileSync(path.join(s.m, "20-opt.sh"), "# option: OPT_DIR | dir | $HOME/x | Thư mục\n# option: OPT_MODE | choice:a,b | b | Chế độ\n");
-        // (not trim(): the last column, "when", is empty)
         const rows = eng(s.env, "--options").stdout.replace(/\n$/, "").split("\n").map(l => l.split("\t"));
         assert.deepEqual(rows, [["opt", "OPT_DIR", "dir", s.d + "/x", "Thư mục", "", ""], ["opt", "OPT_MODE", "choice:a,b", "b", "Chế độ", "", ""]]);
     } finally { fs.rmSync(s.d, { recursive: true }); }
@@ -67,7 +64,7 @@ test("engine --run --set KEY=VALUE: modules see the chosen values (over config.e
         let out = eng(s.env, "--run", "opt", "--set", "OPT_X=it's a b", "--dry-run").stdout;
         assert.match(out, /x=\[it's a b\]/);
         out = eng(s.env, "--run", "opt").stdout;
-        assert.match(out, /x=\[def\]/);          // unset → the option's default
+        assert.match(out, /x=\[def\]/);
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
@@ -86,9 +83,6 @@ test("lib/detect.sh: drives (no system/boot/swap), wired interfaces, GPU vendor"
  {"name":"sdd","uuid":null,"label":null,"fstype":null,"size":"1T","mountpoint":null,"type":"disk"}
 ]}
 J`);
-        // audit 7 R3#M3: the names of `ip -o link` counted ifb0 as a wired card and kept "@if21" (a veth's
-        // peer) — the network module took ifb0 for "Wired" or refused the name. Only a physical Ethernet
-        // card (sysfs: a device behind it, type 1, not wireless) is one.
         fake("ip", "printf '1: ifb0: <BROADCAST>\\n2: enp5s0: <BROADCAST>\\n3: wlan0: <BROADCAST>\\n4: enp6s0: <BROADCAST>\\n5: eth0@if21: <BROADCAST>\\n'");
         const sys = path.join(d, "sys"), net = (n, o) => { const x = path.join(sys, "class/net", n); fs.mkdirSync(x, { recursive: true });
             fs.writeFileSync(path.join(x, "type"), (o.type || 1) + "\n"); if (o.dev) fs.mkdirSync(path.join(x, "device")); if (o.wifi) fs.mkdirSync(path.join(x, "wireless")); };
@@ -227,9 +221,6 @@ test("engine --only: just the named modules, never the required ones (install.sh
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// git/curl redraw their progress with "\r" and print "\n" only at the end: a long clone (the
-// wallpapers: ~20 GB) showed nothing for an hour and looked hung. Such updates become "@status"
-// lines (the window shows them in place), colour codes are dropped; the log file keeps the raw output.
 test("engine --run: progress redrawn with \\r comes out as @status lines, while it runs", () => {
     const s = fakeMods();
     try {
@@ -247,16 +238,13 @@ test("engine --run: the options picked are kept (and logged) so scripts run late
     try {
         fs.writeFileSync(path.join(s.m, "50-od.sh"), "# title: OD\n# desc: d\n# default: off\n# group: Apps\n# option: STEAM_LIBS | dir | $HOME/Steam | Sync\n# option: OD_OTHER | text | x | Other\nmain() { echo od-ran; }\n");
         const state = path.join(s.d, ".local/state/hoangducdt-dot/options.env");
-        // dry-run keeps nothing
         eng(s.env, "--run", "od", "--dry-run", "--set", "STEAM_LIBS=/mnt/data/My Sync");
         assert.ok(!fs.existsSync(state));
         const r = eng(s.env, "--run", "od", "--set", "STEAM_LIBS=/mnt/data/My Sync");
         assert.match(r.stdout, /od-ran/);
         const log = fs.readFileSync(r.stdout.match(/^@log (.*)$/m)[1], "utf8");
         assert.match(log, /STEAM_LIBS=\/mnt\/data\/My Sync/);
-        // a later run with other picks adds to them, keeps the earlier ones
         eng(s.env, "--run", "od", "--set", "OD_OTHER=y");
-        // lib/config.sh: saved pick over config.env; what the caller sets over both
         const cfg = (k, extra = {}) => spawnSync("bash", ["-c", `DOT="$T_ROOT"; . "$T_ROOT/lib/config.sh"; printf %s "$${k}"`],
             { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, T_ROOT: root, ...extra } }).stdout;
         assert.equal(cfg("STEAM_LIBS"), "/mnt/data/My Sync");
@@ -279,8 +267,6 @@ test("logs go to ${XDG_STATE_HOME:-~/.local/state}/hoangducdt-dot/logs (700), no
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// 4.2.1: --update brings the shell up to date too (pulled, or moved to SELL_REF), with its required
-// packages and links — never the optional groups again (those stay as the user picked them)
 test("install.sh --update: the shell is updated too, without its optional groups", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-upd-"));
     try {
@@ -292,14 +278,11 @@ test("install.sh --update: the shell is updated too, without its optional groups
         spawnSync("git", ["-C", sell, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "1"]);
         const u = spawnSync("bash", [path.join(root, "install.sh"), "--update", "--dry-run"], { encoding: "utf8", env: { ...process.env, HOME: d, DOT_LOGS: path.join(d, "logs"), SELL_DIR: sell, DOT_LANG: "vi" } });
         const out = u.stdout + u.stderr;
-        // shown like the text installer (progress, ✓), never the engine's own @ lines; no "reboot"
         assert.doesNotMatch(out, /^@(module|progress|log|done)/m, out);
         assert.match(out, /Shell Hoàng Đức Sell/);
         assert.match(out, /✓/);
-        // each part's time beside its ✓ (5.7 C7)
         assert.match(out, /✓ .* · \d+s/);
         assert.doesNotMatch(out, /sudo reboot/);
-        // the repo at a release tag → the shell to the same tag; else its latest commit (modules/20-sell.sh)
         const tag = spawnSync("git", ["-C", root, "describe", "--exact-match", "--tags", "HEAD"], { encoding: "utf8" }).stdout.trim();
         if (tag) assert.match(out, new RegExp("git -C \\S+sell checkout -q --detach " + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
         else assert.match(out, /git -C \S+sell pull --ff-only/);
@@ -310,7 +293,6 @@ test("install.sh --update: the shell is updated too, without its optional groups
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// the shell's Settings → About runs install.sh --update / --restore: it finds the repo through this note
 test("engine --run notes where the repo is (state dir dot-dir) for the shell's Settings; not in a dry run", () => {
     const s = fakeMods();
     try {
@@ -322,7 +304,6 @@ test("engine --run notes where the repo is (state dir dot-dir) for the shell's S
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// niri validate's DEBUG/INFO lines are noise after an update: shown only when the config is wrong
 test("install.sh --update: niri validate prints nothing when the config is valid, its error when not", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-upv-"));
     try {
@@ -351,7 +332,6 @@ test("engine: DOT_BACKUP (set by install.sh --update) is the run's backup dir �
         const r = eng({ ...s.env, DOT_BACKUP: want }, "--run", "base");
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(path.join(s.d, "bk"), "utf8").trim(), want);
-        // without it: a new one per run, as before
         eng(s.env, "--run", "base");
         assert.match(fs.readFileSync(path.join(s.d, "bk"), "utf8").trim(), /\.dotfiles-backup\/\d{8}-\d{6}$/);
         assert.notEqual(fs.readFileSync(path.join(s.d, "bk"), "utf8").trim(), want);
@@ -379,11 +359,8 @@ test("--set: only an option the modules / config.env know; a bad or system name 
         }
         assert.ok(!fs.existsSync(state), "nothing saved");
         assert.equal(eng(s.env, "--run", "od", "--set", "OD_OTHER=y").status, 0);
-        // a line written by hand / an older version: never run, never PATH
         fs.appendFileSync(state, "A$(touch " + path.join(s.d, "PWNED2") + ")=1\nPATH=/nonexistent\n");
         const out = spawnSync("bash", ["-c", `DOT="$T_ROOT"; . "$T_ROOT/lib/config.sh"; printf '%s|%s' "$OD_OTHER" "$PATH"`], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: s.d, T_ROOT: root }, stdio: ["ignore", "pipe", "pipe"] }).stdout;
-        // (stdin not a socket: Debian/Ubuntu bash run with a socket on stdin takes itself for an
-        // rsh/ssh command and reads /etc/bash.bashrc, which may change PATH — not what is tested here)
         assert.equal(out, "y|" + process.env.PATH);
         assert.ok(!fs.existsSync(path.join(s.d, "PWNED")) && !fs.existsSync(path.join(s.d, "PWNED2")));
     } finally { s.done ? s.done() : fs.rmSync(s.d, { recursive: true, force: true }); }
@@ -477,16 +454,12 @@ test("--resume: the parts of the last install not done — failed or never reach
         const env = { ...s.env, XDG_STATE_HOME: path.join(s.d, "state") };
         assert.equal(eng(env, "--resume-list").status, 1, "no install yet");
         eng(env, "--run", "a,b,c");
-        // c ran after b failed (b not required); a cut-off run: c never reached
         const lr = path.join(s.d, "state/hoangducdt-dot/last-run");
         fs.writeFileSync(lr, fs.readFileSync(lr, "utf8").replace(/^c done\n/m, ""));
         const left = eng(env, "--resume-list").stdout.trim();
         assert.equal(left, "b,c");
-        // a dry run leaves the record alone
         eng(env, "--run", "a", "--dry-run");
         assert.equal(eng(env, "--resume-list").stdout.trim(), "b,c");
-        // a part run again (--repair a / --resume: --only) keeps the record of the full install:
-        // only its own line changes (audit 5 R1#5)
         eng(env, "--run", "a", "--only");
         assert.equal(eng(env, "--resume-list").stdout.trim(), "b,c");
         fs.writeFileSync(path.join(s.m, "60-b.sh"), "# title: B\n# desc: d\n# default: off\n# group: Apps\nmain() { :; }\n");
@@ -519,15 +492,10 @@ test("install.sh --config FILE: an install without a question — the modules an
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 11 R3#5: a --config file from before 5.11 still had ONEDRIVE_SYNC_FOLDERS — the whole install stopped
-// ("--set: không có tuỳ chọn", then "Không lập được danh sách thay đổi…"). A retired option is skipped with a
-// warning; an unknown one still stops, naming the key and the file in the first line.
 test("install.sh --config with a retired option (ONEDRIVE_SYNC_FOLDERS) warns and goes on; an unknown one names key and file", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-cfg-"));
     try {
         const f = path.join(d, "old.conf");
-        // (sell audit 6.160.8 R3b-H3: ONEDRIVE_DIR is the onedrive part's own option now — kept, not dropped
-        // with the retired ONEDRIVE_* ones, or OneDrive went to ~/OneDrive, not the folder chosen)
         fs.writeFileSync(f, "MODULES=printing\nONEDRIVE_SYNC_FOLDERS=Documents\nONEDRIVE_DIR=/mnt/data/OneDrive\nFIREWALL=no\n");
         const env = { ...process.env, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT_LOGS: path.join(d, "logs"), DOT_LANG: "vi" };
         let r = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "vi", "--config", f, "--dry-run"], { encoding: "utf8", env, input: "", timeout: 60000 });
@@ -547,12 +515,10 @@ test("engine --run: how long each part took — seconds on each part's result li
         fs.writeFileSync(path.join(s.m, "50-tm.sh"), "# title: T\n# desc: d\n# default: off\n# group: Apps\nmain() { sleep 1; }\n");
         const r = eng({ ...s.env, DOT_LANG: "vi" }, "--run", "tm");
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        // "@module <id> ok|warn|fail <code> <seconds>" (the front-ends show it beside the part)
         assert.match(r.stdout, /^@module base ok 0 \d+$/m);
         assert.match(r.stdout, /^@module tm ok 0 [1-9]\d*$/m);
         assert.match(r.stdout, /Thời gian từng phần: base \d+s, tm [1-9]\d*s/);
         assert.match(fs.readFileSync(r.stdout.match(/^@log (.*)$/m)[1], "utf8"), /Thời gian từng phần/);
-        // a failed part has its time too; a failed required part (the run stops there) still says the times
         fs.writeFileSync(path.join(s.m, "10-base.sh"), "# title: Base\n# desc: d\n# default: on\n# group: Hệ thống\n# required: yes\nmain() { return 4; }\n");
         const f = eng({ ...s.env, DOT_LANG: "vi" }, "--run", "tm");
         assert.equal(f.status, 1);
@@ -609,8 +575,6 @@ test("install.sh --repair ID: that part alone again (no required parts), with th
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 7 R4#F5 / R3#L1 / R3#L3: a wrong part, a missing config file, nothing to resume were said only after
-// the sudo password and the network check; --plan with an unknown part said "could not make the list"
 test("install.sh: wrong arguments are refused before sudo is asked (audit 7)", asUser, () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-args-"));
     try {
@@ -627,7 +591,6 @@ test("install.sh: wrong arguments are refused before sudo is asked (audit 7)", a
             assert.match(r.stdout + r.stderr, said, args.join(" "));
         }
         assert.ok(!fs.existsSync(log), "sudo asked: " + (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : ""));
-        // --config: KEY=- is an empty value, as in the text installer
         const conf = path.join(d, "a.conf");
         fs.writeFileSync(conf, "MODULES=printing\nDRIVES=-\n");
         const r = run("--config", conf, "--dry-run");
@@ -637,8 +600,6 @@ test("install.sh: wrong arguments are refused before sudo is asked (audit 7)", a
     assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /^umask 022$/m);
 });
 
-// the step list's status icon spun with a RotationAnimation on `rotation`: stopped when the step
-// ended, it left each check / warning tilted where it stopped (they looked like clock faces)
 test("installer: a finished step's status icon is upright (the spin never sets rotation itself)", () => {
     const q = fs.readFileSync(path.join(root, "installer/shell.qml"), "utf8");
     assert.doesNotMatch(q, /RotationAnimation on rotation/);
@@ -666,9 +627,6 @@ test("another shell: the shell part can be left out — --update then never inst
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// found after audit 5 (on the machine, --repair backup): a part run again without --set got every
-// option's DEFAULT exported — over the pick kept in options.env (lib/config.sh keeps what the engine
-// exported) — so `--repair backup` said "no backup folder picked" and left the old failing timer.
 test("engine --run --only without --set: the modules get the picks kept from the last install, not the defaults", () => {
     const s = fakeMods();
     try {
@@ -676,7 +634,6 @@ test("engine --run --only without --set: the modules get the picks kept from the
         eng(s.env, "--run", "od", "--set", "OD_DIR=/mnt/x y", "--set", "OD_N=5");
         let r = eng(s.env, "--run", "od", "--only");
         assert.match(r.stdout, /dir=\[\/mnt\/x y\] n=\[5\]/);
-        // --set still wins over a kept pick; a key never picked gets its default
         r = eng(s.env, "--run", "od", "--only", "--set", "OD_N=7");
         assert.match(r.stdout, /dir=\[\/mnt\/x y\] n=\[7\]/);
         fs.rmSync(path.join(s.d, ".local/state/hoangducdt-dot/options.env"));
@@ -685,20 +642,15 @@ test("engine --run --only without --set: the modules get the picks kept from the
     } finally { fs.rmSync(s.d, { recursive: true }); }
 });
 
-// audit 5 R4#12: in a narrow window (~612 px) the footer text was drawn over Cancel / Next (a Text
-// in a layout paints past its width) and the title was cut to "H…" by the step pills
 test("installer: a narrow window keeps the footer off the buttons (two lines, elided) and the title readable (pills shrink to the current one) (audit 5 R4#12)", () => {
     const q = fs.readFileSync(path.join(root, "installer/shell.qml"), "utf8");
-    const footer = q.slice(q.indexOf("// ── footer ──"));
-    assert.match(footer.slice(0, 600), /wrapMode: Text\.WordWrap; maximumLineCount: 2; elide: Text\.ElideRight/);
+    const at = q.indexOf('text: app.page === "wizard" ? (app.onSummary');
+    assert.ok(at > 0, "the footer's text is found");
+    assert.match(q.slice(at - 200, at), /wrapMode: Text\.WordWrap; maximumLineCount: 2; elide: Text\.ElideRight/);
     assert.match(q, /visible: index === at \|\| frame\.width >= 700/);
     assert.match(q, /visible: index === at && frame\.width >= 820; text: modelData\.t/);
 });
 
-// found running the suite as root (2026-12-14): the root refusal came after the commands, so
-// `install.sh --update` (and --restore, --uninstall, --rollback, --repair…) went on as root — git in
-// the user's repo as root, links made in root's home. Now refused before any of them; only the
-// commands that change nothing and read no home (--help, --version, --list) answer as root.
 test("install.sh as root: every command that touches the system or a home is refused before it starts; --help/--version/--list answer", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-root-"));
     try {

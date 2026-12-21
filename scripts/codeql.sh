@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# CodeQL on this machine, the same as GitHub's code scanning of this repo (its default setup: actions,
-# c-cpp, javascript-typescript, python; the default suite, C without a build) — to see before a push
-# what the PR would be flagged for.
-# Needs the gh extension: gh extension install github/gh-codeql (its CLI downloads at first use).
-#   scripts/codeql.sh            → findings as text; exit 1 when there are any
-#   scripts/codeql.sh --sarif F  → also keep the JavaScript SARIF file
-# The database and results go to a temporary folder, removed at the end; nothing is written in the repo.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 sarif=""
@@ -20,7 +13,6 @@ fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-# (only the files git tracks, as the CI's checkout has them: no node_modules, no build output)
 mkdir -p "$tmp/src"
 git -C "$root" ls-files -z | (cd "$root" && xargs -0 cp --parents -t "$tmp/src")
 
@@ -35,8 +27,6 @@ for l in "${langs[@]}"; do
 done
 [ -n "$sarif" ] && cp "$tmp/javascript.sarif" "$sarif"
 
-# alerts dismissed on GitHub (false positive, used in tests…) are not shown again: "rule<TAB>path" lines
-# (offline, not signed in or no remote there: nothing hidden)
 (cd "$root" && gh api "repos/{owner}/{repo}/code-scanning/alerts?state=dismissed&per_page=100" --paginate \
     --jq '.[] | [.rule.id, .most_recent_instance.location.path] | @tsv') > "$tmp/dismissed" 2>/dev/null \
     || : > "$tmp/dismissed"

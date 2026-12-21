@@ -71,6 +71,9 @@ CI runs all of the above on every pull request.
     and in `docs/`, `ROADMAP.md` included, comes in Vietnamese (`X.md`, the source), English (`X.En.md`) and
     Chinese (`X.Zh.md`). A change to one goes to all three in the same
     commit; `tests/translations.test.js` fails when they drift apart.
+12. **No comments in the code** (tests, scripts and workflows included): the code speaks for itself, the reason
+    goes in the docs, the commit or a test's name. `node scripts/comments.js` lists them, `--fix` removes them;
+    `tests/no-comments.test.js` refuses them.
 
 ## Commits
 

@@ -2,12 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync, spawn } = require("node:child_process");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 
-// lib/update.sh (install.sh --update / --rollback) on throwaway repos: a dot repo and a shell clone,
-// each one commit behind its origin; fake qs / niri / sudo; the real installer's update code.
 const GIT = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", GIT_CONFIG_GLOBAL: "/dev/null" };
 const git = (cwd, ...a) => { const r = spawnSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, ...GIT } }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
 const sh = (p, body) => fs.writeFileSync(p, "#!/bin/bash\n" + body + "\n", { mode: 0o755 });
@@ -15,7 +11,6 @@ const sh = (p, body) => fs.writeFileSync(p, "#!/bin/bash\n" + body + "\n", { mod
 function sandbox({ newShell = "ok-2" } = {}) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-upd-"));
     const bin = path.join(d, "bin"); fs.mkdirSync(bin);
-    // origins: the shell, the dot repo (its fake re-link step and restore.sh record what they did)
     const so = path.join(d, "shell-origin"), dto = path.join(d, "dot-origin");
     fs.mkdirSync(so); git(so, "init", "-q", "-b", "main");
     fs.writeFileSync(path.join(so, "shell.qml"), "ok-1\n"); git(so, "add", "."); git(so, "commit", "-qm", "1");
@@ -29,7 +24,6 @@ function sandbox({ newShell = "ok-2" } = {}) {
     fs.writeFileSync(path.join(so, "shell.qml"), newShell + "\n"); git(so, "commit", "-qam", "2");
     fs.writeFileSync(path.join(dto, "v"), "2\n"); git(dto, "commit", "-qam", "2");
     const neu = { shell: git(so, "rev-parse", "HEAD"), dot: git(dto, "rev-parse", "HEAD") };
-    // fake commands: qs runs "the shell" (a shell.qml holding "broken" fails to load), lists and kills it
     sh(path.join(bin, "sudo"), 'case "$1" in -v) exit 0 ;; -k) echo k >> "$HOME/sudo-k.log"; exit 0 ;; esac; exec "$@"');
     sh(path.join(bin, "niri"), 'case "$1" in msg) shift 4; setsid "$@" >/dev/null 2>&1 < /dev/null & ;; esac; exit 0');
     sh(path.join(bin, "qs"), [
@@ -44,12 +38,11 @@ function sandbox({ newShell = "ok-2" } = {}) {
     ].join("\n"));
     const env = { ...process.env, ...GIT, PATH: bin + ":" + process.env.PATH, HOME: d, XDG_STATE_HOME: path.join(d, "state"), DOT: dot, SELL_DIR: sell, NIRI_SOCKET: path.join(d, "niri.sock"), UPD_WAIT: "8", DOT_LANG: "vi", DOT_SEAL_BASE: path.join(d, "run") };
     fs.mkdirSync(path.join(d, "run"));
-    // the shell already running, as in a desktop session
     const running = () => { const p = spawn("sleep", ["60"], { detached: true, stdio: "ignore" }); p.unref(); fs.writeFileSync(path.join(d, "qs.pid"), String(p.pid)); };
     const call = (fn, extra = {}) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/update.sh"; ${fn}`], { encoding: "utf8", env: { ...env, ...extra }, timeout: 60000 });
     const heads = () => ({ shell: git(sell, "rev-parse", "HEAD"), dot: git(dot, "rev-parse", "HEAD") });
     const read = f => { try { return fs.readFileSync(path.join(d, f), "utf8"); } catch { return ""; } };
-    const done = () => { const pid = Number(read("qs.pid")); if (pid > 1) try { process.kill(pid); } catch { /* gone */ } fs.rmSync(d, { recursive: true, force: true }); };
+    const done = () => { const pid = Number(read("qs.pid")); if (pid > 1) try { process.kill(pid); } catch { } fs.rmSync(d, { recursive: true, force: true }); };
     return { d, dto, old, neu, running, call, heads, read, done };
 }
 
@@ -78,7 +71,6 @@ test("--update: the new shell loads → it stays, exit 0", () => {
         assert.deepEqual(s.heads(), s.neu);
         assert.equal(s.read("restore.calls"), "");
         assert.match(s.read("started"), /ok-2/);
-        // (the parts ran from a root-owned copy of the version pulled, removed after — audit 9 R2-H1)
         assert.ok(s.read("tui.from").startsWith(path.join(s.d, "run", "hoangducdt-dot.")), s.read("tui.from"));
         assert.deepEqual(fs.readdirSync(path.join(s.d, "run")), []);
     } finally { s.done(); }
@@ -118,14 +110,13 @@ test("--rollback: a snapshot that isn't commits and a run id is refused, nothing
 test("--update with a local edit that conflicts with the new version: no conflict markers in the files, the edit kept in the stash, said so (audit 3 R1#2)", () => {
     const s = sandbox();
     try {
-        fs.writeFileSync(path.join(s.d, "dot/v"), "mine\n");          // upstream changed the same line to "2"
+        fs.writeFileSync(path.join(s.d, "dot/v"), "mine\n");
         const r = s.call("update_main", { NIRI_SOCKET: "" });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(path.join(s.d, "dot/v"), "utf8"), "2\n", "the new version, clean");
         assert.equal(git(path.join(s.d, "dot"), "status", "--porcelain", "--untracked-files=no"), "");
         assert.match(git(path.join(s.d, "dot"), "stash", "show", "-p"), /\+mine/);
         assert.match(r.stdout + r.stderr, /stash/);
-        // the rollback still works (no merge left half-done)
         assert.equal(s.call("update_rollback 2>&1 || true").stdout.includes("middle of a merge"), false);
     } finally { s.done(); }
 });
@@ -145,7 +136,6 @@ test("--update with a local edit elsewhere: put back after the pull, nothing lef
 test("--update: the new shell is started through its own scripts/run.sh when it has one (sell 4.16 M#2)", () => {
     const s = sandbox();
     try {
-        // a run.sh in the new version: it marks that it ran, then starts "the shell" as qs does
         const so = path.join(s.d, "shell-origin");
         fs.mkdirSync(path.join(so, "scripts"), { recursive: true });
         sh(path.join(so, "scripts/run.sh"), 'echo via-run >> "$HOME/run.sh.ran"; exec qs "$@"');
@@ -180,15 +170,11 @@ test("--update shows what it brings first — the installer's new commits and ho
         assert.match(out, /^\s+[0-9a-f]{7,} 2$/m, "the new commit listed");
         assert.match(out, /1 file changed/);
         assert.deepEqual(s.heads(), s.neu);
-        // nothing new: said, the shell and links still updated
         const again = s.call("update_main", { NIRI_SOCKET: "", DOT_LANG: "vi" });
         assert.match(again.stdout + again.stderr, /đã là bản mới nhất/);
     } finally { s.done(); }
 });
 
-// a release tag of the installer moved upstream (re-tagged onto a newer commit): the update's fetch
-// kept the clone's old copy of the tag, so the installer at the new commit no longer knew it was that
-// release (describe --exact-match) and the shell was not pinned to the same tag
 test("--update: the installer's release tag moved upstream → its clone has the tag on the new commit", () => {
     const s = sandbox();
     try {
@@ -202,9 +188,6 @@ test("--update: the installer's release tag moved upstream → its clone has the
     } finally { s.done(); }
 });
 
-// 4.22 (VM): the installer's remote out of reach — the update said "updating the shell and the links
-// anyway", then pulled all the same and stopped with rc 1. Now the pull is left out: the shell and the
-// links are updated, exit 0, the installer stays where it is.
 test("--update with the installer's remote out of reach: said, no pull, the shell and the links still updated (exit 0)", () => {
     const s = sandbox();
     try {

@@ -11,19 +11,14 @@
 # default: off
 # group: AI
 main() {
-    # a codex already there that pacman doesn't own (e.g. linked in ~/.local/bin): kept as is
     local have rc=0; have="$(PATH="$HOME/.local/bin:$PATH" command -v codex 2>/dev/null)"
-    # (run detached from the TTY holding the sudo ticket: the user can write it — audit 8 R2#H1)
     if [ -n "$have" ] && ! pacman -Qq openai-codex >/dev/null 2>&1 && untrusted "$have" --version >/dev/null 2>&1; then
         info "Codex đã có: %1" "$(untrusted "$have" --version)"
     else
         pkg_install openai-codex || return 1
         info "Đăng nhập Codex: chạy codex login trong terminal (tài khoản ChatGPT hoặc API key)"
-        # (a step the shell shows until codex is signed in — audit 7 R4#F9)
         next_step codex-login
     fi
-    # the desktop app (AUR: CachyOS's own repo names it chatgpt-desktop-bin, not used here) — on its own, so its failing leaves the CLI in place
-    # (it needs a vulkan-driver: the card's, named first — pacman's first provider is mesa-git: audit 10 R3#2)
     local vk=(); mapfile -t vk < <(vulkan_pkgs)
     pkg_install "${vk[@]}" chatgpt-desktop || rc=1
     return $rc

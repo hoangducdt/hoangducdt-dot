@@ -1,13 +1,9 @@
-// 4.7 R1#3 / R1#4: link_home reports what it could not place (a warning the run shows, not a
-// silent skip), and a rendered *.tmpl is in the manifest so --restore takes it away again.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
-// the scripts under test are sourced by "$T_ROOT/…" (shell code never carries the path itself: a
-// checkout path with " or $ in it would break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 
 function sandbox(files) {
@@ -55,8 +51,6 @@ test("link_home: a rendered *.tmpl is in the manifest; restore removes it and br
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// 5.1: a second run (an --update) with the template unchanged leaves the file alone: no "render"
-// line — restoring that run would remove the user's file with nothing to bring back
 test("link_home: a *.tmpl already rendered the same is not rendered again, not in the next run's manifest (5.1)", () => {
     const s = sandbox({ ".config/t.conf.tmpl": "home=@HOME@\n" });
     try {
@@ -67,7 +61,7 @@ test("link_home: a *.tmpl already rendered the same is not rendered again, not i
         assert.equal(r.status, 0, r.stderr);
         assert.equal(fs.existsSync(path.join(second.BACKUP, "manifest.tsv")), false, "nothing changed, nothing listed");
         const x = spawnSync("bash", [path.join(s.dot, "scripts/restore.sh"), "20260102-000000"], { encoding: "utf8", env: second });
-        assert.notEqual(x.status, 0);  // (no such run)
+        assert.notEqual(x.status, 0);
         assert.equal(fs.readFileSync(dst, "utf8"), "home=" + s.home + "\n");
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
@@ -82,8 +76,6 @@ test("restore.sh from --update's rollback (DOT_ROLLBACK): no 'reboot to apply' l
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
-// 4.7 R1#11: a home.copy file is the user's once placed — but when the repo's version changes later
-// (a pull, --update), say so once, with the diff to look at (the user's file stays as it is)
 test("link_home: a copied file whose repo version changed since it was placed is reported once (R1#11)", () => {
     const s = sandbox({ ".config/app/app.conf": "a=1\n" });
     try {
@@ -91,9 +83,9 @@ test("link_home: a copied file whose repo version changed since it was placed is
         s.env.DOT_STATE = path.join(s.d, "state");
         assert.equal(s.link().status, 0);
         const dst = path.join(s.home, ".config/app/app.conf");
-        fs.writeFileSync(dst, "a=1\nmine=1\n");                         // the user's own edit
+        fs.writeFileSync(dst, "a=1\nmine=1\n");
         assert.doesNotMatch(s.link().stdout, /app\.conf/, "nothing new in the repo: nothing to say");
-        fs.writeFileSync(path.join(s.dot, "home/.config/app/app.conf"), "a=2\n");   // pulled
+        fs.writeFileSync(path.join(s.dot, "home/.config/app/app.conf"), "a=2\n");
         const r = s.link();
         assert.match(r.stdout, /\.config\/app\/app\.conf[\s\S]*diff -u/, r.stdout + r.stderr);
         assert.equal(fs.readFileSync(dst, "utf8"), "a=1\nmine=1\n", "the user's file is kept");
@@ -118,8 +110,6 @@ test("link_home twice with the repo's whole home/ tree: the second run changes n
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 4 R1#M5: ~/.claude/settings.json was merged with the seed in place — no backup, nothing in the
-// manifest (--restore could not give it back), and a crash mid-write left half a file
 test("Claude Code settings: the file before the merge is kept and put back by --restore; written whole; a symlink stays one", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const root = path.join(__dirname, "..");
@@ -144,8 +134,6 @@ test("Claude Code settings: the file before the merge is kept and put back by --
     } finally { fs.rmSync(h, { recursive: true, force: true }); }
 });
 
-// audit 7 R3#M2: jq was in no package list (nor in CachyOS's base), and the merge skipped itself silently —
-// a clean install never got the seed. jq is a core package now; missing, the module says so.
 test("Claude Code settings: no jq → a warning, not silence; jq is a core package (audit 7)", () => {
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const root = path.join(__dirname, "..");

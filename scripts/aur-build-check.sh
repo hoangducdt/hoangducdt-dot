@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# aur-build-check.sh [aur-package] — 4.15 checked for real, on an installed machine, as the user:
-#   1. sudo once (the installer's ticket), then a test PKGBUILD whose build() runs `sudo -n true`,
-#      built the way aur_build builds (untrusted makepkg): it must be DENIED while the ticket is
-#      valid in this shell (checked first, so the test means something);
-#   2. AUR_REBUILD=1 aur_build <package> (default nautilus-open-any-terminal, small): fetched, built
-#      off the ticket, installed with pacman -U by this shell.
-# Run it in a terminal: ~/dotfiles/scripts/aur-build-check.sh   (it asks the sudo password once)
 set -uo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/common.sh

@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Checks before anything is installed (sourced by install.sh).
 
-# The package servers answer? (a Wi-Fi not set up yet is the usual cause: nmtui / iwctl)
 net_ok() {
     local h
     for h in ${DOT_NET_HOSTS:-https://geo.mirror.pkgbuild.com https://archlinux.org https://cachyos.org}; do
@@ -10,8 +8,6 @@ net_ok() {
     return 1
 }
 
-# A desktop already on this machine (its display manager and/or desktop packages), one line:
-# "gdm.service · gnome-shell" — empty when there is none (or SDDM alone, which the install uses).
 existing_desktop() {
     local dm de
     dm="$(basename "$(readlink "${DOT_DM_LINK:-/etc/systemd/system/display-manager.service}" 2>/dev/null)" 2>/dev/null)"
@@ -22,23 +18,15 @@ existing_desktop() {
     return 0
 }
 
-# A development build of Quickshell already installed (quickshell-git and the like): printed so
-# install.sh can say it is kept (QS_BUILD=auto) or swapped for the release one (QS_BUILD=release)
 qs_git() {
     pacman -Qq quickshell-git quickshell-git-debug 2>/dev/null | head -n1
     return 0
 }
 
-# Read the AUR packages' PKGBUILDs before they are built? (4.27) Asked once, on the TTY before the
-# graphical installer opens (it has none to show a PKGBUILD on); the answer is a pick like any other
-# (options.env), so never asked again. True when it was answered (or given: AUR_REVIEW set).
 aur_review_answered() {
     [ -n "${AUR_REVIEW:-}" ] || grep -qE '^AUR_REVIEW=' "${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/options.env" 2>/dev/null
 }
 
-# The question itself (install.sh): the answer exported as AUR_REVIEW (the option's default in the
-# front-ends — config.env), "yes" also reads the PKGBUILDs now (scripts/aur-review.sh). Enter = yes.
-# DOT_TTY / AUR_REVIEW_CMD: tests.
 aur_review_ask() {
     local tty="${DOT_TTY:-/dev/tty}" ans
     aur_review_answered && return 0
@@ -56,11 +44,6 @@ aur_review_ask() {
     return 0
 }
 
-# The machine itself (5.5 A6): one line per finding, "stop<TAB>…" (the install can't go on) or
-# "warn<TAB>…"; messages are i18n keys with %1. Free space on / (the packages: the wallpapers check
-# their own room, 85-wallpapers) — a stop for a first install only: a machine installed before
-# (--repair / --resume / --config of a part or two) is warned (audit 10 R3#8, R4#3) —, memory, a
-# laptop on battery, legacy BIOS boot. DOT_PROC / DOT_SYS: tests.
 machine_check() {
     local proc="${DOT_PROC:-/proc}" sys="${DOT_SYS:-/sys}" free mem b st cap
     free=$(df -Pk / 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }')
@@ -82,11 +65,6 @@ machine_check() {
     return 0
 }
 
-# The system the install is written for (CachyOS "No Desktop": kernel linux-cachyos, limine, btrfs +
-# snapper, niri >= 26.04 from the repos), said before anything is installed — never an install left
-# half-done because of it. One line per finding, like machine_check: "stop" (CachyOS itself, pacman,
-# a niri too old in the repos) or "warn" (what only a part of the install needs). DOT_PREFLIGHT=warn
-# (install.sh) turns the stops into warnings. DOT_OS_RELEASE: tests.
 system_check() {
     local osr="${DOT_OS_RELEASE:-/etc/os-release}" id q fs v
     command -v pacman >/dev/null || { printf 'stop\tKhông thấy pacman — bộ cài chỉ chạy trên CachyOS.\t\n'; return 0; }
@@ -98,7 +76,6 @@ system_check() {
     fs="$(findmnt -no FSTYPE / 2>/dev/null)"
     [ -z "$fs" ] || [ "$fs" = btrfs ] || printf 'warn\tỔ hệ thống là %%1, không phải btrfs — không có snapshot để quay lại nếu cài hỏng.\t%s\n' "$fs"
     [ "$fs" = btrfs ] && ! grep -qx snapper <<< "$q" && printf 'warn\tChưa có snapper — nên tạo snapshot trước khi cài (README: Trước khi cài).\t\n'
-    # niri: the one installed, else the repos' (the package database may be old: -Syu first)
     v="$(pacman -Q niri 2>/dev/null | awk '{ print $2 }')"
     [ -n "$v" ] || v="$(pacman -Si niri 2>/dev/null | awk -F': *' '/^Version/ { print $2; exit }')"
     if [ -z "$v" ]; then printf 'stop\tKhông thấy gói niri trong repo — chạy sudo pacman -Syu rồi chạy lại install.sh.\t\n'

@@ -1,8 +1,4 @@
 #!/bin/sh
-# `kitten` as fastfetch runs it for an animated logo (functions/fastfetch.fish puts this folder first
-# in its PATH): icat told to play the animation 3 times, then stay still — fastfetch passes no --loop
-# and kitty's default loops forever, redrawing the terminal ~24 times a second while nothing else moves
-# (audit 7 R5#F8). The real kitten: HD_KITTEN.
 [ -n "${HD_KITTEN:-}" ] || { echo "kitten: HD_KITTEN not set" >&2; exit 127; }
 if [ "${1:-}" = icat ]; then shift; set -- icat --loop=3 "$@"; fi
 exec "$HD_KITTEN" "$@"

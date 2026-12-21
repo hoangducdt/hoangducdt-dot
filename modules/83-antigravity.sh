@@ -12,11 +12,9 @@
 # group: AI
 main() {
     local rc=0
-    # each on its own, so one failing leaves the other in place
     pkg_install antigravity || rc=1
     if pkg_install antigravity-cli; then
         info "Đăng nhập Antigravity CLI: chạy agy trong terminal (tài khoản Google)"
-        # (a step the shell shows until agy is signed in — audit 8 R4#M2: it was nowhere)
         next_step antigravity-login
     else rc=1; fi
     return $rc

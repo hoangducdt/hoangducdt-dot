@@ -1,5 +1,3 @@
-// 5.4: Nautilus sidebar pins Downloads / Documents / Music / Pictures / Videos (GTK bookmarks file),
-// keeping the person's own bookmarks and never adding one twice.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -11,7 +9,7 @@ function setup() {
     const bin = path.join(h, "bin"); fs.mkdirSync(bin);
     const dirs = { DOWNLOAD: "Downloads", DOCUMENTS: "Tài liệu", MUSIC: "Music", PICTURES: "Pictures", VIDEOS: "Videos", DESKTOP: "Desktop" };
     for (const d of Object.values(dirs)) fs.mkdirSync(path.join(h, d));
-    fs.rmSync(path.join(h, "Videos"), { recursive: true });   // a missing folder is not pinned
+    fs.rmSync(path.join(h, "Videos"), { recursive: true });
     fs.writeFileSync(path.join(bin, "xdg-user-dir"), "#!/bin/sh\ncase $1 in\n" +
         Object.entries(dirs).map(([k, v]) => `${k}) echo "$HOME/${v}";;`).join("\n") + "\n*) echo \"$HOME\";;\nesac\n", { mode: 0o755 });
     return { h, run: () => spawnSync("bash", [script], { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, HOME: h } }) };

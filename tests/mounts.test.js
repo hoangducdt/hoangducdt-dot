@@ -1,7 +1,3 @@
-// lib/mounts.sh drive_unmounted: a /mnt/* or /media/* path whose drive is not mounted (the folder would be
-// made on the root disk). A new folder on a mounted drive was taken for one not mounted: findmnt --target
-// fails on a path that does not exist yet, read as "/" (sell audit 6.160.8 R1-11). Real mounts, in a user and
-// mount namespace of its own (skipped where the system does not allow one).
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("node:path");
@@ -11,7 +7,6 @@ const lib = path.join(__dirname, "..", "lib", "mounts.sh");
 const ns = spawnSync("unshare", ["-rm", "true"]).status === 0;
 
 test("drive_unmounted: a new folder (nested, with spaces) on a mounted drive is on it; an absent drive is refused", { skip: !ns && "no user namespace here" }, () => {
-    // (sourced first: the repo may itself be under /mnt, hidden once a tmpfs is mounted there)
     const script = `set -u
 . "$1" || exit 8
 mount -t tmpfs top /mnt && mkdir /mnt/Data /mnt/Gone && mount -t tmpfs data /mnt/Data && mkdir /mnt/Data/old || exit 9

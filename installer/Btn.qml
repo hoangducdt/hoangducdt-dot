@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Pill button: filled (primary) or tonal.
 Rectangle {
     id: root
     property string text: ""
     property string icon: ""
     property bool filled: false
     property bool danger: false
-    property bool compact: false          // inside a field (fits its height)
+    property bool compact: false
     signal clicked()
 
     implicitWidth: row.implicitWidth + (compact ? 24 : 36)

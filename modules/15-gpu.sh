@@ -16,11 +16,6 @@
 # hint: GPU | Driver nào được cài. Tự động = theo mọi card máy đang có (laptop: cả card tích hợp lẫn card rời); chỉ chọn tay khi nhận sai.
 # hint[en]: GPU | Which drivers get installed. Automatic = for every card in this computer (a laptop: integrated and discrete); pick by hand only on a wrong guess.
 # hint[zh]: GPU | 安装哪些驱动。自动 = 按本机所有显卡（笔记本：集显和独显）；仅在识别错误时手动选择。
-# NVIDIA: the kernel driver first — nvidia-utils alone blacklists nouveau and leaves no driver at all.
-# On CachyOS chwd picks the right one for the card (open modules for Turing+, the 580xx branch for
-# older cards). Then the userspace of the branch that is installed (nvidia-580xx-* has its own names).
-# Only the NVIDIA card's profile (`chwd -a` would set up every device class chwd has a profile for):
-# the highest priority one listed for a display controller (class 03xx) of vendor 10de, not "fallback".
 nvidia_chwd_profile() {
     chwd --list 2>/dev/null | awk '
         /^>/ { nv = ($0 ~ /\(03[0-9a-fA-F]*:10de:/) ; next }
@@ -48,10 +43,6 @@ nvidia_pkgs() {
     pkgs nvidia | sed -E "s/^(lib32-)?nvidia-utils\$/\1nvidia${b}-utils/; s/^(lib32-)?opencl-nvidia\$/\1opencl-nvidia${b}/; s/^nvidia-settings\$/nvidia${b}-settings/"
 }
 
-# Wayland compositors on NVIDIA keep a big free-buffer pool (hundreds of MB of VRAM each): the
-# driver's own profile to limit it, for niri and the shell.
-# Only for what the driver's own profiles don't cover yet (nvidia-utils lists niri itself, with the
-# same setting): nvidia_vram_procs <our file> <profile files…> → the process names left.
 nvidia_vram_procs() {
     local ours="$1" p f hit; shift
     for p in niri qs quickshell; do
@@ -75,11 +66,6 @@ nvidia_vram_profile() {
         | root_write "$f" || warn "Không ghi được %1" "$f"
 }
 
-# NVIDIA's kernel side, the same on every bootloader (5.6 B5): module options in modprobe.d rather
-# than kernel parameters (limine / GRUB / systemd-boot each keep them elsewhere) — the display
-# driver on (modeset, its framebuffer for the console), the video memory kept over suspend; and
-# the services that save / restore it around suspend and hibernate (without them a resumed
-# desktop can come back black or garbled). Recent drivers already default to the first two.
 nvidia_boot() {
     printf '# hoangducdt-dot (modules/15-gpu.sh)\noptions nvidia_drm modeset=1 fbdev=1\noptions nvidia NVreg_PreserveVideoMemoryAllocations=1\n' \
         | root_write /etc/modprobe.d/zz-hoangducdt-nvidia.conf || soft_fail "Không ghi được /etc/modprobe.d/zz-hoangducdt-nvidia.conf"
@@ -100,7 +86,6 @@ main() {
         if [ "$v" = nvidia ]; then extra="$(nvidia_pkgs)" || return 1; mapfile -t -O "${#list[@]}" list <<< "$extra"
         else mapfile -t -O "${#list[@]}" list < <(pkgs "$v"); fi
     done
-    # integrated + NVIDIA: prime-run to start a program on the discrete card
     [ ${#ok[@]} -gt 1 ] && [[ " ${ok[*]} " == *" nvidia "* ]] && list+=(nvidia-prime)
     mapfile -t list < <(printf '%s\n' "${list[@]}" | awk 'NF && !seen[$0]++')
     pkg_install "${list[@]}" || return 1

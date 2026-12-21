@@ -1,15 +1,8 @@
-// scripts/rebuild-quickshell.sh --auto as root (the service the Qt pacman hook starts, no password asked):
-// nothing a login account controls may reach root — not its makepkg.conf / gitconfig / folders, not
-// a PKGBUILD's output as pacman options, not a package with a scriptlet, setuid file or files outside
-// /usr (audit 4 R2#1). Also: the packaging of the version installed, never Arch's HEAD (R3#M2); pacman
-// only once its lock is free (R3#M1); the build deps it installed are removed again (R3#M4).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const { asUser } = require("./lib/asuser.js");
 const root = path.join(__dirname, "..");
-// shell code given to bash -c names the checkout only as "$T_ROOT" (pasting the path in lets a checkout
-// path with " or $ break out of it — CodeQL js/shell-command-injection-from-environment)
 process.env.T_ROOT = root;
 const SRC = "\tpkgver = 0.3.2\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tdepends = qt6-base>=6.12\n\tdepends = libEGL.so\n";
 const GOOD = "drwxr-xr-x usr\n-rwxr-xr-x usr/bin/quickshell\n-rw-r--r-- .PKGINFO\n-rw-r--r-- .MTREE\n";
@@ -88,8 +81,6 @@ test("rebuild --auto refuses a package with an install scriptlet, files outside 
         ["dot-dot", { list: GOOD + "-rw-r--r-- usr/../etc/x\n" }],
         ["name", { name: "sudo" }],
         ["path outside the build folder", { pkgPath: "/etc/shadow" }],
-        // under usr/ but run by root later — a pacman hook, a unit, polkit rules, users, tmpfiles, udev
-        // (audit 5 R2#11): only what a quickshell package holds is taken
         ["pacman hook", { list: GOOD + "-rw-r--r-- usr/share/libalpm/hooks/x.hook\n" }],
         ["systemd unit", { list: GOOD + "-rw-r--r-- usr/lib/systemd/system/x.service\n" }],
         ["polkit rule", { list: GOOD + "-rw-r--r-- usr/share/polkit-1/rules.d/x.rules\n" }],
@@ -169,13 +160,12 @@ test("README troubleshooting: a Qt mismatch points to the rebuild (scripts/rebui
 test("rebuild --auto: upstream's archive server down (HTTP 500, clean install 2026-12-07) → the sources from its GitHub mirror at the commit pinned for the version", () => {
     const ok = harness();
     assert.equal(ok.r.status, 0, ok.r.stderr + ok.calls);
-    assert.doesNotMatch(ok.pkgbuild, /quickshell-mirror/);   // upstream reachable: its own archive, its sha256
+    assert.doesNotMatch(ok.pkgbuild, /quickshell-mirror/);
     const { r, calls, pkgbuild } = harness({ srcFail: true });
     assert.equal(r.status, 0, r.stderr + calls);
     assert.match(pkgbuild, /^source=\("quickshell::git\+https:\/\/github\.com\/quickshell-mirror\/quickshell\.git#commit=4f508be500dea6e5732cc3d50382a0048b17e7b1"\)\nsha256sums=\(SKIP\)\n$/m);
     assert.match(calls, /makepkg --verifysource[\s\S]*makepkg --verifysource[\s\S]*makepkg --noconfirm --cleanbuild/);
     assert.match(calls, /pacman -U/);
-    // a version without a pinned commit: no build from an unverified mirror
     const sh = path.join(root, "scripts/rebuild-quickshell.sh");
     assert.equal(spawnSync("bash", [sh, "--mirror-commit", "0.3.2"], { encoding: "utf8" }).stdout.trim(), "4f508be500dea6e5732cc3d50382a0048b17e7b1");
     assert.equal(spawnSync("bash", [sh, "--mirror-commit", "9.9.9"], { encoding: "utf8" }).stdout, "");
@@ -190,9 +180,6 @@ test("rebuild --auto: a setuid file early in a big package is refused — grep -
     assert.doesNotMatch(calls, /pacman -U/);
 });
 
-// audit 7 R2#L4: the build ran as nobody — a uid other daemons share, so any of them could read the
-// build folder's "unguessable" name in /proc/<pid>/cwd and swap the package before root copies it.
-// Now a uid of its own (systemd's dynamic range, no account, no process), nobody only when none is free
 test("rebuild --auto: git and makepkg run as a uid no account or process has (audit 7 R2#L4)", () => {
     const nb = spawnSync("id", ["-u", "nobody"], { encoding: "utf8" }).stdout.trim();
     const { r, calls } = harness();
@@ -202,7 +189,6 @@ test("rebuild --auto: git and makepkg run as a uid no account or process has (au
     for (const u of uids) { assert.notEqual(String(u), nb); assert.ok(u >= 61184 && u <= 65519, String(u)); }
     assert.equal(new Set(uids).size, 1, "one uid for the whole build");
     assert.match(calls, /^chown (\d+):\1 /m);
-    // every uid of the range taken: nobody, as before (said in the log)
     const t = harness({ allTaken: true });
     assert.equal(t.r.status, 0, t.r.stderr + t.calls);
     assert.match(t.calls, new RegExp("^setpriv .*--reuid[= ]" + nb + " ", "m"));
@@ -213,8 +199,6 @@ test("rebuild service: its own /tmp, no /home, no privileges gained (audit 7 R2#
     for (const k of ["PrivateTmp=yes", "ProtectHome=yes", "NoNewPrivileges=yes"]) assert.match(u, new RegExp("^" + k + "$", "m"), k);
 });
 
-// audit 7 R2#L3: the check root's pacman hook runs had the checkout's path put in by sed — a path with
-// | & " ` $ or \ broke the script or ran a command as root. Such a path is refused; others go in as is
 test("Qt hook check: a checkout path that could break or run code in root's script is refused (audit 7 R2#L3)", () => {
     const gen = dot => spawnSync("bash", ["-c", `. "$T_ROOT/lib/qshook.sh"; qsh_check_text "$1" "$T_ROOT/scripts/quickshell-qt-check.sh"`, "_", dot], { encoding: "utf8" });
     for (const bad of ['/home/u/a"$(touch /tmp/pwn)"', "/home/u/a|b", "/home/u/a&b", "/home/u/a`id`", "/home/u/a\\b", "/home/u/a$HOME", "rel/path", "/home/u/a\nb"]) {

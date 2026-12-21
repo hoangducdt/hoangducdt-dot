@@ -3,8 +3,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
 
-// audit 6 R2#M1: options.env (a file in the user's folder) was read back with eval — only $( ${ and `
-// were refused, so "K=a;touch X" ran a command, in the engine holding the sudo ticket
 function bed(lines) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-picks-"));
     fs.mkdirSync(path.join(d, "st/hoangducdt-dot"), { recursive: true });

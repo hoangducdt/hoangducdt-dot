@@ -1,6 +1,3 @@
-// 4.26: before anything is installed, the system changes are listed (engine/run.sh --plan → lib/plan.sh:
-// the graphical summary, the text installer, install.sh --plan) — made by a dry run of the same parts
-// with the same options, each change noted by the helper that would make it (lib/common.sh plan).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
@@ -13,7 +10,6 @@ function bed(main, opts = "") {
     fs.writeFileSync(path.join(m, "10-base.sh"), "# title: B\n# desc: d\n# default: on\n# group: G\n# required: yes\nmain() { :; }\n");
     fs.writeFileSync(path.join(m, "50-x.sh"), "# title: X\n# desc: d\n# default: off\n# group: G\n" + opts + "main() {\n" + main + "\n}\n");
     const bin = path.join(d, "bin"); fs.mkdirSync(bin);
-    // nothing real may run: sudo / systemctl answer only reads
     fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\necho "REAL sudo $*" >&2; exit 1\n', { mode: 0o755 });
     fs.writeFileSync(path.join(bin, "systemctl"), '#!/bin/sh\n[ "$1" = is-enabled ] && { echo disabled; exit 0; }; echo "REAL systemctl $*" >&2; exit 1\n', { mode: 0o755 });
     const env = { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, DOT_MODULES: m, DOT_LANG: "en", USER: "u" };
@@ -33,7 +29,6 @@ test("engine --plan: each system change the parts would make, once, nothing run,
             "svc\tb.service\tdisable", "group\tdocker", "shell\t/usr/bin/fish", "ufw\t1714:1764/udp", "ufw\tenable"].join("\n") + "\n", "first seen first, each once");
         assert.doesNotMatch(r.stderr, /REAL/);
         assert.ok(!fs.existsSync(path.join(b.d, ".local/state/hoangducdt-dot/logs")), "a plan is not an install: no log");
-        // a module id that isn't one: refused, said
         const x = spawnSync("bash", [path.join(root, "engine/run.sh"), "--plan", "nope"], { encoding: "utf8", env: b.env });
         assert.equal(x.status, 2);
         assert.match(x.stderr, /Could not list the changes/);
@@ -55,7 +50,7 @@ test("the shell's system files listed before it is downloaded are the ones its i
     const sell = path.join(root, "..", "hoangducdt-sell", "scripts/install.sh");
     const src = fs.readFileSync(path.join(root, "modules/20-sell.sh"), "utf8");
     const ours = src.match(/^SELL_SYSTEM_FILES="([^"]*)"/m)[1].trim().split("\n");
-    if (!fs.existsSync(sell)) return;   // (the shell repo beside this one: CI clones it)
+    if (!fs.existsSync(sell)) return;
     const theirs = spawnSync("bash", [sell, "--list", "system"], { encoding: "utf8" }).stdout.trim().split("\n");
     assert.deepEqual(ours, theirs);
 });

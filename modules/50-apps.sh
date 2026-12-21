@@ -20,8 +20,6 @@ main() {
     local list
     mapfile -t list < <(picked apps "${PKGS_APPS-all}")
     pkg_install "${list[@]}" || return 1
-    # started at login (minimised, in the tray) — Discord once it was signed in to (its profile):
-    # before, it opens the browser at its sign-in page over the shell at the first login (audit 10 R4#1)
     [[ " ${list[*]} " == *" discord "* ]] && autostart_add discord "[ -d ~/.config/discord/'Local Storage' ] && exec discord --start-minimized"
     [[ " ${list[*]} " == *" ghost-downloader-git "* ]] && autostart_add ghost-downloader "exec ghost-downloader --silence"
     return 0

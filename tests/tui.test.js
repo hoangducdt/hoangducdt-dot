@@ -3,8 +3,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
 const root = path.join(__dirname, "..");
 
-// audit 6 R3#BK5-H1: a pick kept from an earlier install (options.env) is what Enter applies — the text
-// installer showed the module's default in brackets instead, so the user got another value than shown
 function bed(picks) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-tui-"));
     fs.mkdirSync(path.join(d, "st/hoangducdt-dot"), { recursive: true });
@@ -34,9 +32,6 @@ test("text installer: Enter applies the value shown in brackets (a kept pick)", 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 7 R4#F6: the module list printed a group's header again each time the group came back
-// (rows in file order: Hệ thống … Ứng dụng … Hệ thống …) — rows are now listed group by group, and the
-// number typed is the one shown beside the row
 function mods(files) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-tuig-"));
     const m = path.join(d, "modules"); fs.mkdirSync(m);
@@ -50,7 +45,7 @@ test("text installer: each group's header once, rows numbered as shown (audit 7 
     try {
         const r = spawnSync("bash", [path.join(root, "lib/tui.sh"), "--dry-run"], { encoding: "utf8", env: { ...env, DOT_LANG: "en" }, input: "2\n\ny\n", timeout: 30000 });
         const out = plain(r.stdout);
-        const menu = out.slice(0, out.indexOf("> "));   // (the first screen)
+        const menu = out.slice(0, out.indexOf("> "));
         assert.equal(menu.match(/^ G1$/gm)?.length, 1, menu);
         assert.match(menu, / 1 \[ \] ModA\s+d\s+2 \[ \] ModC\s+d\s+G2\s+3 \[ \] ModB/);
         assert.match(out, /ran ModC/);
@@ -58,9 +53,6 @@ test("text installer: each group's header once, rows numbered as shown (audit 7 
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 7 R3#L2: the text installer a graphical one fell back to asked "Read and approve each
-// package's PKGBUILD…" before the language was picked (so in the console's language), then asked
-// AUR_REVIEW again among the options — now asked once, after the language, and not again
 test("text installer: the PKGBUILD question comes after the language, once (audit 7 R3#L2)", () => {
     const { d, env } = mods({ "10-a.sh": mod("ModA", "G1", "# option: AUR_REVIEW | choice:no,yes | $AUR_REVIEW | ReviewOpt\n").replace("default: off", "default: on") });
     const tty = path.join(d, "tty"); fs.writeFileSync(tty, "n\n");
@@ -75,8 +67,6 @@ test("text installer: the PKGBUILD question comes after the language, once (audi
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// audit 7 R3#L5: a failed install told to "run install.sh again" — what goes on from the failed part
-// is install.sh --resume
 test("text installer: a failed install points to install.sh --resume (audit 7 R3#L5)", () => {
     const { d, env } = mods({ "10-a.sh": "# title: ModA\n# desc: d\n# default: on\n# group: G1\nmain() { return 3; }\n" });
     try {

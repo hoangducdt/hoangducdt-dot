@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# What an install will change on the system, said before it runs (4.26) — the graphical installer's
-# summary, the text installer and install.sh --plan show it:
-#   plan.sh id,id,… [--set KEY=VALUE]…      (engine/run.sh --plan, as text in DOT_LANG)
-#   plan.sh --text < lines                  (only the formatting, for lines already made — tests)
-# Headings end with ":"; each change is a line starting with "  • ". Packages are not listed (pacman
-# keeps them; install.sh --uninstall lists what the runs added).
 set -uo pipefail
 DOT="${DOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 export DOT

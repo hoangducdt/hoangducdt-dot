@@ -25,7 +25,6 @@
 main() {
     [ -n "${STEAM_LIBS:-}${STEAM_DEFAULT_LIBRARY:-}" ] || { info "Chưa nhập thư mục thư viện nào — bỏ qua."; return 0; }
     if dry; then echo "[dry-run] scripts/steam-libraries.sh"; return 0; fi
-    # 75: Steam is running (it writes its files over on exit) — nothing done, so a warning, not "ok"
     local rc=0
     bash "$DOT/scripts/steam-libraries.sh" || rc=$?
     [ "$rc" != 75 ] || { soft_fail "Steam đang chạy — thoát Steam rồi chạy lại: install.sh --repair steam"; return 0; }

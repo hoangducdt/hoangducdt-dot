@@ -6,7 +6,6 @@ const { escRe } = require("./lib/escre.js");
 const root = path.join(__dirname, "..");
 const LANGS = ["en", "zh"];
 
-// lib/i18n.tsv: "Vietnamese<TAB>English<TAB>中文" — the one dictionary of the installer (QML + bash)
 function dict() {
     const rows = fs.readFileSync(path.join(root, "lib/i18n.tsv"), "utf8").split("\n").filter(l => l && !l.startsWith("#"));
     const d = new Map();
@@ -15,7 +14,6 @@ function dict() {
         assert.equal(f.length, 3, "3 columns: " + l);
         assert.ok(f.every(x => x.trim()), "no empty translation: " + l);
         assert.ok(!d.has(f[0]), "duplicate: " + f[0]);
-        // the same %1 %2 … placeholders in every language
         const ph = s => (s.match(/%\d/g) || []).sort().join();
         assert.equal(ph(f[1]), ph(f[0]), "placeholders (en): " + l);
         assert.equal(ph(f[2]), ph(f[0]), "placeholders (zh): " + l);
@@ -23,7 +21,6 @@ function dict() {
     }
     return d;
 }
-// (no state folder: a pick kept on this machine would show as an option's default)
 const env = (lang, extra) => ({ ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: lang, XDG_STATE_HOME: "/nonexistent/hd-test-state", ...extra });
 const eng = (e, ...a) => spawnSync("bash", [path.join(root, "engine/run.sh"), ...a], { encoding: "utf8", env: e });
 
@@ -32,29 +29,22 @@ test("i18n: every string the installer shows (QML I18n.tr, bash t) has English a
     const scan = (file, re) => { for (const m of fs.readFileSync(path.join(root, file), "utf8").matchAll(re)) { const k = m[1].replace(/\\(.)/g, "$1"); if (!d.has(k)) missing.push(file + ": " + k); } };
     for (const f of fs.readdirSync(path.join(root, "installer")).filter(f => f.endsWith(".qml"))) scan("installer/" + f, /I18n\.tr\("((?:[^"\\]|\\.)*)"\)/g);
     for (const f of ["install.sh", "lib/tui.sh", "engine/run.sh", "scripts/restore.sh", "lib/common.sh", "lib/update.sh", "lib/doctor.sh", "lib/plan.sh", "lib/preflight.sh"]) scan(f, /\b(?:t|say) "((?:[^"\\$]|\\.)*)"/g);
-    // a module's step labels (progress a b "…"): the graphical installer shows them under its bar (4.22)
     for (const f of fs.readdirSync(path.join(root, "modules")).filter(f => f.endsWith(".sh"))) scan("modules/" + f, /\bprogress \S+ \S+ "((?:[^"\\$]|\\.)*)"/g);
     assert.deepEqual(missing, []);
 });
 
-// info / warn / soft_fail (lib/common.sh) say their text through t: the Log pane, the events log and
-// the "!!" lines in the chosen language (audit 5 R3#18/R4#3). Every text has en/zh; a value goes in as
-// %1 %2 …, never written into the text (that text would have no row)
 const shFiles = () => ["install.sh", ...["lib", "modules", "scripts", "engine"].flatMap(d =>
     fs.readdirSync(path.join(root, d)).filter(f => f.endsWith(".sh")).map(f => d + "/" + f))];
 test("i18n: every info / warn / soft_fail message has English and Chinese; values go in as %1 (audit 5 R3#18/R4#3)", () => {
     const d = dict(), missing = [], inline = [];
     for (const f of shFiles()) {
-        // (comment lines left out: a word ending in "t" before a quote is not a call)
         const src = fs.readFileSync(path.join(root, f), "utf8").split("\n").filter(l => !/^\s*#/.test(l)).join("\n");
         for (const m of src.matchAll(/(?<![\p{L}\w])(?:info|warn|soft_fail) "((?:[^"\\]|\\.)*)"/gu)) {
             const raw = m[1];
             if (!raw.includes("$")) { const k = raw.replace(/\\(.)/g, "$1"); if (!d.has(k)) missing.push(f + ": " + k); continue; }
-            // one value only ("$msg", "$(t …)" said already) — else a value inside the text
             if (/^\$\(/.test(raw) || /^\$(\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*)$/.test(raw)) continue;
             inline.push(f + ": " + raw);
         }
-        // t "…" itself in modules and scripts too (a module's message said through t before it is printed)
         if (/^(modules|scripts)\//.test(f)) for (const m of src.matchAll(/(?<![\p{L}\w])t "((?:[^"\\$]|\\.)*)"/gu)) { const k = m[1].replace(/\\(.)/g, "$1"); if (!d.has(k)) missing.push(f + ": t " + k); }
     }
     assert.deepEqual(inline, [], "a value written into the text");
@@ -74,8 +64,6 @@ test("i18n: warn / soft_fail print in the chosen language, the values put in; so
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// the shell's own installer (its scripts/install.sh --progress) says its steps in Vietnamese only: the
-// shell part translates them on the way to the window; other lines pass as they are (4.22)
 test("i18n: progress_tr — the shell installer's step lines in the chosen language, the rest unchanged", () => {
     const input = "==> Cài gói bắt buộc\n@progress 1 6 Cài gói bắt buộc\n@progress 2 6 Cài nhóm input\n@progress 3 6 Trợ giúp hệ thống cho màn đăng nhập / khởi động\n" +
         "@progress 4 6 Liên kết cấu hình (qs -c hoangducdt)\n@progress 5 6 Cho niri tự chạy shell\n@progress 6 6 Bật dịch vụ hệ thống\nkhông đổi\rx\ncuối";
@@ -109,7 +97,6 @@ test("i18n: every module's title, description and option labels exist in English
     for (const lang of LANGS) {
         const rows = eng(env(lang), "--list").stdout.trim().split("\n").map(l => l.split("\t"));
         assert.equal(rows.length, vi.length);
-        // (a translation may equal the Vietnamese one — a list of names — so look for the header itself)
         const file = id => fs.readFileSync(path.join(root, "modules", fs.readdirSync(path.join(root, "modules")).find(f => f.replace(/^\d+-|\.sh$/g, "") === id)), "utf8");
         const hdr = (id, h) => (file(id).match(new RegExp("^# " + escRe(h) + ":[ \t]*(.*)$", "m")) || [])[1];
         rows.forEach((r, i) => {
@@ -137,11 +124,10 @@ test("i18n: the language follows DOT_LANG, else LANG; unknown → Vietnamese; Ch
     assert.equal(sh({ LANG: "en_US.UTF-8", DOT_LANG: "vi" }, "echo $DOT_TLANG"), "vi\n");
     assert.equal(sh({ LANG: "C" }, "echo $DOT_TLANG"), "vi\n");
     assert.equal(sh({ DOT_LANG: "zh", TERM: "linux" }, "echo $DOT_TLANG"), "en\n");
-    assert.equal(sh({ DOT_LANG: "zh", TERM: "linux" }, "dot_lang"), "zh\n");      // (the graphical one can show it)
+    assert.equal(sh({ DOT_LANG: "zh", TERM: "linux" }, "dot_lang"), "zh\n");
     assert.equal(sh({ DOT_LANG: "en" }, 't "Đã huỷ."'), "Cancelled.");
     assert.equal(sh({ DOT_LANG: "en" }, 't "Không có trong từ điển %1" "a&b"'), "Không có trong từ điển a&b");
     assert.equal(sh({ DOT_LANG: "en" }, 't "Không có module: %1" "x&y"'), "No such module: x&y");
-    // one pass: an argument holding "%2" stays as it is; t "" says nothing on stderr
     assert.equal(sh({ DOT_LANG: "en" }, 't "Log: %1 (tiến trình: %2)" "/a%2b" "/c"'), "Log: /a%2b (progress: /c)");
     const empty = spawnSync("bash", ["-c", '. "$T_LIB"; t ""'], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", DOT: root, T_LIB: lib, DOT_LANG: "en" } });
     assert.equal(empty.stdout + empty.stderr, "");
@@ -161,7 +147,6 @@ test("i18n: the text installer and install.sh speak the chosen language", asUser
         assert.match(h.stderr, /Unknown option: --bogus/);
         const z = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "zh", "--bogus"], { encoding: "utf8", env: e });
         assert.match(z.stderr, /未知选项/);
-        // --lang is read before anything else; a bad or missing value is refused
         assert.match(spawnSync("bash", [path.join(root, "install.sh"), "--bogus", "--lang", "zh"], { encoding: "utf8", env: e }).stderr, /未知选项/);
         const fr = spawnSync("bash", [path.join(root, "install.sh"), "--lang", "fr"], { encoding: "utf8", env: e });
         assert.equal(fr.status, 2); assert.match(fr.stderr, /vi, en, zh/);
@@ -207,7 +192,6 @@ test("tui: an option with '# when:' is asked only when its condition holds", () 
         fs.writeFileSync(path.join(m, "10-base.sh"), "# title: B\n# desc: d\n# default: on\n# group: G\n# required: yes\n# option: OPT_P | choice:a,custom | a | Provider\n# option: OPT_X | text | | Typed\n# when: OPT_X | OPT_P=custom\nmain() { echo \"P=$OPT_P X=$OPT_X\"; }\n");
         const run = input => spawnSync("bash", [path.join(root, "lib/tui.sh"), "--run", "base", "--dry-run"], { encoding: "utf8", input,
             env: { ...process.env, PATH: "/usr/bin:/bin", DOT_LANG: "en", TERM: "xterm", HOME: d, DOT_MODULES: m, DOT_LOGS: path.join(d, "logs") } }).stdout;
-        // (then the system changes, and "Install? [y/N]": 4.26)
         let out = run("\ny\n");
         assert.match(out, /Changes to the system:/);
         assert.doesNotMatch(out, /Typed\S* \[/);
@@ -229,8 +213,6 @@ test("install.sh --help follows --lang (R4#21)", () => {
     }
 });
 
-// audit 6 R3#BK5-L3: Vietnamese left in an English install — the options line of the log, the dry-run
-// backup / write lines, the Steam libraries script's "Steam is running"
 test("English install: the options log line, dry-run backup / write lines and Steam's skip are English", () => {
     const os = require("node:os"), fs = require("node:fs");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-l3-"));
@@ -249,8 +231,6 @@ test("English install: the options log line, dry-run backup / write lines and St
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-// the same, found running --repair steam for real (audit 6 R4, 2026-12-10): the Python part's lines
-// (added library, default library, broken file) and the closing "done" were still Vietnamese
 test("English install: every line of the Steam libraries script is English", () => {
     const os = require("node:os"), fs = require("node:fs");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-stl-"));

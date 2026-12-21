@@ -1,9 +1,4 @@
-// Icons for the programs on the "Tuỳ chỉnh" page (packages/<group>.txt): icon-theme names to try
-// first (the app's own logo, when the running system's theme has it: on a fresh install it often
-// has not), then a Material symbol that says what the program is. No logos are shipped.
-
 const MAP = {
-    // apps.txt
     "brave-bin": { theme: ["brave-browser", "brave"], sym: "public" },
     "microsoft-edge-stable-bin": { theme: ["microsoft-edge", "com.microsoft.Edge"], sym: "travel_explore" },
     "discord": { theme: ["discord"], sym: "forum" },
@@ -17,7 +12,6 @@ const MAP = {
     "inkscape": { theme: ["org.inkscape.Inkscape", "inkscape"], sym: "draw" },
     "krita": { theme: ["krita", "org.kde.krita"], sym: "brush" },
     "krita-plugin-gmic": { theme: ["krita"], sym: "extension" },
-    // dev.txt
     "visual-studio-code-bin": { theme: ["visual-studio-code", "vscode", "code"], sym: "code" },
     "rider": { theme: ["rider", "jetbrains-rider"], sym: "code_blocks" },
     "github-cli": { theme: [], sym: "terminal" },
@@ -51,7 +45,6 @@ const MAP = {
     "powershell-bin": { theme: ["powershell"], sym: "terminal" },
     "shellcheck": { theme: [], sym: "rule" },
     "espeak-ng": { theme: [], sym: "record_voice_over" },
-    // gaming.txt
     "cachyos-gaming-meta": { theme: [], sym: "sports_esports" },
     "steam": { theme: ["steam"], sym: "stadia_controller" },
     "gamescope": { theme: [], sym: "aspect_ratio" },

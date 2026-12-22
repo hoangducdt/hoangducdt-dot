@@ -1,3 +1,6 @@
+// Hoàng Đức Sell — Settings → Màn hình. niri dùng khối output ĐẦU TIÊN khớp với màn, nên tệp này phải đứng trước cfg/display.kdl
+include "sell-outputs.kdl"
+
 include "./cfg/animation.kdl"
 include "./cfg/autostart.kdl"
 include "./cfg/autostart.local.kdl"
@@ -8,9 +11,8 @@ include "./cfg/layout.kdl"
 include "./cfg/rules.kdl"
 include "./cfg/misc.kdl"
 
-// Hoàng Đức Sell — fragments the shell writes (Settings); they go last so they win
+// Hoàng Đức Sell — fragments the shell writes (Settings); they go last so they win (output blocks: see the top)
 include "sell-colors.kdl"
-include "sell-outputs.kdl"
 include "sell-input.kdl"
 include "sell-layout.kdl"
 include "sell-binds.kdl"

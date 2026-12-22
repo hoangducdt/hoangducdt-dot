@@ -2515,3 +2515,11 @@ test("56-rgb: its description says what I2C access it gives", () => {
     for (const [f, re] of [["README.md", /đọc \/ ghi được bus I2C/], ["README.En.md", /read \/ write the I2C/], ["README.Zh.md", /读写 I2C/]])
         assert.match(fs.readFileSync(path.join(root, f), "utf8"), re, f);
 });
+
+test("home: config.kdl includes sell-outputs.kdl before any file that may hold an output block (audit 12 D3#1)", () => {
+    const text = fs.readFileSync(path.join(root, "home/.config/niri/config.kdl"), "utf8");
+    const inc = [...text.matchAll(/^include "([^"]+)"/gm)].map(m => m[1]);
+    assert.equal(inc[0], "sell-outputs.kdl");
+    assert.equal(inc.filter(f => f === "sell-outputs.kdl").length, 1);
+    assert.ok(inc.indexOf("sell-input.kdl") > inc.indexOf("./cfg/input.kdl"));
+});

@@ -44,6 +44,8 @@ const MAP = {
     "python-brotli": { theme: [], sym: "compress" },
     "powershell-bin": { theme: ["powershell"], sym: "terminal" },
     "shellcheck": { theme: [], sym: "rule" },
+    "ruff": { theme: [], sym: "rule" },
+    "actionlint": { theme: [], sym: "rule" },
     "espeak-ng": { theme: [], sym: "record_voice_over" },
     "cachyos-gaming-meta": { theme: [], sym: "sports_esports" },
     "steam": { theme: ["steam"], sym: "stadia_controller" },

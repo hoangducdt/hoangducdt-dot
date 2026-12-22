@@ -36,4 +36,6 @@ go
 jdk-openjdk     # Java (Android, Minecraft mod, công cụ JVM)
 uv              # Python: môi trường ảo + phiên bản Python theo dự án
 shellcheck      # kiểm script shell (CI của hoangducdt-sell/dot)
+ruff            # kiểm mã Python (CI của hoangducdt-sell/dot)
+actionlint      # kiểm workflow GitHub Actions (CI của hoangducdt-sell/dot)
 espeak-ng       # đọc chữ thành tiếng (thử nhập giọng nói của shell)

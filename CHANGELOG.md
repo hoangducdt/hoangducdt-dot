@@ -14,6 +14,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
   Đăng nhập trong Cài đặt → Ổ mạng & đám mây, không phải tự tạo ứng dụng Google.
 - OneDrive và Google Drive: chọn ổ và thư mục ngay trong bộ cài, không phải đặt lại trong Cài đặt; để trống thì dùng
   `~/OneDrive`, `~/GoogleDrive`.
+- Lập trình: thêm `ruff` (kiểm mã Python) và `actionlint` (kiểm workflow GitHub Actions).
 
 ### Sửa
 

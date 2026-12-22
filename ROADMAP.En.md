@@ -33,7 +33,7 @@
 
 ## 4. Audit fixes
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `4.38` `MEDIUM` Audit 12 fixes — installer (audit running) → `docs/4.38-audit12-fixes.En.md`
 
 ## 5. Optimization & pre-release verification
 

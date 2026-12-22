@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- [ ] `4.38` `MEDIUM` Sửa lỗi audit lần 12 — bộ cài (đang audit) → `docs/4.38-audit12-fixes.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

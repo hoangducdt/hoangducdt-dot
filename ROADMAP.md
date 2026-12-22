@@ -33,8 +33,6 @@
 
 ## 4. Sửa lỗi audit
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
-
 ## 5. Tối ưu & Kiểm định trước Release
 
 - *(audit `4.3` / lần 6 (sửa phần shell + chung: `4.30*`) + reset lịch sử `4.3.1` (đã xong, ở shell): `../hoangducdt-sell/ROADMAP.md`)*

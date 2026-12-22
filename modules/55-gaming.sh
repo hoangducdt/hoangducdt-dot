@@ -30,7 +30,7 @@ main() {
     local sell="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}"
     if [ ${#list[@]} -gt 0 ] && { dry || [ -x "$sell/scripts/fps-layer-build.sh" ]; }; then
         local out
-        if out="$(run "$sell/scripts/fps-layer-build.sh" 2>&1)"; then [ -n "$out" ] && printf '%s\n' "$out"
+        if out="$(run untrusted "$sell/scripts/fps-layer-build.sh" 2>&1)"; then [ -n "$out" ] && printf '%s\n' "$out"
         else soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$out"; fi
     fi
     [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Gaming → Game HUD → Đo cho → Mọi game" "SELL_FPS=1 %command%"

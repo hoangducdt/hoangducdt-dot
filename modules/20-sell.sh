@@ -113,27 +113,32 @@ sell_update() {
     return 0
 }
 
-SELL_SEALED=""
-sell_seal() {
-    local c s
-    c="$(ugit -C "$1" rev-parse --verify -q HEAD 2>/dev/null)" && [[ "$c" =~ ^[0-9a-f]{40}$ ]] || return 1
-    s="$(_seal_dir hoangducdt-sell)" || return 1
-    SELL_SEALED="$s"; trap sell_unseal EXIT
-    local -a ge=(env GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0) v
-    for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do [ -n "${!v:-}" ] && ge+=("$v=${!v}"); done
-    ge+=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c init.templateDir= -C "$s")
-    sudo "${ge[@]}" init -q && sudo "${ge[@]}" fetch -q --depth 1 -- "$SELL_REPO" "$c" \
-        && sudo "${ge[@]}" checkout -q --detach FETCH_HEAD && [ "$(sudo "${ge[@]}" rev-parse HEAD)" = "$c" ] \
-        && sudo rm -rf -- "$s/.git" && _seal_close "$s" || { sell_unseal; return 1; }
+sell_group_pkgs() {
+    local s="$1" g p; shift
+    for g in "$@"; do
+        while IFS= read -r p; do [[ "$p" =~ ^[a-z0-9][a-z0-9.+_@-]*$ ]] && printf '%s %s\n' "$g" "$p"; done < <(untrusted bash "$s/scripts/install.sh" --list "$g" 2>/dev/null)
+    done
 }
-sell_unseal() {
-    case "$SELL_SEALED" in "$DOT_SEAL_BASE"/hoangducdt-sell.??????) sudo rm -rf --one-file-system -- "$SELL_SEALED" ;; esac
-    SELL_SEALED=""
+sell_added_pkgs() {
+    local old="$1" new="$2" g p q
+    while read -r g p; do
+        [ -n "$p" ] && ! grep -qxF -- "$g $p" <<< "$old" || continue
+        while read -r _ q; do pacman -Qq "$q" >/dev/null 2>&1 && { printf '%s\n' "$p"; break; }; done < <(grep -- "^$g " <<< "$old")
+    done <<< "$new" | sort -u
 }
 
 main() {
     local dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" ref="${SELL_REF:-}"
     [ -n "$ref" ] || ref="$(ugit -C "${DOT_REPO:-$DOT}" describe --exact-match --tags HEAD 2>/dev/null || true)"
+    local pkfile="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-group-pkgs" pkold="" pknow=""
+    if [ "${DOT_UPDATE:-}" = 1 ]; then
+        if [ -f "$pkfile" ]; then pkold="$(cat -- "$pkfile")"
+        elif [ -f "$dir/scripts/install.sh" ]; then
+            # shellcheck disable=SC2046
+            pkold="$(sell_group_pkgs "$dir" $(untrusted bash "$dir/scripts/install.sh" --list groups 2>/dev/null | awk -F'\t' 'NF >= 3 && $1 ~ /^[a-z0-9-]+$/ { print $1 }'))"
+            if ! dry && [ -n "$pkold" ]; then mkdir -p "$(dirname "$pkfile")" && printf '%s\n' "$pkold" > "$pkfile"; fi
+        fi
+    fi
     if [ -d "$dir/.git" ] && ugit -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1 && [ -f "$dir/scripts/install.sh" ]; then
         info "Cập nhật shell (%1)" "$dir"
         sell_update "$dir" "$ref"
@@ -186,9 +191,26 @@ main() {
     else
         SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$src/scripts/install.sh" "${args[@]}" | progress_tr
         local rc=${PIPESTATUS[0]}
+        # shellcheck disable=SC2086
+        pknow="$(sell_group_pkgs "$src" $now)"
         if [ "$src" != "$dir" ]; then untrusted bash "$dir/scripts/link.sh" || rc=1; sell_unseal; fi
         [ "$rc" = 0 ] || return 1
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
+        if ! dry && [ -n "$pknow" ]; then
+            local -a add
+            mapfile -t add < <(sell_added_pkgs "$pkold" "$(grep -vE "^(${SELL_GROUPS_OWNED// /|}) " <<< "$pknow")")
+            if [ ${#add[@]} -gt 0 ]; then
+                info "Gói mới của nhóm đang dùng trong shell: %1" "${add[*]}"
+                pkg_install "${add[@]}"
+                local p; local -a miss=()
+                for p in "${add[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || miss+=("$p"); done
+                if [ ${#miss[@]} -gt 0 ]; then
+                    soft_fail "Chưa cài được gói mới của shell: %1" "${miss[*]}"
+                    pknow="$(grep -vE " ($(printf '%s\n' "${miss[@]}" | sed 's/[.+]/\\&/g' | paste -sd'|' -))$" <<< "$pknow")"
+                fi
+            fi
+            printf '%s\n' "$pknow" > "$pkfile"
+        fi
     fi
     quickshell_qt_hook
     if [ "${QS_PIN:-no}" = yes ] && [ "$(qs_build_now)" = release ]; then qs_pin; else qs_unpin; fi

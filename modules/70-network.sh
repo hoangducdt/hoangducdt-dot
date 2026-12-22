@@ -82,6 +82,16 @@ nm_dns_uri() {
         printf 'dns+tls://%s#%s' "$ip" "$name"
     else printf '%s' "$ip"; fi
 }
+NET_V4='([0-9]{1,3}\.){3}[0-9]{1,3}'
+NET_V6='[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}'
+NET_DOT='(#[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)?'
+dns_ok() {
+    local list="$1" re="$2" s
+    local -a a
+    [[ "$list" != *$'\n'* ]] || return 1
+    read -ra a <<< "${list//,/ }"
+    for s in "${a[@]}"; do [[ "$s" =~ ^($re)$NET_DOT$ ]] || return 1; done
+}
 nm_global_dns() {
     local provider="$1" v4="$2" v6="$3" tls="$4" s list="" mode
     if [ "$provider" = auto ] || [ -z "$v4$v6" ]; then
@@ -105,13 +115,14 @@ nm_global_dns() {
     conf=$(printf '# hoangducdt-dot (Mạng dây): DNS for every connection. Delete to go back to each network'"'"'s own.\n[Resolve]\nDNS=%s\nDNSOverTLS=%s\nDomains=~.\nFallbackDNS=\n' "${v4//,/ }${v4:+${v6:+ }}${v6//,/ }" "$rmode")
     dry && printf '%s\n' "$conf" | sed 's/^/[dry-run]   /'
     printf '%s\n' "$conf" | root_write "$RESOLVED_DNS_CONF" && as_root systemctl try-reload-or-restart systemd-resolved.service \
-        || soft_fail "Không ghi được DNS chung của NetworkManager (%1)" "$RESOLVED_DNS_CONF"
+        || soft_fail "Không ghi được DNS chung của systemd-resolved (%1)" "$RESOLVED_DNS_CONF"
 }
 
 main() {
     local dev="${IFACE:-}" mac name
     [ -n "$dev" ] || dev="$(bash "$DOT/lib/detect.sh" | awk -F'\t' '$1 == "iface" { print $2; exit }')"
     if [ -z "$dev" ]; then warn "Không tìm thấy card mạng dây — bỏ qua."; return 0; fi
+    [[ "$dev" =~ ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,14}$ ]] || { warn "Card mạng không hợp lệ: '%1'" "$dev"; return 1; }
     name="${LAN_NAME:-$dev}"
     [[ "$name" =~ ^[A-Za-z0-9_-]{1,15}$ ]] || { warn "Tên card không hợp lệ: '%1' (chữ, số, _ -; tối đa 15 ký tự)" "$name"; return 1; }
     case "${DNS_OVER_TLS:-no}" in yes|opportunistic|no) ;; *) warn "DNS-over-TLS phải là yes/opportunistic/no"; return 1 ;; esac
@@ -131,12 +142,16 @@ main() {
             done
             if [ -n "${DNS_FALLBACK:-}" ]; then info "DNS: %1 (dự phòng: %2)" "$DNS_PROVIDER" "$DNS_FALLBACK"; else info "DNS: %1" "$DNS_PROVIDER"; fi ;;
     esac
+    dns_ok "${DNS_IPV4:-}" "$NET_V4" || { warn "DNS IPv4 không hợp lệ: '%1' (vd 1.1.1.1#cloudflare-dns.com,9.9.9.9)" "$DNS_IPV4"; return 1; }
+    dns_ok "${DNS_IPV6:-}" "$NET_V6" || { warn "DNS IPv6 không hợp lệ: '%1'" "$DNS_IPV6"; return 1; }
     if [ -n "${STATIC_IPV4:-}" ]; then
         [[ "$STATIC_IPV4" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$ ]] || { warn "IP tĩnh cần dạng 192.168.1.10/24"; return 1; }
         [ -n "${GATEWAY_IPV4:-}" ] || { warn "IP tĩnh cần gateway"; return 1; }
+        [[ "$GATEWAY_IPV4" =~ ^$NET_V4$ ]] || { warn "Gateway không hợp lệ: '%1'" "$GATEWAY_IPV4"; return 1; }
     fi
     if [ "$name" != "$dev" ]; then
         mac="$(cat "/sys/class/net/$dev/address" 2>/dev/null)"
+        [[ "$mac" =~ ^([0-9a-f]{2}:){5}[0-9a-f]{2}$ ]] || mac=""
         info "Mạng dây: %1 (%2) → %3" "$dev" "$mac" "$name"
         dry && echo "[dry-run] /etc/systemd/network/10-lan.link: $mac → $name"
         if [ -n "$mac" ] || dry; then printf '[Match]\nMACAddress=%s\n\n[Link]\nName=%s\n' "$mac" "$name" | root_write /etc/systemd/network/10-lan.link || { warn "Không ghi được 10-lan.link"; return 1; }; fi

@@ -175,6 +175,8 @@ test("install.sh --uninstall: every run undone newest first, the packages the ru
             fs.writeFileSync(path.join(b, r, "packages-before.txt"), before); fs.writeFileSync(path.join(b, r, "packages-after.txt"), after);
         }
         const r = spawnSync("bash", [path.join(root, "install.sh"), "--uninstall", "--dry-run"], { encoding: "utf8", env: { ...process.env, HOME: home, DOT_LANG: "vi", SELL_DIR: path.join(d, "nosell") } });
+        assert.doesNotMatch(r.stdout, /Xong\./, "a dry run is not done (audit 12 D4#6)");
+        assert.match(r.stdout, /Chạy thử/);
         const out = r.stdout + r.stderr;
         assert.equal(r.status, 0, out);
         assert.ok(out.indexOf("20260102-000000") < out.indexOf("20260101-000000"), "newest first");

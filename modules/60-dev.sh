@@ -37,6 +37,13 @@ dotnet_env_off() {
     as_root rm -f -- /etc/profile.d/hoangducdt-dotnet.sh || true
 }
 dotnet_legacy_off() {
+    local m
+    for m in .hoangducdt-dot-sdk9 .hoangducdt-dot-sdk11; do
+        [ -f "$DOTNET_SYSTEM/$m" ] || continue
+        if dry; then echo "[dry-run] rm $DOTNET_SYSTEM/$m (+ .NET)"; continue; fi
+        as_root bash -c "$DOTNET_ROOTSH" dotnet-sdk drop "$DOTNET_SYSTEM" "$DOTNET_STAGE" "$DOTNET_RELEASES" - "$m" - \
+            || soft_fail "Không gỡ được runtime .NET cũ trong %1" "$DOTNET_SYSTEM"
+    done
     grep -qsvE '^(sdk|sdk-manifests)/' "$DOTNET_SYSTEM/$DOTNET_MARK" || return 0
     if dry; then echo "[dry-run] .NET: bỏ runtime / pack đã chép từ bản Microsoft ($DOTNET_SYSTEM)"; return 0; fi
     as_root bash -c "$DOTNET_ROOTSH" dotnet-sdk clean "$DOTNET_SYSTEM" "$DOTNET_STAGE" "$DOTNET_RELEASES" - "$DOTNET_MARK" - \
@@ -55,7 +62,8 @@ dotnet_sdk10() {
         soft_fail "Không cài được .NET SDK %1 của Microsoft (cần mạng)" "10.0.4xx"; return 0
     fi
     case "$out" in
-        have\ *) info ".NET SDK %1 đã có trong %2" "${out#have }" "$DOTNET_SYSTEM" ;;
+        have\ *) info ".NET SDK %1 đã có trong %2" "${out#have }" "$DOTNET_SYSTEM"
+                 if grep -sqxF -- "sdk/${out#have }" "$DOTNET_SYSTEM/$DOTNET_MARK"; then manifest dotnetdir "$DOTNET_SYSTEM/sdk/${out#have }"; fi ;;
         new\ *)  info ".NET SDK %1 của Microsoft đã cài vào %2" "${out#new }" "$DOTNET_SYSTEM"
                  manifest dotnetdir "$DOTNET_SYSTEM/sdk/${out#new }" ;;
         none\ *) info "Microsoft chưa có .NET SDK %1 trở lên (bản mới nhất: %2) — không tải" "10.0.400" "${out#none }" ;;
@@ -77,6 +85,7 @@ drop_old() {
     done < "$mark"
 }
 rm -rf -- "$sys"/sdk/*.hd-new "$sys"/sdk-manifests/*.hd-new
+if [ "$mode" = drop ]; then keep=""; drop_old; rm -f -- "$mark"; exit 0; fi
 if [ "$mode" = clean ]; then
     keep="$(grep -sE "^(sdk|sdk-manifests)/" "$mark" || true)"
     drop_old
@@ -103,7 +112,7 @@ get "$st/sdk.tar.gz" "$aurl"
 mkdir "$st/x"; tar -xzf "$st/sdk.tar.gz" -C "$st/x" --no-same-owner --no-same-permissions
 [ -f "$st/x/sdk/$v/dotnet.dll" ] || exit 1
 keep=""
-for leaf in "$st/x/sdk/$v" "$st"/x/sdk-manifests/*; do
+for leaf in "$st"/x/sdk-manifests/* "$st/x/sdk/$v"; do
     [ -d "$leaf" ] && ! [ -L "$leaf" ] || continue
     rel="${leaf#"$st"/x/}"
     if [ -e "$sys/$rel" ] || [ -L "$sys/$rel" ]; then
@@ -116,6 +125,7 @@ for leaf in "$st/x/sdk/$v" "$st"/x/sdk-manifests/*; do
     rm -rf -- "$sys/$rel.hd-new"
     cp -RT -- "$leaf" "$sys/$rel.hd-new"
     chmod -R u+rwX,go+rX,go-w -- "$sys/$rel.hd-new"
+    listed "$rel" || printf "%s\n" "$rel" >> "$mark"
     mv -T -- "$sys/$rel.hd-new" "$sys/$rel"
     keep="$keep$rel
 "

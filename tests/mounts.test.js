@@ -19,3 +19,11 @@ done`;
         "/mnt/Data: ok", "/mnt/Data/old: ok", "/mnt/Data/Mây mới/Google Drive: ok", "/mnt/Data/a/b/c: ok",
         "/mnt/Gone: unmounted", "/mnt/Gone/Cloud: unmounted", "/mnt/Nowhere/x: unmounted", "/home/x: ok"]);
 });
+
+test("drive_unmounted: a disk mounted at /mnt itself counts as mounted, a drive fstab puts under it does not until it is (audit 12 D3#3)", { skip: !ns && "no user namespace here" }, () => {
+    const script = `. "$1"; mount --bind "$2" /mnt || exit 9
+for p in /mnt/docs /mnt/new/folder "/mnt/My Drive/x"; do if drive_unmounted "$p" <(printf 'UUID=1 /mnt ext4 defaults 0 0\\nUUID=2 /mnt/My\\\\040Drive ext4 defaults 0 0\\n'); then echo no; else echo yes; fi; done`;
+    const r = spawnSync("unshare", ["-rm", "bash", "-c", script, "bash", lib, path.join(__dirname, "..")], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.stdout.trim().split("\n"), ["yes", "yes", "no"]);
+});

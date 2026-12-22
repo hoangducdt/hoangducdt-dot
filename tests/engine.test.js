@@ -340,11 +340,12 @@ test("engine: DOT_BACKUP (set by install.sh --update) is the run's backup dir �
 
 test("README (vi/en/zh): every command install.sh takes is in the command table (audit 3 R4#8)", () => {
     const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
-    const flags = [...src.matchAll(/^\s+(?:-[a-z]\|)?(--[a-z-]+)(?:\|[-a-z]+)*\)/gm)].map(m => m[1]).filter(f => !["--help", "--yes"].includes(f));
+    const flags = [...src.matchAll(/^\s+(?:-[a-z]\|)?(--[a-z-]+)(?:\|[-a-z]+)*\)/gm)].map(m => m[1]).filter(f => !["--help", "--yes", "--set"].includes(f));
     for (const f of ["README.md", "README.En.md", "README.Zh.md"]) {
         const r = fs.readFileSync(path.join(root, f), "utf8");
         const missing = flags.filter(x => !new RegExp("^\\| `install\\.sh " + x + "\\b", "m").test(r));
         assert.deepEqual(missing, [], f);
+        assert.match(r, /^\| `install\.sh --repair <id> --set /m, f);
     }
 });
 
@@ -572,6 +573,13 @@ test("install.sh --repair ID: that part alone again (no required parts), with th
         assert.doesNotMatch(out, /Hệ thống lõi|pacman -Syu/, "only that part");
         assert.equal(spawnSync("bash", [path.join(root, "install.sh"), "--repair", "nope", "--dry-run"], { encoding: "utf8", env, input: "" }).status, 2);
         assert.equal(spawnSync("bash", [path.join(root, "install.sh"), "--repair", "--dry-run"], { encoding: "utf8", env, input: "" }).status, 2);
+        const go = (...a) => { const x = spawnSync("bash", [path.join(root, "install.sh"), ...a, "--dry-run"], { encoding: "utf8", env, input: "" }); return [x.status, x.stdout + x.stderr]; };
+        const [st, said] = go("--repair", "network", "--set", "IFACE=enp9s0", "--set", "LAN_NAME=Lan9");
+        assert.equal(st, 0, said);
+        assert.match(said, /enp9s0.*Lan9/, "one saved option changed on the way (audit 12 D4#7)");
+        assert.equal(go("--repair", "printing", "--set", "NO_SUCH=1")[0], 2);
+        assert.equal(go("--repair", "printing", "--set")[0], 2);
+        assert.equal(go("--all", "--set", "IFACE=x")[0], 2);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

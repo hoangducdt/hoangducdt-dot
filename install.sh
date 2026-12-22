@@ -54,6 +54,7 @@ usage() {
         "--resume"    "$(t "chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị ngắt)")"
         "--config F"  "$(t "cài không hỏi gì theo tệp F (MODULES=… và các dòng TÊN=giá trị; tuỳ chọn không ghi: lựa chọn đã lưu từ lần cài trước, chưa có thì mặc định)")"
         "--repair ID" "$(t "chạy lại một phần (vd login, home) với lựa chọn đã lưu")"
+        "--repair ID --set K=V" "$(t "đổi một tuỳ chọn đã lưu rồi chạy lại phần đó (vd --repair onedrive --set ONEDRIVE_DIR=~/Cloud)")"
         "--uninstall" "$(t "gỡ phần của bộ cài và shell, hoàn tác mọi lần cài (gói chỉ được liệt kê)")"
         "--aur-review" "$(t "đọc và duyệt PKGBUILD các gói AUR sẽ build (dùng với tuỳ chọn AUR_REVIEW=yes)")"
         "--plan [ids]" "$(t "liệt kê tệp hệ thống, dịch vụ… sẽ bị đổi, không cài gì (mặc định: các phần bật sẵn)")"
@@ -69,6 +70,7 @@ usage() {
     for ((n = 0; n < ${#o[@]}; n += 2)); do printf '  %-30s %s\n' "install.sh ${o[n]}" "${o[n + 1]}"; done
     echo; t "Log: %1 (đọc được cả từ USB live nếu máy không vào được)" "$DOT_LOGS/install-latest.log"; echo
 }
+sets=()
 for ai in "${!args[@]}"; do
     a="${args[$ai]}"
     [[ "$skip" == *" $ai "* ]] && continue
@@ -79,6 +81,7 @@ for ai in "${!args[@]}"; do
         --all|--yes) MODE=all ;;
         --resume) MODE=resume ;;
         --repair) MODE=repair; REPAIR="${args[$((ai + 1))]-}"; skip+=" $((ai + 1)) " ;;
+        --set) sets+=(--set "${args[$((ai + 1))]-}"); skip+=" $((ai + 1)) " ;;
         --config) MODE=config; CFGFILE="${args[$((ai + 1))]-}"; skip+=" $((ai + 1)) " ;;
         --dry-run|-n) DRY=--dry-run ;;
         --list) exec bash "$DOT/engine/run.sh" --list ;;
@@ -114,18 +117,27 @@ for ai in "${!args[@]}"; do
     esac
 done
 
+opts="$(sed -n 's/^# option: \([A-Z][A-Z0-9_]*\) |.*/\1/p' "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null)"
+opts+=$'\n'"$(sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' "$DOT/config.env" 2>/dev/null)"$'\n'
+has_opt() { [[ "$1" =~ ^[A-Z][A-Z0-9_]*$ && $'\n'"$opts" == *$'\n'"$1"$'\n'* ]]; }
+if [ ${#sets[@]} -gt 0 ]; then
+    [ "$MODE" = repair ] || { say "--set chỉ đi cùng --repair" >&2; exit 2; }
+    for ((k = 1; k < ${#sets[@]}; k += 2)); do
+        [[ "${sets[k]}" == *=* ]] && has_opt "${sets[k]%%=*}" || { say "Tuỳ chọn lạ: %1" "${sets[k]}" >&2; exit 2; }
+    done
+fi
 case "$MODE" in
     config) [ -r "${CFGFILE:-}" ] || { say "Không đọc được tệp cấu hình: %1" "${CFGFILE:-}" >&2; exit 2; }
-            mods="" sets=()
+            mods=""
             while IFS= read -r l || [ -n "$l" ]; do
                 l="${l%%$'\r'}"; [[ "$l" =~ ^[[:space:]]*(#|$) ]] && continue
                 [[ "$l" =~ ^[A-Z][A-Z0-9_]*=-$ ]] && l="${l%-}"
                 case "$l" in
                     MODULES=*) mods="${l#MODULES=}" ;;
                     [A-Z]*=*) k="${l%%=*}"
-                        case "$k" in ONEDRIVE_*) grep -qE "^# option: $k \|" "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null \
+                        case "$k" in ONEDRIVE_*) has_opt "$k" \
                             || { say "Bỏ qua %1 trong %2: tuỳ chọn không còn dùng" "$k" "$CFGFILE" >&2; continue; } ;; esac
-                        [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] && { grep -qE "^# option: $k \|" "${DOT_MODULES:-$DOT/modules}"/*.sh 2>/dev/null || grep -qE "^$k=" "$DOT/config.env" 2>/dev/null; } \
+                        has_opt "$k" \
                             || { say "Tuỳ chọn lạ %1 trong %2" "$k" "$CFGFILE" >&2; exit 2; }
                         sets+=(--set "$l") ;;
                     *) say "Dòng lạ trong %1: %2" "$CFGFILE" "$l" >&2; exit 2 ;;
@@ -191,7 +203,7 @@ case "$MODE" in
     all) DOT_TUI_DEFAULTS=1 tui --run "$(defaults)" ;;
     config) DOT_TUI_DEFAULTS=1 tui --run "$mods" "${sets[@]}" ;;
     repair) say "Chạy lại: %1" "$REPAIR"
-            DOT_TUI_DEFAULTS=1 tui --run "$REPAIR" --only ;;
+            DOT_TUI_DEFAULTS=1 tui --run "$REPAIR" --only "${sets[@]}" ;;
     resume) say "Tiếp tục lần cài gần nhất: %1" "$left"
             DOT_TUI_DEFAULTS=1 tui --run "$left" --only ;;
     tui) tui ;;

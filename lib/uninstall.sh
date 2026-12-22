@@ -22,6 +22,8 @@ uninstall_main() {
         say "Gói các lần cài đã thêm (không tự gỡ — gỡ những gói bạn không cần): %1" "$added"
         say "Lệnh gỡ: sudo pacman -Rns <gói…>"
     fi
+    if [ -n "$dry" ]; then say "Chạy thử — chưa đổi gì."; return $rc; fi
+    if [ $rc != 0 ]; then say "Chưa gỡ xong hết — xem các dòng lỗi ở trên rồi chạy lại."; return $rc; fi
     say "Xong. Khởi động lại để áp dụng (màn đăng nhập, dịch vụ, fstab)."
     return $rc
 }

@@ -85,3 +85,23 @@ dot_unseal() {
     unset DOT_SEALED
     return 0
 }
+
+SELL_SEALED=""
+sell_seal() {
+    local c s
+    c="$(ugit -C "$1" rev-parse --verify -q HEAD 2>/dev/null)" && [[ "$c" =~ ^[0-9a-f]{40}$ ]] || return 1
+    s="$(_seal_dir hoangducdt-sell)" || return 1
+    SELL_SEALED="$s"; trap sell_unseal EXIT
+    local -a ge=(env GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0) v
+    for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do [ -n "${!v:-}" ] && ge+=("$v=${!v}"); done
+    ge+=(git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c init.templateDir= -C "$s")
+    sudo "${ge[@]}" init -q && sudo "${ge[@]}" remote add origin "$SELL_REPO" \
+        && sudo "${ge[@]}" fetch -q --no-tags --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*' \
+        && [ -n "$(sudo "${ge[@]}" for-each-ref --count=1 --contains "$c" refs/remotes/origin refs/tags 2>/dev/null)" ] \
+        && sudo "${ge[@]}" checkout -q --detach "$c" -- && [ "$(sudo "${ge[@]}" rev-parse HEAD)" = "$c" ] \
+        && sudo rm -rf -- "$s/.git" && _seal_close "$s" || { sell_unseal; return 1; }
+}
+sell_unseal() {
+    case "$SELL_SEALED" in "$DOT_SEAL_BASE"/hoangducdt-sell.??????) sudo rm -rf --one-file-system -- "$SELL_SEALED" ;; esac
+    SELL_SEALED=""
+}

@@ -24,13 +24,19 @@ main() {
     local sell="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" stage="$HOME/.cache/hoangducdt/sddm/hoangducdt"
     if [ ! -f "$sell/scripts/sddm-install.sh" ] && ! dry; then soft_fail "$(t "Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua" "$sell")"; return 0; fi
     info "Theme đăng nhập (mặc định của theme)"
-    run bash "$sell/scripts/sddm-install.sh" stage "$stage" "" "" "" || return 1
+    run untrusted bash "$sell/scripts/sddm-install.sh" stage "$stage" "" "" "" || return 1
     backup_root /etc/sddm.conf.d/hoangducdt.conf
     root_dir_note /usr/share/sddm/themes/hoangducdt
     local helper=/usr/lib/hoangducdt/sddm-install
-    local src="$sell/scripts/sddm-install.sh"; dry && src=/dev/null
-    if dry || ! cmp -s "$src" "$helper"; then
-        root_write "$helper" < "$src" && as_root chmod 755 "$helper" || return 1
+    if dry; then root_write "$helper" < /dev/null; as_root chmod 755 "$helper"
+    elif ! cmp -s "$sell/scripts/sddm-install.sh" "$helper"; then
+        if sell_seal "$sell"; then
+            root_write "$helper" < "$SELL_SEALED/scripts/sddm-install.sh" && as_root chmod 755 "$helper" || { sell_unseal; return 1; }
+            sell_unseal
+        elif [ ! -x "$helper" ]; then
+            soft_fail "Không lấy được bản shell đang có (%1) từ %2 — chưa đặt theme đăng nhập (có mạng thì chạy lại: install.sh --repair login)" "$(ugit -C "$sell" rev-parse --short HEAD 2>/dev/null)" "$SELL_REPO"
+            return 0
+        fi
     fi
     as_root "$helper" install "$stage" 0 || return 1
     local conf=/etc/sddm.conf.d/zz-hoangducdt-wayland.conf old=/etc/sddm.conf.d/20-hoangducdt-wayland.conf

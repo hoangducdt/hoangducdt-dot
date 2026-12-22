@@ -11,7 +11,9 @@ cloud_drive() {
     if [ -n "$to" ] && drive_unmounted "$to"; then
         warn "%1: ổ chứa %2 chưa được gắn — bỏ qua" "$name" "$to"; return 1
     fi
-    pk="$(untrusted bash "$dir/scripts/install.sh" --list "$a" 2>/dev/null | grep -E '^[a-z0-9][a-z0-9.+_-]*$')" || pk=""
+    sell_seal "$dir" || { warn "%1: không lấy được bản shell đang có từ %2 (cần mạng) — bỏ qua" "$name" "$SELL_REPO"; return 1; }
+    pk="$(untrusted bash "$SELL_SEALED/scripts/install.sh" --list "$a" 2>/dev/null | grep -E '^[a-z0-9][a-z0-9.+_-]*$')" || pk=""
+    sell_unseal
     [ -n "$pk" ] || { warn "%1: bản shell này chưa có — cập nhật shell rồi chạy lại" "$name"; return 1; }
     # shellcheck disable=SC2086
     pkg_install $pk || return 1

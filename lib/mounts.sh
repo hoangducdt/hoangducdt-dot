@@ -6,5 +6,12 @@ drive_unmounted() {
     local m t
     m="$(stat -c %m -- "$p" 2>/dev/null)" || return 0
     t="$(stat -c %m -- "$top" 2>/dev/null)" || return 0
-    [ "$m" = "$t" ]
+    [ "$m" = "$t" ] || return 1
+    [ "$t" = "$top" ] && [ "$(stat -f -c %T -- "$top" 2>/dev/null)" != tmpfs ] || return 0
+    local mp _
+    while read -r _ mp _; do
+        printf -v mp '%b' "${mp//\\0/\\00}"
+        case "$mp" in "$top"/*) case "$1/" in "$mp"/*) return 0 ;; esac ;; esac
+    done < <(grep -sv '^[[:space:]]*#' "${2:-/etc/fstab}")
+    return 1
 }

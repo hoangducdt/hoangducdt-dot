@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # title: OneDrive
-# desc: Toàn bộ OneDrive trong thư mục nhà: tệp chỉ tải khi mở, giữ trên máy khi cần (đăng nhập trong Cài đặt).
-# desc[en]: All of OneDrive in your home folder: files download only when opened, kept on this computer when you want (sign in from Settings).
-# desc[zh]: 整个 OneDrive 位于主文件夹中：文件仅在打开时下载，需要时可保留在本机（在“设置”中登录）。
+# desc: Toàn bộ OneDrive trong một thư mục: tệp chỉ tải khi mở, giữ trên máy khi cần (đăng nhập trong Cài đặt).
+# desc[en]: All of OneDrive in a folder: files download only when opened, kept on this computer when you want (sign in from Settings).
+# desc[zh]: 整个 OneDrive 位于一个文件夹中：文件仅在打开时下载，需要时可保留在本机（在“设置”中登录）。
 # detail: OneDrive của shell: thư mục ~/OneDrive hoặc nơi bạn chọn, biểu tượng trên khay, menu trong Nautilus; đăng nhập tài khoản Microsoft trong Cài đặt
 # title[en]: OneDrive
 # detail[en]: The shell's OneDrive: the ~/OneDrive folder or one you pick, a tray icon, a menu in Nautilus; sign in to your Microsoft account in Settings

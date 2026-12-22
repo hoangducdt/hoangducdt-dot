@@ -738,7 +738,7 @@ test("login: SDDM failing for good falls back to a text login on tty1 (drop-in, 
 
 test("login: the sddm helper is written (and noted) only when it differs from the copy already there", () => {
     const src = fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8");
-    assert.match(src, /if dry \|\| ! cmp -s "\$src" "\$helper"; then\s*\n\s*root_write "\$helper" < "\$src"/);
+    assert.match(src, /elif ! cmp -s "\$sell\/scripts\/sddm-install\.sh" "\$helper"; then/);
 });
 
 test("sell: pinned to SELL_REF; a half-done clone is moved aside and cloned again (audit R2#8, R1#10)", () => {
@@ -2058,7 +2058,7 @@ test("gaming: no MangoHud / goverlay; the shell's FPS layer is built after the p
     const out = runMod("gaming", { GPU: "nvidia" }, { ufw: "exit 0" });
     assert.match(out, /pkg_install cachyos-gaming-meta steam gamescope lutris heroic-games-launcher faugus-launcher proton-ge-custom-bin gamemode lib32-gamemode wqy-zenhei xorg-fonts-misc vulkan-headers\n/, out);
     assert.doesNotMatch(out, /mangohud|goverlay|cachyos-gaming-applications/i);
-    assert.match(out, /\[dry-run\] \S*\/sell\/scripts\/fps-layer-build\.sh\n/, out);
+    assert.match(out, /\[dry-run\] untrusted \S*\/sell\/scripts\/fps-layer-build\.sh\n/, out);
     const none = runMod("gaming", { GPU: "nvidia", PKGS_GAMING: "" }, { ufw: "exit 0" });
     assert.doesNotMatch(none, /pkg_install [^\n]*(cachyos-gaming|vulkan-headers)|fps-layer-build/);
     assert.ok(!fs.existsSync(path.join(root, "home", ".config", "MangoHud")), "MangoHud's config templates are gone");
@@ -2272,6 +2272,63 @@ test("dev: .NET — an SDK left half-copied by a cut-off run is replaced whole, 
     assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
     assert.equal(r.read("sdk/10.0.405/f1.dll"), null);
 });
+test("dev: .NET — cut off between sdk-manifests and sdk is done again; listed before it is in place (audit 12 D1#1)", () => {
+    const src = fs.readFileSync(path.join(root, "modules/60-dev.sh"), "utf8");
+    assert.match(src, /for leaf in "\$st"\/x\/sdk-manifests\/\* "\$st\/x\/sdk\/\$v"; do/, "the SDK itself last: once it is there, the rest is too");
+    let r = devSdk({ old: { "sdk-manifests/10.0.400/x": "m" }, mark: ["sdk-manifests/10.0.400"] });
+    assert.equal(r.read("sdk/10.0.405/dotnet.dll"), "10.0.405");
+    r = devSdk({ old: { "sdk/10.0.405/dotnet.dll": "10.0.405", "sdk-manifests/10.0.400/x": "m" }, mark: ["sdk-manifests/10.0.400", "sdk/10.0.405"] });
+    assert.match(r.manifest, /^dotnetdir\t.*\/sdk\/10\.0\.405$/m, "cut before the manifest line: written the next time");
+    r = devSdk({ old: { "sdk/10.0.405/dotnet.dll": "mine" } });
+    assert.equal(r.manifest, "", "an SDK the installer did not copy is not its to remove");
+});
+test("dev: .NET — what an older version copied for .NET 9 / 11 goes too, with its list (audit 12 D1#5, D2#5)", () => {
+    const old = { "shared/Microsoft.NETCore.App/9.0.11/x": "ms", "sdk/9.0.300/x": "ms", "shared/Microsoft.NETCore.App/11.0.1/x": "ms", "shared/Microsoft.NETCore.App/11.0.2/x": "arch",
+        ".hoangducdt-dot-sdk9": "shared/Microsoft.NETCore.App/9.0.11\nsdk/9.0.300\n", ".hoangducdt-dot-sdk11": "shared/Microsoft.NETCore.App/11.0.1\nshared/Microsoft.NETCore.App/11.0.2\n" };
+    const r = devSdk({ old, call: "dotnet_legacy_off", owned: ["shared/Microsoft.NETCore.App/11.0.2"] });
+    assert.ok(!r.files.some(f => /9\.0\.11|9\.0\.300|App\/11\.0\.1\/|sdk9|sdk11/.test(f)), r.files.join(" "));
+    assert.equal(r.read("shared/Microsoft.NETCore.App/11.0.2/x"), "arch", "a package's folder stays");
+});
+test("network: a DNS value, card or gateway that is not one is refused before root writes (audit 12 D2#4)", () => {
+    const ip = "exit 0", base = { IFACE: "enp5s0", LAN_NAME: "Lan", DNS_PROVIDER: "custom", DNS_OVER_TLS: "no" };
+    for (const bad of [{ DNS_IPV4: "not-an-ip,1.1.1" }, { DNS_IPV4: "1.1.1.1\n[main]\nx=y" }, { DNS_IPV4: "1.1.1.1#a b" }, { DNS_IPV6: "1.1.1.1" }, { DNS_IPV4: "1.1.1.1#$(id)" },
+        { IFACE: "../../../tmp/ifx" }, { IFACE: ".." }, { STATIC_IPV4: "10.0.0.5/24", GATEWAY_IPV4: "x" }]) {
+        const out = runMod("network", { ...base, ...bad }, { ip });
+        assert.doesNotMatch(out, /ghi \/etc|sudo nmcli/, JSON.stringify(bad) + out);
+    }
+    const ok = runMod("network", { ...base, DNS_IPV4: "1.1.1.1#cloudflare-dns.com, 9.9.9.9", DNS_IPV6: "2606:4700:4700::1111#cloudflare-dns.com,::1" }, { ip });
+    assert.match(ok, /ghi \/etc\/NetworkManager/, ok);
+});
+test("network: a failed resolved file is said to be systemd-resolved's (audit 12 D4#3)", () => {
+    const line = fs.readFileSync(path.join(root, "modules/70-network.sh"), "utf8").split("\n").find(l => /soft_fail.*"\$RESOLVED_DNS_CONF"/.test(l));
+    assert.match(line, /systemd-resolved/);
+    assert.doesNotMatch(line, /NetworkManager/);
+});
+test("cloud drives: the short text does not say the folder must be in the home (audit 12 D4#4)", () => {
+    for (const m of ["76-onedrive", "78-gdrive"]) for (const l of fs.readFileSync(path.join(root, "modules", m + ".sh"), "utf8").split("\n").filter(l => /^# desc/.test(l)))
+        assert.doesNotMatch(l, /trong thư mục nhà|in your home folder:|位于主文件夹中/, l);
+});
+test("sell --update: a package added to a group already there is installed; one the user removed is not (audit 12 D3#2)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sellp-"));
+    try {
+        const sell = path.join(d, "sell"), up = path.join(d, "up"), bin = path.join(d, "bin"), log = path.join(d, "log");
+        for (const x of [path.join(up, "scripts"), bin, path.join(d, "run")]) fs.mkdirSync(x, { recursive: true });
+        const g = (cwd, ...a) => spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        const inst = (voice, off = "offpkg") => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `case "$*" in "--list groups") printf 'voice\\t1\\td\\noff\\t1\\td\\nonedrive\\t1\\td\\n';; "--list voice") printf '${voice}';; "--list off") printf '${off}\\n';; "--list onedrive") echo odnew;; esac\n`); g(up, "add", "-A"); g(up, "commit", "-qm", voice + off); };
+        fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); g(d, "init", "-q", "-b", "main", up); inst("whisper-cpp\\nremoved\\n"); g(d, "clone", "-q", up, sell);
+        fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "pacman"), '#!/bin/sh\n[ "$*" = "-Qq whisper-cpp" ]\n', { mode: 0o755 });
+        fs.mkdirSync(path.join(d, "state")); fs.writeFileSync(path.join(d, "state/sell-groups"), "voice\noff\nonedrive\n");
+        const go = () => { fs.writeFileSync(log, ""); const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; pkg_install() { echo "pkg $*" >> "${log}"; }; main`],
+            { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_REPO: path.join(d, "nogit"), DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: path.join(d, "state"), DOT_DRY: "0", DOT_UPDATE: "1" } });
+            assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(log, "utf8"); };
+        inst("whisper-cpp\\nremoved\\nwtype\\n", "offpkg\\noffnew");
+        assert.equal(go(), "pkg wtype\n", "no list kept yet: compared with the shell before this update");
+        assert.equal(go(), "");
+        inst("whisper-cpp\\nremoved\\nwtype\\nlater\\n");
+        assert.equal(go(), "pkg later\n");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
 test("dev: .NET — DOTNET_SYSTEM / DOTNET_STAGE / DOTNET_RELEASES change nothing outside the test runner", () => {
     const env = { ...process.env, T_ROOT: root, DOTNET_SYSTEM: "/home/x", DOTNET_STAGE: "/home/x", DOTNET_RELEASES: "https://evil.example/r.json" };
     delete env.NODE_TEST_CONTEXT;
@@ -2422,7 +2479,7 @@ test("onedrive: the shell's group installed and built, its service on; the older
         const as = path.join(d, ".config/niri/cfg/autostart.local.kdl");
         fs.mkdirSync(path.dirname(as), { recursive: true });
         fs.writeFileSync(as, 'spawn-sh-at-startup "exec discord" // discord\nspawn-sh-at-startup "exec onedrivegui" // onedrivegui\n');
-        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/76-onedrive.sh"; untrusted() { "$@"; }; pkg_install() { echo "pkg $*" >> "${log}"; }; main`],
+        const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/76-onedrive.sh"; untrusted() { "$@"; }; sell_seal() { SELL_SEALED="$1"; }; sell_unseal() { :; }; pkg_install() { echo "pkg $*" >> "${log}"; }; main`],
             { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, DOT_DRY: "0" } });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         const calls = fs.readFileSync(log, "utf8").trim().split("\n");
@@ -2457,7 +2514,7 @@ case "$*" in *is-enabled*|*is-active*) exit 1;; esac
 `, { mode: 0o755 });
         const go = (mod, env) => {
             fs.rmSync(log, { force: true }); fs.rmSync(warn, { force: true });
-            const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/${mod}.sh"; untrusted() { "$@"; }; pkg_install() { :; }; main`],
+            const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/${mod}.sh"; untrusted() { "$@"; }; sell_seal() { SELL_SEALED="$1"; }; sell_unseal() { :; }; pkg_install() { :; }; main`],
                 { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, DOT_DRY: "0", DOT_LANG: "vi", DOT_WARNFILE: warn, ...env } });
             assert.equal(r.status, 0, r.stdout + r.stderr);
             return fs.readFileSync(log, "utf8");

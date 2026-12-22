@@ -78,6 +78,7 @@ sudo snapper -c root create -d "before hoangducdt-dot"
 | `install.sh --rollback` | 回到最近一次 `--update` 之前（仓库、外壳、链接） |
 | `install.sh --resume` | 继续上次安装中未完成的部分（失败或被中断），使用已保存的选项 |
 | `install.sh --repair <id>` | 使用已保存的选项重新运行一个或几个部分（例如 `login,home`，id 见 `install.sh --list`） |
+| `install.sh --repair <id> --set KEY=值` | 更改一个已保存的选项，然后重新运行该部分（例如 `--repair onedrive --set ONEDRIVE_DIR=~/Cloud`） |
 | `install.sh --config <文件>` | 无提问安装：文件包含 `MODULES=base,…` 行（id 见 `install.sh --list`）和选项的 `名称=值` 行，`#` 开头为注释 |
 | `install.sh --aur-review [<软件包>…]` | 阅读并审阅将要构建的 AUR 软件包的 PKGBUILD（见 [AUR 软件包](#aur-软件包不带-sudo-凭据构建pkgbuild-可事先审阅)） |
 | `install.sh --report` | 生成用于报告错误的文件（已隐藏主机名、用户名、IP、密码） |
@@ -162,8 +163,8 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 用户配置 | `$HOME` 中同名文件移到 `~/.dotfiles-backup/<时间>/` | 放回 |
 | 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、`/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf`（SDDM 彻底失败 → tty1 上的文字登录）、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、drop-in、辅助程序、服务） |
 | Lotus 输入法 | 服务 `fcitx5-lotus-server@<用户>` 读取键盘并通过 `/dev/uinput` 发送按键 | 服务重新关闭 |
-| 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：.NET SDK 11、10 为 Arch 软件包，9 为 AUR 软件包（微软构建）；另把微软 SDK 10.0.4xx（由 root 下载并校验 sha512）装到 `/usr/share/dotnet`，与 Arch 的 SDK 并存——只装 `sdk/` 和 `sdk-manifests/`，运行时用 Arch 的（Arch 软件包只有 1xx 版本段——项目固定 SDK 10.0.4xx，C# Dev Kit 需要 10.0.400 或更高）；清单在 `/usr/share/dotnet/.hoangducdt-dot-sdk10`，`--restore` / `--uninstall` 会移除；移除旧版本写入的 `~/.dotnet` 环境文件 | docker 服务和用户组恢复原状；`/usr/share/dotnet` 中的 SDK 保留 |
-| 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired`、全局 DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` | `10-lan.link`、resolved、`Wired` 配置恢复原状、移除全局 DNS |
+| 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：.NET SDK 11、10 为 Arch 软件包，9 为 AUR 软件包（微软构建）；另把微软 SDK 10.0.4xx（由 root 下载并校验 sha512）装到 `/usr/share/dotnet`，与 Arch 的 SDK 并存——只装 `sdk/` 和 `sdk-manifests/`，运行时用 Arch 的（Arch 软件包只有 1xx 版本段——项目固定 SDK 10.0.4xx，C# Dev Kit 需要 10.0.400 或更高）；清单在 `/usr/share/dotnet/.hoangducdt-dot-sdk10`，`--restore` / `--uninstall` 会移除；移除旧版本写入的 `~/.dotnet` 环境文件 | docker 服务和用户组恢复原状；移除微软 SDK 10.0.4xx，保留 Arch / AUR 软件包的 SDK |
+| 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired`、全局 DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` 和 `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf`（所有域名都经过所选 DNS，除你选择的提供商外没有备用 DNS） | `10-lan.link`、resolved、`Wired` 配置恢复原状、移除全局 DNS |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
 | 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH，为外壳的“通过局域网接收文件”仅对私有网络开放 53317 TCP/UDP 端口）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 

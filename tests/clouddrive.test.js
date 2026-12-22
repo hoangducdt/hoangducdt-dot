@@ -18,7 +18,7 @@ function run(to, refuse, before, build = "exit 0") {
     fs.writeFileSync(path.join(home, ".local/bin/sell-onedrive"), `#!/bin/sh\n[ "$3" = folder ] && [ -e "$4" ] && echo existed >> "$HOME/folder-check"\n${refuse ? 'echo "config: refused" >&2; exit 1' : "exit 0"}\n`, { mode: 0o755 });
     const script = `
 dry() { return 1; }; warn() { echo "warn $*"; }; soft_fail() { echo "soft_fail $1"; }; info() { :; }
-untrusted() { "$@"; }; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
+untrusted() { "$@"; }; sell_seal() { SELL_SEALED="$1"; }; sell_unseal() { SELL_SEALED=""; }; SELL_REPO=x; pkg_install() { :; }; systemctl() { echo "systemctl $*"; }
 . "$CD_ROOT/lib/mounts.sh"; . "$CD_ROOT/lib/clouddrive.sh"
 cloud_drive gdrive "Google Drive" "$CD_TO"; echo "rc=$?"`;
     const r = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, SELL_DIR: sell,

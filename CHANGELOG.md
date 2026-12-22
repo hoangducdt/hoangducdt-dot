@@ -17,8 +17,17 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
-- Lập trình: project ghim .NET SDK 10 (`global.json`) không còn báo thiếu SDK sau khi Arch lên .NET 11 — SDK 10 mới nhất
+- Lập trình: project ghim .NET SDK 10 (`global.json`) không còn báo thiếu SDK sau khi Arch lên .NET 11 — SDK 10.0.4xx
   của Microsoft được cài vào `/usr/share/dotnet` cạnh SDK của Arch (một lệnh `dotnet` thấy cả hai, không đổi `PATH`).
+- Mạng dây: DNS và DNS-over-TLS đã chọn nay áp dụng thật qua systemd-resolved, trước đó máy vẫn dùng DNS mặc định.
+- `--update` cài cả gói mới mà shell thêm vào nhóm bạn đang dùng (vd `wtype` cho đọc chính tả).
+
+### Đổi
+
+- .NET 9 là gói AUR `dotnet-sdk-9.0-bin`: cần duyệt PKGBUILD, hoặc đặt `AUR_REVIEW=yes`.
+- RGB: bộ cài báo rõ quyền truy cập I2C trước khi bật.
+- `--config` bỏ qua các dòng `ONEDRIVE_*` cũ không còn dùng và nói tên từng dòng.
+- `--repair ID --set TÊN=giá trị`: đổi một tuỳ chọn đã lưu rồi chạy lại đúng phần đó.
 
 ## v1.0.2 — 2026-12-20
 

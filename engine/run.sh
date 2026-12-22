@@ -222,6 +222,7 @@ loadpicks() {
 setopts() {
     local id key kind def label
     loadpicks
+    export OPT_EXPLICIT="${!SETS[*]}"
     while IFS=$'\x1f' read -r id key kind def label _; do
         [ -n "$key" ] || continue
         if [ -n "${SETS[$key]+x}" ]; then export "$key=${SETS[$key]}"

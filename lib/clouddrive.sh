@@ -1,6 +1,22 @@
 # shellcheck shell=bash
+cloud_folder() {
+    local f="${XDG_CONFIG_HOME:-$HOME/.config}/hoangducdt/$1.json"
+    [ -f "$f" ] && python3 -I -c 'import json, sys
+try: v = json.load(open(sys.argv[1])).get("mountDir")
+except Exception: v = None
+print(v if isinstance(v, str) else "")' "$f" 2>/dev/null
+    return 0
+}
 cloud_drive() {
     local a="$1" name="$2" to="${3%"${3##*[!/]}"}" dir="${SELL_DIR:-$HOME/.local/share/hoangducdt-sell}" pk err
+    # shellcheck disable=SC2088
+    case "$to" in "~") to="$HOME" ;; "~/"*) to="$HOME/${to#"~/"}" ;; esac
+    local now key="${a^^}_DIR"
+    now="$(cloud_folder "$a")"
+    if [ -n "$to" ] && [ -n "$now" ] && [ "$now" != "$to" ] && [[ " ${OPT_EXPLICIT:-} " != *" $key "* ]]; then
+        info "%1: giữ thư mục đang dùng %2 (đã đổi trong Cài đặt)" "$name" "$now"
+        to=""
+    fi
     if dry; then
         echo "[dry-run] pkg_install <$dir/scripts/install.sh --list $a>; $dir/scripts/onedrive-build.sh;${to:+ sell-onedrive --account $a folder $to;} systemctl --user enable sell-$a.service"
         return 0

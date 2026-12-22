@@ -559,3 +559,5 @@ Chạy thử — chưa đổi gì.	Dry run: nothing changed.	试运行——未�
 Chưa gỡ xong hết — xem các dòng lỗi ở trên rồi chạy lại.	Not everything was removed: see the errors above, then run it again.	未能全部移除——请查看上面的错误后重新运行。
 --set chỉ đi cùng --repair	--set only goes with --repair	--set 只能与 --repair 一起使用
 đổi một tuỳ chọn đã lưu rồi chạy lại phần đó (vd --repair onedrive --set ONEDRIVE_DIR=~/Cloud)	change one saved option, then run that part again (e.g. --repair onedrive --set ONEDRIVE_DIR=~/Cloud)	更改一个已保存的选项，然后重新运行该部分（如 --repair onedrive --set ONEDRIVE_DIR=~/Cloud）
+%1: giữ thư mục đang dùng %2 (đã đổi trong Cài đặt)	%1: keeping the folder in use, %2 (changed in Settings)	%1：保留正在使用的文件夹 %2（已在设置中更改）
+Gập nắp: %1 (pin), %2 (cắm sạc); dock: ngủ — áp dụng từ lần khởi động sau	Lid closed: %1 (battery), %2 (plugged in); docked: suspend — applies from the next boot	合盖：%1（电池），%2（接通电源）；扩展坞：挂起 — 下次启动后生效

@@ -33,8 +33,6 @@
 
 ## 4. Sửa lỗi audit
 
-- [ ] `4.38` `MEDIUM` Sửa lỗi audit lần 12 — bộ cài (đang audit) → `docs/4.38-audit12-fixes.md`
-
 ## 5. Tối ưu & Kiểm định trước Release
 
 - *(audit `4.3` / lần 6 (sửa phần shell + chung: `4.30*`) + reset lịch sử `4.3.1` (đã xong, ở shell): `../hoangducdt-sell/ROADMAP.md`)*

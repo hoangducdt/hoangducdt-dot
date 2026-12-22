@@ -27,12 +27,17 @@ cloud_drive() {
     if [ -n "$to" ] && drive_unmounted "$to"; then
         warn "%1: ổ chứa %2 chưa được gắn — bỏ qua" "$name" "$to"; return 1
     fi
-    sell_seal "$dir" || { warn "%1: không lấy được bản shell đang có từ %2 (cần mạng) — bỏ qua" "$name" "$SELL_REPO"; return 1; }
-    pk="$(untrusted bash "$SELL_SEALED/scripts/install.sh" --list "$a" 2>/dev/null | grep -E '^[a-z0-9][a-z0-9.+_-]*$')" || pk=""
+    local sealed=1 from
+    sell_seal "$dir" || sealed=0
+    from="${SELL_SEALED:-$dir}"
+    pk="$(untrusted bash "$from/scripts/install.sh" --list "$a" 2>/dev/null | grep -E '^[a-z0-9][a-z0-9.+_-]*$')" || pk=""
     sell_unseal
     [ -n "$pk" ] || { warn "%1: bản shell này chưa có — cập nhật shell rồi chạy lại" "$name"; return 1; }
     # shellcheck disable=SC2086
-    pkg_install $pk || return 1
+    if [ $sealed = 1 ]; then pkg_install $pk || return 1
+    elif ! pacman -T $pk >/dev/null 2>&1; then
+        warn "%1: còn thiếu gói, mà không lấy được danh sách từ %2 (cần mạng; bản shell đang có phải nằm trong một nhánh hoặc thẻ ở đó) — bỏ qua" "$name" "$SELL_REPO"; return 1
+    fi
     local pend="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/$a/install-pending"
     mkdir -p -- "$(dirname -- "$pend")" && printf '%s\n' "$to" > "$pend"
     untrusted bash "$dir/scripts/onedrive-build.sh" >/dev/null || { soft_fail "%1: chưa build được — Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }

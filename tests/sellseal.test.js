@@ -79,3 +79,16 @@ test("modules: nothing from the shell's folder runs outside untrusted (audit 12 
         }
     }
 });
+
+test("cloud_drive: no network goes on when every package is there, and stops when one is missing", t => {
+    const s = sandbox(t);
+    const go = have => s.sh(`. "$T_ROOT/lib/mounts.sh"; . "$T_ROOT/lib/clouddrive.sh"; pkg_install() { echo "PKG $*"; }; systemctl() { echo "CTL $*"; }
+pacman() { ${have ? ":" : "echo fuse3; return 127"}; }
+cloud_drive onedrive OneDrive ""; echo "rc=$?"`, { SELL_REPO: path.join(s.d, "gone") });
+    let r = go(true);
+    assert.match(r.stdout, /CTL --user enable sell-onedrive\.service[\s\S]*rc=0/, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /PKG/, "a list from the user's folder installs nothing");
+    r = go(false);
+    assert.match(r.stdout, /rc=1/, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /PKG|enable/);
+});

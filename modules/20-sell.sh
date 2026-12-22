@@ -136,6 +136,7 @@ main() {
         elif [ -f "$dir/scripts/install.sh" ]; then
             # shellcheck disable=SC2046
             pkold="$(sell_group_pkgs "$dir" $(untrusted bash "$dir/scripts/install.sh" --list groups 2>/dev/null | awk -F'\t' 'NF >= 3 && $1 ~ /^[a-z0-9-]+$/ { print $1 }'))"
+            if ! dry && [ -n "$pkold" ]; then mkdir -p "$(dirname "$pkfile")" && printf '%s\n' "$pkold" > "$pkfile"; fi
         fi
     fi
     if [ -d "$dir/.git" ] && ugit -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1 && [ -f "$dir/scripts/install.sh" ]; then
@@ -200,7 +201,13 @@ main() {
             mapfile -t add < <(sell_added_pkgs "$pkold" "$(grep -vE "^(${SELL_GROUPS_OWNED// /|}) " <<< "$pknow")")
             if [ ${#add[@]} -gt 0 ]; then
                 info "Gói mới của nhóm đang dùng trong shell: %1" "${add[*]}"
-                pkg_install "${add[@]}" || soft_fail "Chưa cài được gói mới của shell: %1" "${add[*]}"
+                pkg_install "${add[@]}"
+                local p; local -a miss=()
+                for p in "${add[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || miss+=("$p"); done
+                if [ ${#miss[@]} -gt 0 ]; then
+                    soft_fail "Chưa cài được gói mới của shell: %1" "${miss[*]}"
+                    pknow="$(grep -vE " ($(printf '%s\n' "${miss[@]}" | sed 's/[.+]/\\&/g' | paste -sd'|' -))$" <<< "$pknow")"
+                fi
             fi
             printf '%s\n' "$pknow" > "$pkfile"
         fi

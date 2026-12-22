@@ -547,7 +547,7 @@ DNS đã chọn chưa áp dụng (systemd-resolved không có máy chủ): sudo 
 Bỏ qua %1 trong %2: tuỳ chọn không còn dùng	Skipped %1 in %2: an option no longer used	已跳过 %2 中的 %1：该选项已不再使用
 Tuỳ chọn lạ %1 trong %2	Unknown option %1 in %2	%2 中有未知选项 %1
 Không lấy được bản shell đang có (%1) từ %2 — chưa đặt theme đăng nhập (có mạng thì chạy lại: install.sh --repair login)	Could not get the shell version in use (%1) from %2: login theme not installed (once online, run again: install.sh --repair login)	无法从 %2 获取当前外壳版本（%1）——未安装登录主题（联网后重新运行：install.sh --repair login）
-%1: không lấy được bản shell đang có từ %2 (cần mạng) — bỏ qua	%1: could not get the shell version in use from %2 (needs a network): skipped	%1：无法从 %2 获取当前外壳版本（需要网络）——已跳过
+%1: còn thiếu gói, mà không lấy được danh sách từ %2 (cần mạng; bản shell đang có phải nằm trong một nhánh hoặc thẻ ở đó) — bỏ qua	%1: packages are missing and their list could not be read from %2 (needs a network; the shell version in use must be on a branch or tag there): skipped	%1：缺少软件包，且无法从 %2 获取列表（需要网络；当前外壳版本必须位于那里的某个分支或标签上）——已跳过
 Card mạng không hợp lệ: '%1'	Not a valid network card: '%1'	无效的网卡：'%1'
 DNS IPv4 không hợp lệ: '%1' (vd 1.1.1.1#cloudflare-dns.com,9.9.9.9)	Not a valid IPv4 DNS: '%1' (e.g. 1.1.1.1#cloudflare-dns.com,9.9.9.9)	无效的 IPv4 DNS：'%1'（如 1.1.1.1#cloudflare-dns.com,9.9.9.9）
 DNS IPv6 không hợp lệ: '%1'	Not a valid IPv6 DNS: '%1'	无效的 IPv6 DNS：'%1'

@@ -2317,12 +2317,17 @@ test("sell --update: a package added to a group already there is installed; one 
         const inst = (voice, off = "offpkg") => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `case "$*" in "--list groups") printf 'voice\\t1\\td\\noff\\t1\\td\\nonedrive\\t1\\td\\n';; "--list voice") printf '${voice}';; "--list off") printf '${off}\\n';; "--list onedrive") echo odnew;; esac\n`); g(up, "add", "-A"); g(up, "commit", "-qm", voice + off); };
         fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); g(d, "init", "-q", "-b", "main", up); inst("whisper-cpp\\nremoved\\n"); g(d, "clone", "-q", up, sell);
         fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
-        fs.writeFileSync(path.join(bin, "pacman"), '#!/bin/sh\n[ "$*" = "-Qq whisper-cpp" ]\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "pacman"), `#!/bin/sh\n[ "$2" = whisper-cpp ] && exit 0\ngrep -qx "$2" "${d}/have" 2>/dev/null\n`, { mode: 0o755 });
         fs.mkdirSync(path.join(d, "state")); fs.writeFileSync(path.join(d, "state/sell-groups"), "voice\noff\nonedrive\n");
-        const go = () => { fs.writeFileSync(log, ""); const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; pkg_install() { echo "pkg $*" >> "${log}"; }; main`],
+        const go = (rc = 0, lands = true) => { fs.writeFileSync(log, ""); const r = spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; pkg_install() { echo "pkg $*" >> "${log}"; ${lands ? `printf '%s\\n' "$@" >> "${d}/have"` : ":"}; }; main`],
             { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_REPO: path.join(d, "nogit"), DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: path.join(d, "state"), DOT_DRY: "0", DOT_UPDATE: "1" } });
-            assert.equal(r.status, 0, r.stdout + r.stderr); return fs.readFileSync(log, "utf8"); };
+            assert.equal(r.status, rc, r.stdout + r.stderr); return fs.readFileSync(log, "utf8"); };
         inst("whisper-cpp\\nremoved\\nwtype\\n", "offpkg\\noffnew");
+        const okScript = fs.readFileSync(path.join(up, "scripts/install.sh"), "utf8");
+        fs.writeFileSync(path.join(up, "scripts/install.sh"), okScript + 'case "$1" in --list) ;; *) exit 1;; esac\n'); g(up, "commit", "-qam", "broken");
+        assert.equal(go(1), "", "the shell's own installer failed");
+        fs.writeFileSync(path.join(up, "scripts/install.sh"), okScript); g(up, "commit", "-qam", "fixed");
+        assert.equal(go(0, false), "pkg wtype\n", "still new after the failed update; offline or a failed AUR build: not taken as done");
         assert.equal(go(), "pkg wtype\n", "no list kept yet: compared with the shell before this update");
         assert.equal(go(), "");
         inst("whisper-cpp\\nremoved\\nwtype\\nlater\\n");

@@ -2523,3 +2523,16 @@ test("home: config.kdl includes sell-outputs.kdl before any file that may hold a
     assert.equal(inc.filter(f => f === "sell-outputs.kdl").length, 1);
     assert.ok(inc.indexOf("sell-input.kdl") > inc.indexOf("./cfg/input.kdl"));
 });
+
+test("laptop: the docked choice made in the shell is kept (audit 12 D1#2)", () => {
+    const etc = fs.mkdtempSync(path.join(os.tmpdir(), "hd-lid-")), f = path.join(etc, "systemd/logind.conf.d/zz-hoangducdt-lid.conf");
+    try {
+        const go = () => spawnSync("bash", ["-c", 'dry() { return 1; }; info() { :; }; warn() { :; }; soft_fail() { :; }; root_write() { cat; }; busctl() { echo; }; . "$T_ROOT/modules/93-laptop.sh"; main'], { encoding: "utf8", env: { ...process.env, T_ROOT: root, DOT_ETC: etc, LID_ACTION: "lock", LID_ACTION_AC: "ignore" } }).stdout;
+        assert.match(go(), /^HandleLidSwitchDocked=ignore$/m);
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, "[Login]\nHandleLidSwitchDocked=suspend\n");
+        assert.match(go(), /^HandleLidSwitchDocked=suspend$/m);
+        fs.writeFileSync(f, "[Login]\nHandleLidSwitchDocked=poweroff\n");
+        assert.match(go(), /^HandleLidSwitchDocked=ignore$/m);
+    } finally { fs.rmSync(etc, { recursive: true, force: true }); }
+});

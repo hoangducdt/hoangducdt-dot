@@ -546,3 +546,5 @@ Không gỡ được runtime .NET cũ trong %1	Could not remove the old .NET run
 DNS đã chọn chưa áp dụng (systemd-resolved không có máy chủ): sudo systemctl restart systemd-resolved	The DNS picked is not applied (systemd-resolved has no server): sudo systemctl restart systemd-resolved	所选 DNS 未生效（systemd-resolved 没有服务器）：sudo systemctl restart systemd-resolved
 Bỏ qua %1 trong %2: tuỳ chọn không còn dùng	Skipped %1 in %2: an option no longer used	已跳过 %2 中的 %1：该选项已不再使用
 Tuỳ chọn lạ %1 trong %2	Unknown option %1 in %2	%2 中有未知选项 %1
+%1: giữ thư mục đang dùng %2 (đã đổi trong Cài đặt)	%1: keeping the folder in use, %2 (changed in Settings)	%1：保留正在使用的文件夹 %2（已在设置中更改）
+Gập nắp: %1 (pin), %2 (cắm sạc); dock: ngủ — áp dụng từ lần khởi động sau	Lid closed: %1 (battery), %2 (plugged in); docked: suspend — applies from the next boot	合盖：%1（电池），%2（接通电源）；扩展坞：挂起 — 下次启动后生效

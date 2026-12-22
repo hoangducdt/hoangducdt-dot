@@ -26,7 +26,7 @@
 detect() { compgen -G "${DOT_SYS:-/sys}/class/power_supply/BAT*" >/dev/null; }
 
 main() {
-    local a b can
+    local a b can docked f="${DOT_ETC:-/etc}/systemd/logind.conf.d/zz-hoangducdt-lid.conf"
     can="$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null | awk '{ gsub(/"/, "", $2); print $2 }')"
     lid() {
         case "$1" in
@@ -38,8 +38,10 @@ main() {
     a="$(lid "${LID_ACTION:-suspend}")"; b="$(lid "${LID_ACTION_AC:-suspend}")"
     { [ "${LID_ACTION:-}" = hibernate ] || [ "${LID_ACTION_AC:-}" = hibernate ]; } && [ "$can" != yes ] \
         && soft_fail "Máy chưa ngủ đông được (logind: %1 — cần swap ≥ RAM và resume): gập nắp sẽ ngủ" "${can:-?}"
-    printf '[Login]\nHandleLidSwitch=%s\nHandleLidSwitchExternalPower=%s\nHandleLidSwitchDocked=ignore\n' "$a" "$b" \
+    docked="$(sed -n 's/^HandleLidSwitchDocked=\(ignore\|suspend\)$/\1/p' "$f" 2>/dev/null | tail -n 1)"
+    printf '[Login]\nHandleLidSwitch=%s\nHandleLidSwitchExternalPower=%s\nHandleLidSwitchDocked=%s\n' "$a" "$b" "${docked:-ignore}" \
         | root_write /etc/systemd/logind.conf.d/zz-hoangducdt-lid.conf || { warn "Không ghi được cấu hình logind"; return 1; }
-    info "Gập nắp: %1 (pin), %2 (cắm sạc); dock: không làm gì — áp dụng từ lần khởi động sau" "$a" "$b"
+    if [ "${docked:-ignore}" = suspend ]; then info "Gập nắp: %1 (pin), %2 (cắm sạc); dock: ngủ — áp dụng từ lần khởi động sau" "$a" "$b"
+    else info "Gập nắp: %1 (pin), %2 (cắm sạc); dock: không làm gì — áp dụng từ lần khởi động sau" "$a" "$b"; fi
     return 0
 }

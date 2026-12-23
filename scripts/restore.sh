@@ -28,12 +28,13 @@ ledger=""; [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != . && "$run" != .. ]] && l
 root_rec() { [ -n "$ledger" ] && sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v k="$1" -v p="$2" '$1 == k && $3 == p { print $2; exit }'; }
 kept_dir="$(dirname "${ledger:-/var/lib/hoangducdt-dot/backups/x}")/$run.da-sua"
 root_keep() {
-    local path="$1" now after
+    local path="$1" now after before
     [ -n "$ledger" ] && sudo test -f "$path" && ! sudo test -L "$path" || return 0
     now="$(sudo sha256sum -- "$path")" || return 1
     after="$(sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$1 == "after" && $3 == p { v = $2 } END { print v }')"
     [ "${now%% *}" = "$after" ] && return 0
-    sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$3 == p { print $1; exit }' | grep -qxF -- "${now%% *}" && return 0
+    before="$(sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$3 == p && !seen { seen = 1; print $1 }')"
+    [ "${now%% *}" = "$before" ] && return 0
     sudo mkdir -p -m 0700 -- "$(dirname "$kept_dir")" "$kept_dir" && sudo mkdir -p -- "$kept_dir$(dirname "$path")" && sudo cp -p -- "$path" "$kept_dir$path" \
         || { say "Không giữ lại được bản đang dùng của %1 — không khôi phục tệp này" "$path" >&2; return 1; }
     say "Đã sửa sau khi cài: %1 — bản đang dùng giữ ở %2 (đọc bằng sudo)" "$path" "$kept_dir$path" >&2

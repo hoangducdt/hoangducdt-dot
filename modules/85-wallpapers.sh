@@ -40,9 +40,19 @@ wp_room() {
     return 1
 }
 main() {
+    if [ -e "$HOME/Pictures/.git" ] && ! wp_ours "$HOME/Pictures"; then
+        soft_fail "%1 là kho git riêng của bạn (không phải %2) — giữ nguyên, không tải hình nền vào đó" "$HOME/Pictures" "$WALLPAPER_REPO"
+        return 0
+    fi
     wp_sync || return $?
     dry || wp_media_only "$HOME/Pictures" "$WP_STATE/wallpapers.files"
     return 0
+}
+wp_ours() {
+    local have want="${WALLPAPER_REPO%/}"
+    have="$(ugit -C "$1" remote get-url origin 2>/dev/null)" || return 1
+    have="${have%/}"
+    [ "${have%.git}" = "${want%.git}" ]
 }
 wp_sync() {
     local dir="$HOME/Pictures" rev="$WP_STATE/wallpapers.rev" list="$WP_STATE/wallpapers.files"

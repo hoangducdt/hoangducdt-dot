@@ -2290,13 +2290,13 @@ test("dev: .NET — what an older version copied for .NET 9 / 11 goes too, with 
     assert.equal(r.read("shared/Microsoft.NETCore.App/11.0.2/x"), "arch", "a package's folder stays");
 });
 test("network: a DNS value, card or gateway that is not one is refused before root writes (audit 12 D2#4)", () => {
-    const ip = "exit 0", base = { IFACE: "enp5s0", LAN_NAME: "Lan", DNS_PROVIDER: "custom", DNS_OVER_TLS: "no" };
+    const ip = "exit 0", swapon = "echo /dev/zram0", base = { IFACE: "enp5s0", LAN_NAME: "Lan", DNS_PROVIDER: "custom", DNS_OVER_TLS: "no" };
     for (const bad of [{ DNS_IPV4: "not-an-ip,1.1.1" }, { DNS_IPV4: "1.1.1.1\n[main]\nx=y" }, { DNS_IPV4: "1.1.1.1#a b" }, { DNS_IPV6: "1.1.1.1" }, { DNS_IPV4: "1.1.1.1#$(id)" },
         { IFACE: "../../../tmp/ifx" }, { IFACE: ".." }, { STATIC_IPV4: "10.0.0.5/24", GATEWAY_IPV4: "x" }]) {
-        const out = runMod("network", { ...base, ...bad }, { ip });
+        const out = runMod("network", { ...base, ...bad }, { ip, swapon });
         assert.doesNotMatch(out, /ghi \/etc|sudo nmcli/, JSON.stringify(bad) + out);
     }
-    const ok = runMod("network", { ...base, DNS_IPV4: "1.1.1.1#cloudflare-dns.com, 9.9.9.9", DNS_IPV6: "2606:4700:4700::1111#cloudflare-dns.com,::1" }, { ip });
+    const ok = runMod("network", { ...base, DNS_IPV4: "1.1.1.1#cloudflare-dns.com, 9.9.9.9", DNS_IPV6: "2606:4700:4700::1111#cloudflare-dns.com,::1" }, { ip, swapon });
     assert.match(ok, /ghi \/etc\/NetworkManager/, ok);
 });
 test("network: a failed resolved file is said to be systemd-resolved's (audit 12 D4#3)", () => {

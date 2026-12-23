@@ -272,7 +272,7 @@ test("restore: a saved system file comes back only as root recorded it — never
         assert.match(c, /^sudo install -m 600 -o root -g root -- \S+ \/etc\/NetworkManager\/system-connections\/W\.nmconnection$/m, c);
         assert.equal(inst.length, 3, c);
         assert.doesNotMatch(c, /install -m [0-7]*[4-7][0-7]{3} /, "never an s/t bit");
-        assert.doesNotMatch(c, /hoangducdt-poc\.hook$|install .*\/etc\/fstab$/m, c);
+        assert.doesNotMatch(c, /^sudo (?!test ).*hoangducdt-poc\.hook$|install .*\/etc\/fstab$/m, c);
         assert.match(x.stderr, /hoangducdt-poc\.hook/);
         assert.match(x.stderr, /\/etc\/fstab/);
         assert.doesNotMatch(c, /install .*\.dotfiles-backup/);

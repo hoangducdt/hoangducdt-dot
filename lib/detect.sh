@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-lsblk -J -o NAME,UUID,LABEL,FSTYPE,SIZE,MOUNTPOINT,MOUNTPOINTS,TYPE,RM,HOTPLUG,PARTTYPE 2>/dev/null | python3 -c '
+lsblk -J -o NAME,UUID,LABEL,FSTYPE,SIZE,MOUNTPOINT,MOUNTPOINTS,TYPE,RM,HOTPLUG,PARTTYPE 2>/dev/null | python3 -I -c '
 import json, re, sys
 try: devs = json.load(sys.stdin).get("blockdevices", [])
 except Exception: devs = []

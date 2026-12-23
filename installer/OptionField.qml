@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "drives.js" as Drv
+import "wizard.js" as Wiz
 import "appicons.js" as AppIcons
 import Quickshell
 import Quickshell.Io
@@ -21,10 +22,7 @@ ColumnLayout {
     function set(v: string): void { changed(v); }
     function choiceText(v: string): string {
         const gpu = String(detect.gpu || "").split("+").map(g => ({ nvidia: "NVIDIA", amd: "AMD", intel: "Intel" })[g]).filter(g => g).join(" + ");
-        const words = ({ auto: I18n.tr("Tự động"), none: I18n.tr("Không cài"), yes: I18n.tr("Bật"), no: I18n.tr("Tắt"), opportunistic: I18n.tr("Khi máy chủ DNS hỗ trợ"), nvidia: "NVIDIA", amd: "AMD", intel: "Intel",
-                         cloudflare: "Cloudflare", google: "Google", quad9: "Quad9", adguard: I18n.tr("AdGuard (chặn quảng cáo)"), custom: I18n.tr("Tự nhập") });
-        if (opt.key === "DNS_PROVIDER" && v === "auto") return I18n.tr("Tự động (DNS của mạng)");
-        const t = words[v] ?? v;
+        const t = Wiz.choiceLabel(opt.key, v, I18n.tr) ?? v;
         return v === "auto" && opt.key === "GPU" && gpu ? t + " (" + gpu + ")" : t;
     }
     function mountName(d: var): string { return Drv.mountName(d); }
@@ -35,7 +33,7 @@ ColumnLayout {
     Text { textFormat: Text.PlainText;
         visible: (root.opt.hint ?? "") !== ""
         Layout.fillWidth: true
-        text: root.opt.hint ?? ""
+        text: Wiz.hintText(root.opt, I18n.tr)
         wrapMode: Text.Wrap
         font.family: Ui.font; font.pixelSize: 12; color: Ui.fgDim
     }

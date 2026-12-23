@@ -16,6 +16,11 @@
 # hint[zh]: BACKUP_REPO | 与数据在同一磁盘上的备份会一起丢失：请选择另一个磁盘或常插的外接磁盘。
 # default: off
 # group: Riêng của máy
+unit_quoted() {
+    local s="${1//\\/\\\\}"
+    s="${s//\"/\\\"}"; s="${s//%/%%}"
+    printf '%s' "${s//\$/\$\$}"
+}
 main() {
     local repo="${BACKUP_REPO:-}" key="$HOME/.config/hoangducdt-dot/backup.key" u="$HOME/.config/systemd/user" n=hoangducdt-backup
     [ -n "$repo" ] || { soft_fail "Chưa chọn thư mục chứa bản sao lưu (BACKUP_REPO) — bỏ qua"; return 0; }
@@ -44,8 +49,9 @@ main() {
     title="$(t "Sao lưu hằng ngày bị lỗi" | sed 's/%/%%/g; s/"/'"'"'/g')"
     body="$(t "Xem: journalctl --user -u %1" "$n" | sed 's/%/%%/g; s/"/'"'"'/g')"
     printf '[Unit]\nDescription=Báo sao lưu lỗi (hoangducdt-dot)\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/notify-send -u critical -a hoangducdt-backup "%s" "%s"\n' "$title" "$body" > "$u/$n-failed.service"
+    local erepo ekey; erepo="$(unit_quoted "$repo")" ekey="$(unit_quoted "$key")"
     printf '[Unit]\nDescription=Sao lưu home (hoangducdt-dot, restic)\nOnFailure=%s-failed.service\n\n[Service]\nType=oneshot\nNice=19\nIOSchedulingClass=idle\nExecStart=/usr/bin/restic -r "%s" --password-file "%s" backup --one-file-system --exclude-caches --exclude "%%h/.cache" --exclude "%%h/.local/share/Steam" --exclude "%%h/.local/share/Trash" --exclude "%%h/Pictures/Wallpapers" --exclude "%%h/Pictures/Live Wallpapers" "%%h"\nExecStartPost=/usr/bin/restic -r "%s" --password-file "%s" forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune\n' \
-        "$n" "$repo" "$key" "$repo" "$key" > "$u/$n.service"
+        "$n" "$erepo" "$ekey" "$erepo" "$ekey" > "$u/$n.service"
     printf '[Unit]\nDescription=Sao lưu home mỗi ngày (hoangducdt-dot)\n\n[Timer]\nOnCalendar=daily\nPersistent=true\nRandomizedDelaySec=30min\n\n[Install]\nWantedBy=timers.target\n' > "$u/$n.timer"
     systemctl --user daemon-reload && systemctl --user enable --now "$n.timer" || soft_fail "Không bật được %1.timer" "$n"
     next_step backup-key

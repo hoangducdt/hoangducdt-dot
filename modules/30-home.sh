@@ -41,11 +41,7 @@ fish_fastfetch_migrate() {
     real="$(readlink -f -- "$f")"
     tmp="$(mktemp "$(dirname "$real")/.config.fish.XXXXXX")" || return 0
     awk '/^function fastfetch --wraps=fastfetch$/ { skip = 1; next } skip && /^end$/ { skip = 0; next } !skip' "$real" > "$tmp" || { rm -f -- "$tmp"; return 0; }
-    if ! grep -qsF "merged"$'\t'"$f" "$BACKUP/manifest.tsv"; then
-        mkdir -p "$BACKUP/$(dirname "${f#"$HOME"/}")" && cp -- "$real" "$BACKUP/${f#"$HOME"/}.merged-from" && manifest merged "$f"
-    fi
-    chmod --reference="$real" -- "$tmp" 2>/dev/null
-    mv -f -- "$tmp" "$real"
+    home_merge "$f" "$real" "$tmp" || return 0
     # shellcheck disable=SC2088
     info "$(t "Hàm fastfetch chuyển sang %1" "~/.config/fish/functions/fastfetch.fish")"
 }
@@ -60,11 +56,7 @@ claude_settings() {
     tmp="$(mktemp "$(dirname "$real")/.settings.json.XXXXXX")" || return 0
     if ! jq -s '.[0] * .[1]' "$seed" "$real" > "$tmp"; then rm -f -- "$tmp"; warn "%1 không phải JSON hợp lệ — bỏ qua" "$dst"; return 0; fi
     if cmp -s "$tmp" "$real"; then rm -f -- "$tmp"; return 0; fi
-    if ! grep -qsF "merged"$'\t'"$dst" "$BACKUP/manifest.tsv"; then
-        mkdir -p "$BACKUP/$(dirname "${dst#"$HOME"/}")" && cp -- "$real" "$BACKUP/${dst#"$HOME"/}.merged-from" && manifest merged "$dst"
-    fi
-    chmod --reference="$real" -- "$tmp" 2>/dev/null
-    mv -f -- "$tmp" "$real"
+    home_merge "$dst" "$real" "$tmp" || return 0
 }
 
 firefox_im_units() {

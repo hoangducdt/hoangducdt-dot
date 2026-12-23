@@ -22,7 +22,7 @@ mindmap
       --aur-review – scripts/aur-review.sh: review the PKGBUILD, hash · text: asked on the first install · --gui-*: Summary page
       --plan – lib/plan.sh: list of changes to the system, changes nothing
     installer/
-      shell.qml · Ui.qml · I18n · AurReview reviews PKGBUILDs
+      shell.qml · wizard.js · Ui.qml · I18n · AurReview reviews PKGBUILDs
       OptionField dir/dirs · FolderPicker
       drives.js temporary drives · valid folders · appicons.js software chip icons
       events.js reads @… lines · state

@@ -18,6 +18,16 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Sửa
 
+- Ổ đĩa: `fstab` không có dòng trống ở cuối không còn bị hỏng dòng cuối khi thêm ổ; ổ gắn kiểu bind dưới `/mnt` được nhận ra.
+- Hình nền: `~/Pictures` là kho git riêng của bạn thì bộ cài không đụng tới.
+- Lập trình: bỏ chọn Docker thì không còn bật Docker và không thêm bạn vào nhóm `docker`.
+- Bộ cài: bấm Cài đặt trước khi danh sách nạp xong không còn kẹt ở 0 %; tuỳ chọn hiện tên theo ngôn ngữ đang chọn;
+  Khởi động lại lỗi thì nói lý do.
+- Gói của một nhóm tuỳ chọn không cài được: bộ cài báo cảnh báo và `--update` thử lại.
+- `--restore`: giữ lại bản bạn đã sửa sau lần cài, trả `/etc/localtime` đúng dạng liên kết, và chạy hết được khi có tệp NVIDIA.
+- Sao lưu không ghi được thì dừng, không ghi đè cấu hình của bạn.
+- Giao diện: chạy lại phần này không đè chế độ sáng / tối, con trỏ, phông bạn đã đổi trong Cài đặt.
+- Bộ cài chạy Python ở chế độ cô lập khi đang giữ quyền quản trị.
 - Lập trình: project ghim .NET SDK 10 (`global.json`) không còn báo thiếu SDK sau khi Arch lên .NET 11 — SDK 10.0.4xx
   của Microsoft được cài vào `/usr/share/dotnet` cạnh SDK của Arch (một lệnh `dotnet` thấy cả hai, không đổi `PATH`).
 - Mạng dây: DNS và DNS-over-TLS đã chọn nay áp dụng thật qua systemd-resolved, trước đó máy vẫn dùng DNS mặc định.

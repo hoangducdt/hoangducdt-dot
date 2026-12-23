@@ -38,18 +38,19 @@ main() {
             grep -q "^$loc UTF-8" "$lg" 2>/dev/null || dry || root_append "$lg" "$loc UTF-8"
             as_root locale-gen || { warn "locale-gen lỗi"; return 1; }
         fi
-        backup_root /etc/locale.conf
+        backup_root /etc/locale.conf || { cant_backup /etc/locale.conf; return 1; }
         as_root localectl set-locale "LANG=$loc" || soft_fail "Không đặt được ngôn ngữ %1" "$loc"
     fi
     if [ -n "$tz" ]; then
         [[ "$tz" =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$ ]] && [ -e "/usr/share/zoneinfo/$tz" ] || { warn "Múi giờ không có: %1" "$tz"; return 1; }
-        backup_root /etc/localtime
+        backup_root_link /etc/localtime || { cant_backup /etc/localtime; return 1; }
         as_root timedatectl set-timezone "$tz" || soft_fail "Không đặt được múi giờ %1" "$tz"
         as_root timedatectl set-ntp true || soft_fail "Không bật được giờ qua mạng"
     fi
     if [ -n "$kb" ]; then
         [[ "$kb" =~ ^[a-z]{2,3}(,[a-z]{2,3})*$ ]] || { warn "Kiểu bàn phím không hợp lệ: %1" "$kb"; return 1; }
-        backup_root /etc/X11/xorg.conf.d/00-keyboard.conf; backup_root /etc/vconsole.conf
+        local kf
+        for kf in /etc/X11/xorg.conf.d/00-keyboard.conf /etc/vconsole.conf; do backup_root "$kf" || { cant_backup "$kf"; return 1; }; done
         as_root localectl set-x11-keymap "$kb" || soft_fail "Không đặt được bàn phím %1" "$kb"
         info "Bàn phím: %1 (niri dùng khi cfg/input.kdl không đặt layout riêng)" "$kb"
     fi

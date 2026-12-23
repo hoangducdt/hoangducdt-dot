@@ -4,8 +4,8 @@ drive_unmounted() {
     case "$p" in /mnt/*) top=/mnt ;; /media/*) top=/media ;; *) return 1 ;; esac
     while [ ! -e "$p" ] && [ "$p" != "$top" ]; do p="$(dirname -- "$p")"; done
     local m t
-    m="$(stat -c %m -- "$p" 2>/dev/null)" || return 0
-    t="$(stat -c %m -- "$top" 2>/dev/null)" || return 0
+    m="$(findmnt -n -o TARGET --target "$p" 2>/dev/null)" || return 0
+    t="$(findmnt -n -o TARGET --target "$top" 2>/dev/null)" || return 0
     [ "$m" = "$t" ] || return 1
     [ "$t" = "$top" ] && [ "$(stat -f -c %T -- "$top" 2>/dev/null)" != tmpfs ] || return 0
     local mp _

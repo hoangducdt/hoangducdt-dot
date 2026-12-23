@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "drives.js" as Drv
 import "events.js" as Ev
+import "wizard.js" as Wiz
 
 ShellRoot {
     id: app
@@ -17,7 +18,9 @@ ShellRoot {
     property string page: "wizard"
     onPageChanged: if (page === "done" && !demo) doneShot.start()
     property int step: 0
-    readonly property bool onSummary: step >= groups.length
+    property bool listFailed: false
+    readonly property string view: Wiz.view(groups, step, listFailed)
+    readonly property bool onSummary: view === "summary"
     property var opts: []
     property var values: ({})
     property var detect: ({ drives: [], ifaces: [], gpu: "" })
@@ -68,8 +71,8 @@ ShellRoot {
         if (o.kind === "drives") return v === "auto" ? I18n.tr("mọi ổ dữ liệu → /mnt/<nhãn>") : v === "" ? I18n.tr("không gắn ổ nào") : v.split(";").map(p => p.split("=")[1]).join(", ");
         if (o.kind === "dirs") return Drv.splitDirs(v).join(", ") || I18n.tr("không");
         if (o.kind.indexOf("packages:") === 0) return v === "all" ? I18n.tr("tất cả") : v === "" ? I18n.tr("không cài gì") : I18n.tr("%1 phần mềm").arg(v.split(" ").length);
-        if (o.kind.indexOf("multi:") === 0) return v.split(",").filter(x => x && x !== "auto").join(", ") || I18n.tr("không");
-        if (o.kind.indexOf("choice:") === 0) return ({ auto: I18n.tr("Tự động"), none: I18n.tr("Không cài"), yes: I18n.tr("Bật"), no: I18n.tr("Tắt"), opportunistic: I18n.tr("Khi máy chủ DNS hỗ trợ") })[v] ?? v;
+        if (o.kind.indexOf("multi:") === 0) return v.split(",").filter(x => x && x !== "auto").map(x => Wiz.choiceLabel(o.key, x, I18n.tr) ?? x).join(", ") || I18n.tr("không");
+        if (o.kind.indexOf("choice:") === 0) return Wiz.choiceLabel(o.key, v, I18n.tr) ?? v;
         return v === "" ? I18n.tr("Tự động / mặc định") : v;
     }
     property var modules: []
@@ -115,7 +118,7 @@ ShellRoot {
         logLines.clear(); success = false; failed = ""; current = 0; sub = 0; subText = ""; statusText = "";
         start(ids);
     }
-    readonly property bool canInstall: problems().length === 0 && aurReview.ready
+    readonly property bool canInstall: Wiz.canInstall(view, selected().length, problems().length, aurReview.ready)
     function start(only: var): void {
         if (!only && !canInstall) { if (demo) console.info("install: held back (folders or AUR review)"); return; }
         if (demo) console.info("install: started");
@@ -181,6 +184,8 @@ ShellRoot {
         id: lister
         property bool again: false
         onRunningChanged: if (!running && again) { again = false; running = true; }
+        onStarted: app.listFailed = false
+        onExited: code => { if (code !== 0) app.listFailed = true; }
         running: true
         command: ["bash", app.dot + "/engine/run.sh", "--list"]
         environment: ({ DOT_LANG: I18n.lang })
@@ -190,6 +195,7 @@ ShellRoot {
                 for (const m of app.modules) was[m.id] = m.on;
                 const mods = text.split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { id: f[0], title: f[1], desc: f[2], on: was[f[0]] ?? f[3] === "on", group: f[4], required: f[5] === "yes", detail: f[6] ?? "", warn: f[7] ?? "" }; });
                 const first = app.modules.length === 0;
+                if (!mods.length) { app.listFailed = true; return; }
                 app.modules = mods;
                 if (app.demo) console.info("listed:", mods.map(m => m.title)[0], "· ui:", I18n.lang);
                 if (!first) return;
@@ -278,7 +284,13 @@ ShellRoot {
         id: engine
         stdout: SplitParser { onRead: l => app.onLine(l) }
     }
-    Process { id: reboot; command: ["systemctl", "reboot"] }
+    property bool rebootFailed: false
+    Process {
+        id: reboot
+        command: ["systemctl", "reboot"]
+        onStarted: app.rebootFailed = false
+        onExited: code => { app.rebootFailed = code !== 0; }
+    }
     Timer { id: doneShot; interval: 900; onTriggered: shot.running = true }
     Process {
         id: shot
@@ -372,7 +384,7 @@ ShellRoot {
             }
 
             Flickable {
-                visible: app.page === "wizard" && !app.onSummary
+                visible: app.page === "wizard" && app.view === "step"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: stepCol.implicitHeight
@@ -469,6 +481,26 @@ ShellRoot {
                             }
                         }
                     }
+                }
+            }
+
+            Item {
+                visible: app.page === "wizard" && (app.view === "loading" || app.view === "failed")
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width, 560)
+                    spacing: 14
+                    Icon { Layout.alignment: Qt.AlignHCenter; icon: app.view === "failed" ? "error" : "hourglass_top"; fill: 1; font.pixelSize: 40; color: app.view === "failed" ? Ui.error : Ui.primary }
+                    Text { textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        text: app.view === "failed" ? I18n.tr("Không đọc được danh sách phần cài đặt. Bấm Đọc lại, hoặc Huỷ rồi chạy: install.sh --tui") : I18n.tr("Đang đọc danh sách phần cài đặt…")
+                        font.family: Ui.font; font.pixelSize: 16; color: Ui.fg
+                    }
+                    Btn { Layout.alignment: Qt.AlignHCenter; visible: app.view === "failed"; text: I18n.tr("Đọc lại"); icon: "refresh"; filled: true; onClicked: lister.running = true }
                 }
             }
 
@@ -738,18 +770,19 @@ ShellRoot {
                 Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                    text: app.page === "wizard" ? (app.onSummary ? (!aurReview.ready ? (aurReview.busy ? I18n.tr("Đang tìm và tải các gói AUR cần duyệt — chờ xong mới cài được")
+                    text: app.page === "wizard" ? (!app.groups.length ? "" : app.onSummary ? (!app.selected().length ? I18n.tr("Chưa chọn phần nào — bấm Quay lại để chọn") : (!aurReview.ready ? (aurReview.busy ? I18n.tr("Đang tìm và tải các gói AUR cần duyệt — chờ xong mới cài được")
                                                                                                                   : I18n.tr("Còn %1 gói AUR chưa duyệt — bấm Đọc để duyệt, hoặc bỏ qua, rồi mới cài được").arg(aurReview.undecided.length))
                                                                           : app.dry ? I18n.tr("Bấm Cài đặt để chạy thử tất cả một lượt — không thay đổi gì trên máy")
-                                                                          : I18n.tr("Bấm Cài đặt để cài tất cả một lượt — mật khẩu đã được nhập lúc đầu"))
+                                                                          : I18n.tr("Bấm Cài đặt để cài tất cả một lượt — mật khẩu đã được nhập lúc đầu")))
                                                                 : I18n.tr("Bước %1/%2  ·  phần có ổ khoá luôn được cài  ·  giá trị điền sẵn theo máy này").arg(app.step + 1).arg(app.groups.length + 1))
                         : app.page === "install" ? I18n.tr("Đừng tắt máy trong lúc cài. Nhật ký được giữ lại kể cả khi có lỗi.")
+                        : app.rebootFailed ? I18n.tr("Không khởi động lại được từ đây — đóng cửa sổ này rồi gõ: sudo reboot")
                         : (app.success ? (app.dry ? I18n.tr("Không có gì thay đổi trên máy. Bỏ --dry-run để cài thật.") : I18n.tr("Khởi động lại để vào hệ thống mới.")) : I18n.tr("Xem nhật ký để biết lỗi, rồi bấm Thử lại phần lỗi."))
                     font.family: Ui.font; font.pixelSize: 12; color: Ui.fgDim
                 }
                 Btn { visible: app.page === "wizard"; text: I18n.tr("Huỷ"); icon: "close"; onClicked: app.cancel() }
                 Btn { visible: app.page === "wizard" && app.step > 0; text: I18n.tr("Quay lại"); icon: "arrow_back"; onClicked: app.back() }
-                Btn { visible: app.page === "wizard" && !app.onSummary; text: I18n.tr("Tiếp"); icon: "arrow_forward"; filled: true; enabled: app.modules.length > 0; onClicked: app.next() }
+                Btn { visible: app.page === "wizard" && app.view === "step"; text: I18n.tr("Tiếp"); icon: "arrow_forward"; filled: true; onClicked: app.next() }
                 Btn { visible: app.page === "wizard" && app.onSummary; enabled: app.canInstall; text: I18n.tr("Cài đặt"); icon: "download"; filled: true; onClicked: app.start(null) }
                 Btn { visible: app.page === "done"; text: I18n.tr("Đóng"); icon: "close"; onClicked: Qt.quit() }
                 Btn { visible: app.page === "done" && !app.success; text: I18n.tr("Thử lại phần lỗi"); icon: "refresh"; filled: true; onClicked: app.retry() }

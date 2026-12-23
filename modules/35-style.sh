@@ -16,16 +16,30 @@
 # hint[zh]: LOGIN_SHELL | "fish" = 将账户的登录 shell 改为 fish（chsh，可用 --restore 撤销）。"keep" = 保留当前 shell；kitty 仍按其配置打开 fish。
 # default: on
 # group: Hệ thống
+gs() {
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then untrusted "$@"; else untrusted dbus-run-session "$@"; fi
+}
+look_set() {
+    local s="$1" k="$2" v="$3" mark="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/look-set" old last new
+    if dry; then echo "[dry-run] gsettings set $s $k $v"; return 0; fi
+    old="$(gs gsettings get "$s" "$k" 2>/dev/null)" && [ -n "$old" ] || return 1
+    last="$(awk -F'\t' -v k="$s $k" '$1 == k { print $2 }' "$mark" 2>/dev/null)"
+    [ -n "$last" ] || last="$(gs env GSETTINGS_BACKEND=memory gsettings get "$s" "$k" 2>/dev/null)"
+    if [ -n "$last" ] && [ "$old" != "$last" ]; then info "Giữ %1 bạn đã chọn: %2" "$k" "$old"; return 0; fi
+    gs gsettings set "$s" "$k" "$v" && new="$(gs gsettings get "$s" "$k" 2>/dev/null)" || return 1
+    [ "$new" = "$old" ] || manifest gset "$s $k" "$old" "$new"
+    mkdir -p "$(dirname "$mark")" && { awk -F'\t' -v k="$s $k" '$1 != k' "$mark" 2>/dev/null; printf '%s %s\t%s\n' "$s" "$k" "$new"; } > "$mark.new" && mv -f -- "$mark.new" "$mark"
+}
 main() {
-    local gs=(gsettings)
-    [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && gs=(dbus-run-session gsettings)
     if command -v gsettings >/dev/null; then
-        run "${gs[@]}" set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
-        run "${gs[@]}" set org.gnome.desktop.interface color-scheme 'prefer-dark'
-        run "${gs[@]}" set org.gnome.desktop.interface cursor-theme 'capitaine-cursors'
-        run "${gs[@]}" set org.gnome.desktop.interface cursor-size 24
-        run "${gs[@]}" set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
-        run "${gs[@]}" set com.github.stunkymonkey.nautilus-open-any-terminal terminal 'kitty' 2>/dev/null || true
+        local i=org.gnome.desktop.interface bad=()
+        look_set $i gtk-theme adw-gtk3-dark || bad+=(gtk-theme)
+        look_set $i color-scheme prefer-dark || bad+=(color-scheme)
+        look_set $i cursor-theme capitaine-cursors || bad+=(cursor-theme)
+        look_set $i cursor-size 24 || bad+=(cursor-size)
+        look_set $i monospace-font-name 'JetBrainsMono Nerd Font 11' || bad+=(monospace-font-name)
+        look_set com.github.stunkymonkey.nautilus-open-any-terminal terminal kitty || true
+        [ ${#bad[@]} = 0 ] || soft_fail "Không đặt được giao diện ứng dụng: %1" "${bad[*]}"
     fi
     command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
     run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh" "${DOT_REPO:-$DOT}"

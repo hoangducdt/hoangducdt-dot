@@ -96,10 +96,12 @@ nm_global_dns() {
     local provider="$1" v4="$2" v6="$3" tls="$4" s list="" mode
     if [ "$provider" = auto ] || [ -z "$v4$v6" ]; then
         if dry || sudo test -e "$NM_DNS_CONF"; then
-            backup_root "$NM_DNS_CONF"; as_root rm -f -- "$NM_DNS_CONF"; as_root nmcli general reload conf || true
+            backup_root "$NM_DNS_CONF" || { cant_backup "$NM_DNS_CONF"; return 1; }
+            as_root rm -f -- "$NM_DNS_CONF"; as_root nmcli general reload conf || true
         fi
         if dry || sudo test -e "$RESOLVED_DNS_CONF"; then
-            backup_root "$RESOLVED_DNS_CONF"; as_root rm -f -- "$RESOLVED_DNS_CONF"
+            backup_root "$RESOLVED_DNS_CONF" || { cant_backup "$RESOLVED_DNS_CONF"; return 1; }
+            as_root rm -f -- "$RESOLVED_DNS_CONF"
             as_root systemctl try-reload-or-restart systemd-resolved.service || true
         fi
         return 0
@@ -175,7 +177,7 @@ main() {
         if [ -n "${STATIC_IPV4:-}" ]; then mod+=(ipv4.method manual ipv4.addresses "$STATIC_IPV4" ipv4.gateway "${GATEWAY_IPV4:-}")
         else mod+=(ipv4.method auto ipv4.addresses "" ipv4.gateway ""); fi
         mod+=(ipv4.dns "$dns4" ipv6.dns "$dns6")
-        nm_note_change Wired
+        nm_note_change Wired || return 1
         as_root nmcli "${mod[@]}" || { warn "nmcli không sửa được profile 'Wired'"; return 1; }
         info "Profile 'Wired' đã cập nhật; có hiệu lực sau khi khởi động lại."
         return 0

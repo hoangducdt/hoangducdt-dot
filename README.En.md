@@ -321,7 +321,8 @@ installer's "Retry" button and `install.sh --update`) is its own install run wit
 
 `--restore` goes back from the newest change: it puts old files in `$HOME` back, removes the links
 into the repo, deletes unchanged copies (a copy you edited is kept as `<file>.da-sua`), and puts back
-or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the installer created). It also
+or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the installer created; when you changed one
+after the install, its current version is kept in `/var/lib/hoangducdt-dot/backups/<run>.da-sua/`). It also
 undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this

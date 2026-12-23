@@ -22,7 +22,7 @@ mindmap
       --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm · chữ: hỏi lần đầu · --gui-*: trang Tóm tắt
       --plan – lib/plan.sh: danh sách thay đổi trên hệ thống, không đổi gì
     installer/
-      shell.qml · Ui.qml · I18n · AurReview duyệt PKGBUILD
+      shell.qml · wizard.js · Ui.qml · I18n · AurReview duyệt PKGBUILD
       OptionField dir/dirs · FolderPicker
       drives.js ổ tạm · thư mục hợp lệ · appicons.js icon chip phần mềm
       events.js đọc dòng @… · trạng thái

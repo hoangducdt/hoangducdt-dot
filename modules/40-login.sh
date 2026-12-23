@@ -25,8 +25,8 @@ main() {
     if [ ! -f "$sell/scripts/sddm-install.sh" ] && ! dry; then soft_fail "$(t "Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua" "$sell")"; return 0; fi
     info "Theme đăng nhập (mặc định của theme)"
     run untrusted bash "$sell/scripts/sddm-install.sh" stage "$stage" "" "" "" || return 1
-    backup_root /etc/sddm.conf.d/hoangducdt.conf
-    root_dir_note /usr/share/sddm/themes/hoangducdt
+    backup_root /etc/sddm.conf.d/hoangducdt.conf || { cant_backup /etc/sddm.conf.d/hoangducdt.conf; return 1; }
+    root_dir_note /usr/share/sddm/themes/hoangducdt || { cant_backup /usr/share/sddm/themes/hoangducdt; return 1; }
     local helper=/usr/lib/hoangducdt/sddm-install
     if dry; then root_write "$helper" < /dev/null; as_root chmod 755 "$helper"
     elif ! cmp -s "$sell/scripts/sddm-install.sh" "$helper"; then
@@ -45,7 +45,7 @@ main() {
     printf '[General]\nDisplayServer=wayland\nGreeterEnvironment=QT_WAYLAND_DISABLE_WINDOWDECORATION=1%s\n\n[Wayland]\nCompositorCommand=/usr/bin/weston --shell=kiosk\n' \
         "$([ "$sc" = 1 ] || printf ',QT_SCALE_FACTOR=%s' "$sc")" \
         | root_write "$conf" || { warn "Không ghi được %1" "$conf"; return 1; }
-    if [ -f "$old" ] && grep -q 'weston --shell=kiosk' "$old"; then backup_root "$old"; as_root rm -f "$old"; fi
+    if [ -f "$old" ] && grep -q 'weston --shell=kiosk' "$old"; then backup_root "$old" && as_root rm -f "$old"; fi
     if ! dry; then
         local ds files=()
         for f in /usr/lib/sddm/sddm.conf.d/*.conf /etc/sddm.conf.d/*.conf /etc/sddm.conf; do [ -f "$f" ] && files+=("$f"); done

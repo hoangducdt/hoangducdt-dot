@@ -83,5 +83,6 @@
 - [x] `4.36` 第 10 次审核修复 — 安装器：HIGH 3、MEDIUM 5、LOW 4（Qt 钩子、未识别 GPU 时的 Vulkan、.NET、预检、首次登录自启动、LocalSend ufw、`untrusted` 中断、`dot_seal`）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
 - [x] `4.37` 第 11 轮审计修复——安装程序：HIGH、MEDIUM、LOW（经 systemd-resolved 的 DNS、git-guard、CI npm、RGB 的 I2C 访问、OneDrive 登录步骤…）（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37-audit11-fixes.Zh.md`
 - [x] `4.38` 第 12 次审计修复——安装器：HIGH 2、MEDIUM 8、LOW 10（root 不运行主文件夹中的文件、.NET SDK、更新时外壳的新软件包、`--repair --set`…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
+- [x] `4.39` 第 13 次审计修复——安装器：HIGH 5、MEDIUM 4、LOW 11（`fstab` 末尾无换行、用户自己在 `~/Pictures` 的 git 仓库、取消选择 Docker 仍启用、`--restore` 保留后来的更改…）（2026-12-23，有测试） → `docs/4.39-audit13-fixes.Zh.md`
 - [x] `4.34` 修复第 8 轮审计问题——安装程序（“安装”按钮被锁定、主目录中的程序在持有 sudo 票据的 TTY 上运行、PATH、.NET、Antigravity、fprintd 总是被安装）（2026-12-15，测试先失败）→ `docs/4.34-audit8-fixes.md`
 - [x] `4.33` 修复第 7 轮审计问题——安装程序 `HIGH`（下载失败时 Claude 仍显示 ✓、指纹读取器）+ tag / Release `v1.0.0`（2026-12-15）→ `docs/4.33-audit7-fixes.md`

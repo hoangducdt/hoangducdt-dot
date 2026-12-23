@@ -22,7 +22,7 @@ mindmap
       --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希 · 文字：首次安装时询问 · --gui-*：“摘要”页
       --plan – lib/plan.sh：系统上的更改列表，不更改任何东西
     installer/
-      shell.qml · Ui.qml · I18n · AurReview 审阅 PKGBUILD
+      shell.qml · wizard.js · Ui.qml · I18n · AurReview 审阅 PKGBUILD
       OptionField dir/dirs · FolderPicker
       drives.js 临时磁盘 · 有效文件夹 · appicons.js 软件标签图标
       events.js 读取 @… 行 · 状态

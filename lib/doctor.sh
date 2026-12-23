@@ -28,7 +28,7 @@ doctor_system() {
     n=$(find "${DOCTOR_ETC:-/etc}" -name '*.pacnew' 2>/dev/null | sort | head -n 20 | tr '\n' ' ' | sed 's/ $//')
     [ -z "$n" ] && row ok "$(t "Không có tệp .pacnew chờ gộp")" || row no "$(t "Tệp cấu hình mới của gói chờ gộp: %1 (gộp: sudo pacdiff)" "$n")"
     if command -v findmnt >/dev/null && [ -r "${DOCTOR_FSTAB:-/etc/fstab}" ]; then
-        n=$(findmnt --verify --tab-file "${DOCTOR_FSTAB:-/etc/fstab}" 2>&1 | sed -n 's/^\([0-9][0-9]*\) parse errors.*/\1/p')
+        n=$(LC_ALL=C findmnt --verify --tab-file "${DOCTOR_FSTAB:-/etc/fstab}" 2>&1 | sed -n 's/^\([0-9][0-9]*\) parse errors\{0,1\}.*/\1/p')
         [ "${n:-0}" = 0 ] && row ok "$(t "fstab không lỗi cú pháp")" || row no "$(t "fstab có %1 lỗi cú pháp (findmnt --verify)" "$n")"
     fi
     return 0

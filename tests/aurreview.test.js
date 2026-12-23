@@ -34,7 +34,7 @@ test("skip the rest refuses only the undecided ones; a fetch again keeps a refus
 test("shell.qml: the Install button and start() both wait for the review", () => {
     const s = qml("shell.qml");
     assert.match(s, /enabled: app\.canInstall; text: I18n\.tr\("Cài đặt"\)/);
-    assert.match(s, /readonly property bool canInstall: problems\(\)\.length === 0 && aurReview\.ready/);
+    assert.match(s, /readonly property bool canInstall: Wiz\.canInstall\(view, selected\(\)\.length, problems\(\)\.length, aurReview\.ready\)/);
     assert.match(s, /function start\(only: var\): void \{\s*if \(!only && !canInstall\) \{[^\n]*return; \}/);
     assert.match(qml("AurReview.qml"), /readonly property bool ready: Aur\.ready\(/);
 });

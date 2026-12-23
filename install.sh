@@ -305,7 +305,11 @@ while :; do
             [A-Z_]*=*) sets+=(--set "$l") ;;
         esac
     done
-    if [ "$sel" = cancel ] || [ -z "$sel" ]; then
+    if [ -z "$sel" ]; then
+        kill "$gui" 2>/dev/null; wait "$gui" 2>/dev/null
+        say "Giao diện không gửi phần nào để cài — không cài gì (log giao diện: %1)." "$DOT_LOGS/$GUILOG"; exit 1
+    fi
+    if [ "$sel" = cancel ]; then
         [ $round = 1 ] && { wait "$gui"; say "Đã huỷ."; exit 0; }
         break
     fi

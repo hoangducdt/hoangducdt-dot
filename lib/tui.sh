@@ -14,9 +14,10 @@ while [ $# -gt 0 ]; do
 done
 
 bar() {
-    local w=${3:-30} f=$(( $2 > 0 ? $1 * ${3:-30} / $2 : 0 ))
-    printf '%s%s%s%s' "$P" "$(printf '█%.0s' $(seq 1 $f) 2>/dev/null)" "$D" "$(printf '░%.0s' $(seq 1 $((w - f))) 2>/dev/null)"
-    printf '%s' "$N"
+    local w=${3:-30} f on off
+    f=$(( $2 > 0 ? $1 * w / $2 : 0 )); f=$(( f < 0 ? 0 : f > w ? w : f ))
+    printf -v on '%*s' "$f" ''; printf -v off '%*s' "$((w - f))" ''
+    printf '%s%s%s%s%s' "$P" "${on// /█}" "$D" "${off// /░}" "$N"
 }
 
 P=$'\e[38;2;156;203;251m' D=$'\e[38;2;173;175;180m' G=$'\e[38;2;140;220;150m' R=$'\e[38;2;255;180;171m' B=$'\e[1m' N=$'\e[0m'

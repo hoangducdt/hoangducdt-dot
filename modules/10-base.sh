@@ -93,12 +93,12 @@ main() {
     if [ -z "$(find "$ml" -mtime -14 2>/dev/null)" ]; then
         if command -v cachyos-rate-mirrors >/dev/null; then
             info "Xếp lại mirror theo tốc độ (cachyos-rate-mirrors)"
-            backup_root "$ml"; backup_root /etc/pacman.d/cachyos-mirrorlist
-            as_root cachyos-rate-mirrors >/dev/null 2>&1 || soft_fail "Không xếp lại được mirror — dùng danh sách cũ"
+            backup_root "$ml" && backup_root /etc/pacman.d/cachyos-mirrorlist \
+                && as_root cachyos-rate-mirrors >/dev/null 2>&1 || soft_fail "Không xếp lại được mirror — dùng danh sách cũ"
         elif command -v reflector >/dev/null; then
             info "Xếp lại mirror theo tốc độ (reflector)"
-            backup_root "$ml"
-            as_root reflector --latest 20 --protocol https --sort rate --save "$ml" >/dev/null 2>&1 || soft_fail "Không xếp lại được mirror — dùng danh sách cũ"
+            backup_root "$ml" \
+                && as_root reflector --latest 20 --protocol https --sort rate --save "$ml" >/dev/null 2>&1 || soft_fail "Không xếp lại được mirror — dùng danh sách cũ"
         fi
     fi
     as_root pacman -Syu --noconfirm || return 1
@@ -114,7 +114,7 @@ main() {
         local lts; mapfile -t lts < <(lts_pkgs | tr ' ' '\n')
         info "Kernel LTS dự phòng: %1" "${lts[*]}"
         if as_root pacman -S --needed --noconfirm "${lts[@]}"; then
-            if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then backup_root /boot/grub/grub.cfg; as_root grub-mkconfig -o /boot/grub/grub.cfg || soft_fail "grub-mkconfig lỗi"; fi
+            if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null; then backup_root /boot/grub/grub.cfg && as_root grub-mkconfig -o /boot/grub/grub.cfg || soft_fail "grub-mkconfig lỗi"; fi
         else soft_fail "Không cài được kernel LTS"; fi
     fi
     local hw; mapfile -t hw < <(hw_pkgs)

@@ -26,6 +26,18 @@ original_back() { grep -qxF "home"$'\t'"$1" "$B/manifest.tsv" && ! [ -e "$B/${1#
 refuse() { say "Bỏ qua dòng lạ trong danh sách thay đổi: %1 %2" "$1" "$2" >&2; fail=1; }
 ledger=""; [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != . && "$run" != .. ]] && ledger="$(root_ledger "$run")"
 root_rec() { [ -n "$ledger" ] && sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v k="$1" -v p="$2" '$1 == k && $3 == p { print $2; exit }'; }
+kept_dir="$(dirname "${ledger:-/var/lib/hoangducdt-dot/backups/x}")/$run.da-sua"
+root_keep() {
+    local path="$1" now after
+    [ -n "$ledger" ] && sudo test -f "$path" && ! sudo test -L "$path" || return 0
+    now="$(sudo sha256sum -- "$path")" || return 1
+    after="$(sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$1 == "after" && $3 == p { v = $2 } END { print v }')"
+    [ "${now%% *}" = "$after" ] && return 0
+    sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$3 == p { print $1; exit }' | grep -qxF -- "${now%% *}" && return 0
+    sudo mkdir -p -m 0700 -- "$(dirname "$kept_dir")" "$kept_dir" && sudo mkdir -p -- "$kept_dir$(dirname "$path")" && sudo cp -p -- "$path" "$kept_dir$path" \
+        || { say "Không giữ lại được bản đang dùng của %1 — không khôi phục tệp này" "$path" >&2; return 1; }
+    say "Đã sửa sau khi cài: %1 — bản đang dùng giữ ở %2 (đọc bằng sudo)" "$path" "$kept_dir$path" >&2
+}
 root_put() {
     local src="$1" path="$2" rec sum mode tmp ok=1
     rec="$([ -n "$ledger" ] && sudo cat -- "$ledger" 2>/dev/null | awk -F'\t' -v p="$path" '$3 == p { print $1 "\t" $2; exit }')"
@@ -65,16 +77,24 @@ while IFS=$'\t' read -r kind path how; do
                   else do_ mkdir -p "$(dirname "$path")" && do_ mv "$src" "$path" || fail=1; fi
               fi ;;
         merged) src="$B/${path#"$HOME"/}.merged-from"
-                if [[ "$path" == "$HOME"/* ]] && [ -f "$src" ] && ! [ -L "$src" ]; then do_ cp -- "$src" "$path" || fail=1
+                if [[ "$path" == "$HOME"/* ]] && [ -f "$src" ] && ! [ -L "$src" ]; then {
+                    if [ -e "$path" ] && ! cmp -s "$path" "$src" && ! cmp -s "$path" "${src%-from}-after"; then
+                        say "Đã sửa sau khi cài, giữ lại: %1" "$path.da-sua" >&2; do_ cp -p -- "$path" "$path.da-sua"
+                    fi; } && do_ cp -- "$src" "$path" || fail=1
                 else refuse "$kind" "$path"; fi ;;
         root) src="$B/root$path"
               if ! root_path_ok "$path"; then refuse "$kind" "$path"
               elif [ "$how" = saved ]; then
                   if ! [ -f "$src" ] || [ -L "$src" ]; then refuse "$kind" "$path"
                   elif [ $dry = 1 ]; then echo "[dry-run] $path ← $src"
-                  else root_put "$src" "$path" || fail=1; fi
+                  else root_keep "$path" && root_put "$src" "$path" || fail=1; fi
+              elif [ "$how" = link ]; then
+                  if [ $dry = 1 ]; then echo "[dry-run] $path → $(readlink -- "$path")"
+                  elif ! to="$(root_rec link "$path")" || [ -z "$to" ]; then refuse "$kind" "$path"
+                  else sudo ln -sfnT -- "$to" "$path" || fail=1; fi
               elif [ $dry = 0 ] && [ "$(root_rec new "$path")" != - ]; then refuse "$kind" "$path"
-              else do_ sudo rm -f -- "$path" || fail=1; fi
+              elif [ $dry = 1 ]; then echo "[dry-run] sudo rm -f -- $path"
+              else root_keep "$path" && sudo rm -f -- "$path" || fail=1; fi
               [[ "$path" == /etc/NetworkManager/* ]] && nm=1 ;;
         svc)  if ! [[ "$path" =~ ^[A-Za-z0-9@._-]+$ ]] || { [ $dry = 0 ] && [ "$(root_rec svc "$path")" != "$how" ]; }; then refuse "$kind" "$path"
               elif [ "$how" = enabled ]; then do_ sudo systemctl enable "$path" || fail=1
@@ -113,6 +133,13 @@ while IFS=$'\t' read -r kind path how; do
                        if [ $dry = 1 ]; then echo "[dry-run] autostart.local.kdl -= $path"
                        else { grep -v " // $path\$" "$f"; } > "$f.new"; mv -- "$f.new" "$f" || fail=1; fi
                    fi ;;
+        gset) if ! [[ "$path" =~ ^(org\.gnome\.desktop\.interface|com\.github\.stunkymonkey\.nautilus-open-any-terminal)\ [a-z-]+$ ]]; then refuse "$kind" "$path"
+              else
+                  gs=(setsid -w); [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || gs+=(dbus-run-session)
+                  if [ "$("${gs[@]}" gsettings get "${path% *}" "${path#* }" 2>/dev/null </dev/null)" = "${how#*$'\t'}" ]; then
+                      do_ "${gs[@]}" gsettings set "${path% *}" "${path#* }" "${how%%$'\t'*}" </dev/null || fail=1
+                  fi
+              fi ;;
         nm)   if [[ "$path" =~ ^[0-9a-fA-F-]{36}$ ]]; then do_ sudo nmcli con delete uuid "$path" || fail=1; nm=1
               else refuse "$kind" "$path"; fi ;;
         rootdir) if ! [[ "$path" =~ ^/usr/share/sddm/themes/[A-Za-z0-9._-]+$ ]] || [[ "$path" == */.. || "$path" == */. ]]; then refuse "$kind" "$path"

@@ -119,10 +119,23 @@ sell_group_pkgs() {
         while IFS= read -r p; do [[ "$p" =~ ^[a-z0-9][a-z0-9.+_@-]*$ ]] && printf '%s %s\n' "$g" "$p"; done < <(untrusted bash "$s/scripts/install.sh" --list "$g" 2>/dev/null)
     done
 }
+sell_groups_off() {
+    local g on off=()
+    for g in $1; do
+        case "$g" in
+            onedrive|gdrive) systemctl --user is-enabled --quiet "sell-$g.service" 2>/dev/null; on=$? ;;
+            fingerprint) pacman -Qq fprintd >/dev/null 2>&1; on=$? ;;
+            *) on=1 ;;
+        esac
+        [ "$on" = 0 ] || off+=("$g")
+    done
+    (IFS='|'; printf '%s' "${off[*]}")
+}
 sell_added_pkgs() {
     local old="$1" new="$2" g p q
     while read -r g p; do
         [ -n "$p" ] && ! grep -qxF -- "$g $p" <<< "$old" || continue
+        grep -q -- "^$g " <<< "$old" || { [ -z "$old" ] || printf '%s\n' "$p"; continue; }
         while read -r _ q; do pacman -Qq "$q" >/dev/null 2>&1 && { printf '%s\n' "$p"; break; }; done < <(grep -- "^$g " <<< "$old")
     done <<< "$new" | sort -u
 }
@@ -198,16 +211,17 @@ main() {
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
         if ! dry && [ -n "$pknow" ]; then
             local -a add
-            mapfile -t add < <(sell_added_pkgs "$pkold" "$(grep -vE "^(${SELL_GROUPS_OWNED// /|}) " <<< "$pknow")")
+            local off; off="$(sell_groups_off "$SELL_GROUPS_OWNED")"
+            mapfile -t add < <(sell_added_pkgs "$pkold" "$(grep -vE "^(${off:-none}) " <<< "$pknow")")
             if [ ${#add[@]} -gt 0 ]; then
                 info "Gói mới của nhóm đang dùng trong shell: %1" "${add[*]}"
                 pkg_install "${add[@]}"
-                local p; local -a miss=()
-                for p in "${add[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || miss+=("$p"); done
-                if [ ${#miss[@]} -gt 0 ]; then
-                    soft_fail "Chưa cài được gói mới của shell: %1" "${miss[*]}"
-                    pknow="$(grep -vE " ($(printf '%s\n' "${miss[@]}" | sed 's/[.+]/\\&/g' | paste -sd'|' -))$" <<< "$pknow")"
-                fi
+            fi
+            local -a miss
+            mapfile -t miss < <({ printf '%s\n' "${add[@]}"; awk -v gs=",$groups," 'index(gs, "," $1 ",") { print $2 }' <<< "$pknow"; } | sed '/^$/d' | sort -u | while IFS= read -r p; do pacman -T "$p" >/dev/null 2>&1 || printf '%s\n' "$p"; done)
+            if [ ${#miss[@]} -gt 0 ]; then
+                soft_fail "Chưa cài được gói tuỳ chọn của shell: %1 — lần cập nhật sau sẽ thử lại (hoặc: install.sh --repair sell)" "${miss[*]}"
+                pknow="$(grep -vE " ($(printf '%s\n' "${miss[@]}" | sed 's/[.+]/\\&/g' | paste -sd'|' -))$" <<< "$pknow")"
             fi
             printf '%s\n' "$pknow" > "$pkfile"
         fi

@@ -652,7 +652,7 @@ test("engine --run --only without --set: the modules get the picks kept from the
 
 test("installer: a narrow window keeps the footer off the buttons (two lines, elided) and the title readable (pills shrink to the current one) (audit 5 R4#12)", () => {
     const q = fs.readFileSync(path.join(root, "installer/shell.qml"), "utf8");
-    const at = q.indexOf('text: app.page === "wizard" ? (app.onSummary');
+    const at = q.indexOf('text: app.page === "wizard" ? (');
     assert.ok(at > 0, "the footer's text is found");
     assert.match(q.slice(at - 200, at), /wrapMode: Text\.WordWrap; maximumLineCount: 2; elide: Text\.ElideRight/);
     assert.match(q, /visible: index === at \|\| frame\.width >= 700/);

@@ -554,10 +554,31 @@ DNS IPv6 không hợp lệ: '%1'	Not a valid IPv6 DNS: '%1'	无效的 IPv6 DNS�
 Gateway không hợp lệ: '%1'	Not a valid gateway: '%1'	无效的网关：'%1'
 Không ghi được DNS chung của systemd-resolved (%1)	Could not write systemd-resolved's global DNS (%1)	无法写入 systemd-resolved 的全局 DNS（%1）
 Gói mới của nhóm đang dùng trong shell: %1	New packages for the shell's groups in use: %1	外壳已启用组的新软件包：%1
-Chưa cài được gói mới của shell: %1	The shell's new packages could not be installed: %1	无法安装外壳的新软件包：%1
 Chạy thử — chưa đổi gì.	Dry run: nothing changed.	试运行——未做任何更改。
 Chưa gỡ xong hết — xem các dòng lỗi ở trên rồi chạy lại.	Not everything was removed: see the errors above, then run it again.	未能全部移除——请查看上面的错误后重新运行。
 --set chỉ đi cùng --repair	--set only goes with --repair	--set 只能与 --repair 一起使用
 đổi một tuỳ chọn đã lưu rồi chạy lại phần đó (vd --repair onedrive --set ONEDRIVE_DIR=~/Cloud)	change one saved option, then run that part again (e.g. --repair onedrive --set ONEDRIVE_DIR=~/Cloud)	更改一个已保存的选项，然后重新运行该部分（如 --repair onedrive --set ONEDRIVE_DIR=~/Cloud）
 %1: giữ thư mục đang dùng %2 (đã đổi trong Cài đặt)	%1: keeping the folder in use, %2 (changed in Settings)	%1：保留正在使用的文件夹 %2（已在设置中更改）
 Gập nắp: %1 (pin), %2 (cắm sạc); dock: ngủ — áp dụng từ lần khởi động sau	Lid closed: %1 (battery), %2 (plugged in); docked: suspend — applies from the next boot	合盖：%1（电池），%2（接通电源）；扩展坞：挂起 — 下次启动后生效
+Giữ nguyên	Keep as is	保持不变
+Gỡ bỏ	Remove	移除
+Ngủ	Sleep	睡眠
+Ngủ đông	Hibernate	休眠
+Khoá màn hình	Lock the screen	锁定屏幕
+Không làm gì	Do nothing	不执行任何操作
+Bản phát hành	Release version	正式版
+Bản mới nhất (git)	Newest version (git)	最新版（git）
+Không đọc được danh sách phần cài đặt. Bấm Đọc lại, hoặc Huỷ rồi chạy: install.sh --tui	The list of parts could not be read. Press Read again, or Cancel and run: install.sh --tui	无法读取安装部分列表。请点击“重新读取”，或取消后运行：install.sh --tui
+Đang đọc danh sách phần cài đặt…	Reading the list of parts…	正在读取安装部分列表…
+Đọc lại	Read again	重新读取
+Chưa chọn phần nào — bấm Quay lại để chọn	Nothing is picked — press Back to pick	尚未选择任何部分——点击“返回”进行选择
+Không khởi động lại được từ đây — đóng cửa sổ này rồi gõ: sudo reboot	Could not restart from here — close this window and type: sudo reboot	无法从此处重启——请关闭此窗口并输入：sudo reboot
+Giao diện không gửi phần nào để cài — không cài gì (log giao diện: %1).	The installer window sent nothing to install — nothing was installed (window log: %1).	安装界面未提交任何部分——未安装任何内容（界面日志：%1）。
+Không sao lưu được %1 — giữ nguyên, không ghi đè	Could not back up %1 — left as it is, not overwritten	无法备份 %1——保持原样，不覆盖
+%1 là kho git riêng của bạn (không phải %2) — giữ nguyên, không tải hình nền vào đó	%1 is a git repository of your own (not %2) — left as it is, no wallpapers downloaded into it	%1 是你自己的 git 仓库（不是 %2）——保持原样，不向其中下载壁纸
+Không lưu được tuỳ chọn đã chọn: %1 đang được ghi	The chosen options were not saved: %1 is being written	未能保存所选选项：%1 正在被写入
+Giữ %1 bạn đã chọn: %2	Keeping the %1 you picked: %2	保留你选择的 %1：%2
+Không đặt được giao diện ứng dụng: %1	Could not set the look of apps: %1	无法设置应用外观：%1
+Chưa cài được gói tuỳ chọn của shell: %1 — lần cập nhật sau sẽ thử lại (hoặc: install.sh --repair sell)	Optional packages of the shell not installed: %1 — the next update tries again (or: install.sh --repair sell)	外壳的可选软件包未安装：%1——下次更新时会重试（或运行：install.sh --repair sell）
+Đã sửa sau khi cài: %1 — bản đang dùng giữ ở %2 (đọc bằng sudo)	Changed since the install: %1 — the copy in use is kept at %2 (read it with sudo)	安装后已修改：%1——当前版本保存在 %2（用 sudo 读取）
+Không giữ lại được bản đang dùng của %1 — không khôi phục tệp này	The copy in use of %1 could not be kept — this file is not restored	无法保留 %1 的当前版本——不恢复此文件

@@ -296,7 +296,8 @@ paru -Syu                        # 软件包
 ```
 
 `--restore` 从最新的改动开始倒序执行：放回 `$HOME` 中的旧文件，删除指向仓库的链接，删除未修改过的副本（修改过的
-副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件）。它也会撤销非文件的改动：服务恢复到
+副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件；若你在安装后
+改过某个文件，其当前版本保留在 `/var/lib/hoangducdt-dot/backups/<安装记录>.da-sua/`）。它也会撤销非文件的改动：服务恢复到
 之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、plocate-updatedb.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
 添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect、LocalSend；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`

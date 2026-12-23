@@ -49,7 +49,13 @@ pacman_wait() {
         n=$((n + 1)); sleep "${PACMAN_LOCK_POLL:-2}"
     done
 }
-root_append() { backup_root "$1"; if dry; then echo "[dry-run] $1 += $2"; else printf '%s\n' "$2" | sudo tee -a "$1" >/dev/null; fi; }
+root_append() {
+    backup_root "$1" || { cant_backup "$1"; return 1; }
+    if dry; then echo "[dry-run] $1 += $2"; return 0; fi
+    local gap=""; [ -z "$(sudo tail -c1 -- "$1" 2>/dev/null)" ] || gap=$'\n'
+    printf '%s%s\n' "$gap" "$2" | sudo tee -a "$1" >/dev/null
+}
+cant_backup() { warn "Không sao lưu được %1 — giữ nguyên, không ghi đè" "$1"; }
 progress() { echo "@progress $1 $2 $(t "${*:3}")"; }
 progress_tr() {
     local l a b rest
@@ -200,9 +206,19 @@ home_gen() {
 backup() {
     local p="$1"
     if [ -e "$p" ] || [ -L "$p" ]; then
-        run mkdir -p "$BACKUP/$(dirname "${p#"$HOME"/}")"
-        run mv "$p" "$BACKUP/${p#"$HOME"/}" && manifest home "$p"
+        run mkdir -p "$BACKUP/$(dirname "${p#"$HOME"/}")" && manifest home "$p" \
+            && run mv "$p" "$BACKUP/${p#"$HOME"/}" || { soft_fail "Không sao lưu được %1 — giữ nguyên, không ghi đè" "$p"; return 1; }
     fi
+}
+
+home_merge() {
+    local f="$1" real="$2" tmp="$3" keep="$BACKUP/${1#"$HOME"/}"
+    if ! noted merged "$f"; then
+        mkdir -p "$(dirname "$keep")" && cp -- "$real" "$keep.merged-from" && manifest merged "$f" \
+            || { rm -f -- "$tmp"; soft_fail "Không sao lưu được %1 — giữ nguyên, không ghi đè" "$f"; return 1; }
+    fi
+    chmod --reference="$real" -- "$tmp" 2>/dev/null
+    cp -- "$tmp" "$keep.merged-after" && mv -f -- "$tmp" "$real"
 }
 
 system_dir() {
@@ -233,6 +249,21 @@ backup_root() {
         for p in "${miss[@]}"; do noted rootnewdir "$p" || manifest rootnewdir "$p"; done
         ledger_note new - "$f" && manifest root "$f" new
     fi
+}
+backup_root_link() {
+    local f="$1" to
+    sudo test -L "$f" || { backup_root "$f"; return; }
+    if dry; then echo "[dry-run] $(t "sao lưu %1" "$f")"; plan file "$f"; return 0; fi
+    grep -qsF "root	$f	" "$BACKUP/manifest.tsv" && return 0
+    to="$(sudo readlink -- "$f")" && [ -n "$to" ] && ledger_note link "$to" "$f" && manifest root "$f" link
+}
+root_after() {
+    dry && return 0
+    local f sum
+    while IFS=$'\t' read -r _ f _; do
+        sum="$(sudo sha256sum -- "$f" 2>/dev/null)" || continue
+        ledger_note after "${sum%% *}" "$f"
+    done < <(grep -s '^root	' "$BACKUP/manifest.tsv")
 }
 ledger_note() {
     local L; L="$(root_ledger)"
@@ -286,8 +317,7 @@ ufw_on() {
 }
 nm_note_change() {
     local f; f="$(nmcli -t -f NAME,FILENAME con show 2>/dev/null | awk -F: -v n="$1" '$1 == n { sub(/^[^:]*:/, ""); print; exit }')"
-    [ -n "$f" ] && backup_root "$f"
-    return 0
+    [ -z "$f" ] || backup_root "$f" || { cant_backup "$f"; return 1; }
 }
 nm_note_new() {
     dry && { plan nm "$1"; return 0; }
@@ -298,7 +328,7 @@ nm_note_new() {
 
 root_write() {
     local f="$1"
-    backup_root "$f"
+    backup_root "$f" || { cat >/dev/null; cant_backup "$f"; return 1; }
     if dry; then cat >/dev/null; echo "[dry-run] $(t "ghi %1" "$f")"; return 0; fi
     sudo mkdir -p "$(dirname "$f")" && sudo tee "$f" >/dev/null
 }
@@ -371,7 +401,7 @@ link_home() {
                 fi
                 continue
             fi
-            if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$DOT_REPO/home/"* ]]; then run rm -f "$dst"; else backup "$dst"; fi
+            if [ -L "$dst" ] && [[ "$(readlink "$dst")" == "$DOT_REPO/home/"* ]]; then run rm -f "$dst"; else backup "$dst" || continue; fi
             if dry; then echo "[dry-run] chép $rel"
             elif cp -- "$src" "$dst"; then
                 manifest copy "$dst"; mkdir -p "$(dirname "$copied")" && { grep -qxF "$rel" "$copied" 2>/dev/null || echo "$rel" >> "$copied"; }
@@ -384,13 +414,13 @@ link_home() {
             *.tmpl)
                 dst="${dst%.tmpl}"
                 if [ ! -L "$dst" ] && [ -f "$dst" ] && cmp -s <(sed "s|@HOME@|$HOME|g" "$src") "$dst"; then continue; fi
-                backup "$dst"
+                backup "$dst" || continue
                 if dry; then echo "[dry-run] render $rel → ${dst#"$HOME"/}"
                 elif rm -f "$dst" && sed "s|@HOME@|$HOME|g" "$src" > "$dst"; then manifest render "$dst" "$rel"
                 else soft_fail "$(t "Không tạo được") ~/${dst#"$HOME"/}"; fi ;;
             *)
                 [ "$(readlink "$dst" 2>/dev/null)" = "$src" ] && continue
-                backup "$dst"
+                backup "$dst" || continue
                 if run ln -s "$src" "$dst"; then manifest link "$dst"; else soft_fail "$(t "Không liên kết được") ~/$rel"; fi ;;
         esac
     done < <(find "$DOT_REPO/home" -type f -print0)

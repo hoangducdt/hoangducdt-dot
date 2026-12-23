@@ -147,14 +147,16 @@ main() {
     fi
     dotnet_env_off
     if printf '%s\n' "${list[@]}" | grep -qx dotnet-sdk-10.0; then dotnet_sdk10; fi
-    svc_enable --now docker.service || soft_fail "Không bật được docker.service"
-    group_add docker || soft_fail "Không thêm được %1 vào nhóm docker" "$USER"
     has() { printf '%s\n' "${list[@]}" | grep -qx "$1"; }
+    if has docker; then
+        svc_enable --now docker.service || soft_fail "Không bật được docker.service"
+        group_add docker || soft_fail "Không thêm được %1 vào nhóm docker" "$USER"
+        id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \
+            || info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"
+    fi
     if has npm && [ -z "${NPM_CONFIG_PREFIX:-}" ] && ! grep -qsE '^[[:space:]]*prefix[[:space:]]*=' "$HOME/.npmrc"; then
         run npm config set prefix "$HOME/.local" || soft_fail "Không đặt được thư mục cài gói npm toàn cục"
     fi
-    id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \
-        || info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"
     if has github-cli && ! gh auth status >/dev/null 2>&1; then info "GitHub CLI: đăng nhập bằng gh auth login"; next_step gh-login; fi
     if has github-cli && ! compgen -G "${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-codeql/dist/release/*/codeql" >/dev/null; then
         info "CodeQL: cài bằng gh extension install github/gh-codeql rồi gh codeql version (tải CLI)"; next_step gh-codeql

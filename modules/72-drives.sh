@@ -64,8 +64,8 @@ main() {
             warn "Nơi gắn đã dùng cho ổ khác: %1 — bỏ qua %2 (chọn nơi gắn khác)" "$mp" "$uuid"; continue
         fi
         used+="$mp "; added+=("$mp")
-        local tmp pe; tmp=$(mktemp); { cat /etc/fstab 2>/dev/null; printf '%s\n' "$line"; } > "$tmp"
-        pe=$(findmnt --verify --tab-file "$tmp" 2>&1 | sed -n 's/^\([0-9][0-9]*\) parse errors.*/\1/p'); rm -f "$tmp"
+        local tmp pe; tmp=$(mktemp); { sed -e '$a\' /etc/fstab 2>/dev/null; printf '%s\n' "$line"; } > "$tmp"
+        pe=$(LC_ALL=C findmnt --verify --tab-file "$tmp" 2>&1 | sed -n 's/^\([0-9][0-9]*\) parse errors\{0,1\}.*/\1/p'); rm -f "$tmp"
         if [ "${pe:-0}" != 0 ]; then warn "fstab sẽ có lỗi cú pháp với %1 (findmnt --verify) — bỏ qua %2" "$mp" "$uuid"; continue; fi
         root_append /etc/fstab "$line" || { warn "Không ghi được /etc/fstab"; return 1; }
         [ -d "$mp" ] || { plan mkdir "$mp"; manifest mkdir "$mp"; }

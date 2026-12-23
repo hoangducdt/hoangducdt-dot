@@ -169,7 +169,7 @@ runmods() {
         echo "@module $id start $i $n $(hdr "$f" title)"
         export DOT_WARNFILE="$logdir/.warn-$id"; rm -f "$DOT_WARNFILE"
         # shellcheck source=/dev/null
-        ( set -o pipefail; . "$DOT/lib/common.sh"; . "$f"; main ) 2>&1 | tee -a "$log" | lines
+        ( set -o pipefail; . "$DOT/lib/common.sh"; . "$f"; main; mrc=$?; root_after; exit $mrc ) 2>&1 | tee -a "$log" | lines
         local rc=${PIPESTATUS[0]}
         sec=$((SECONDS - t0)); times+=("$id $(dur "$sec")")
         redact_file "$log"
@@ -197,12 +197,16 @@ known_opt() {
 
 savepicks() {
     local log=$1 st="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot" k line tmp
-    mkdir -p "$st" && tmp=$(mktemp "$st/.options.XXXXXX") || return 0
+    mkdir -p "$st" || return 0
+    exec 9> "$st/.options.lock"
+    flock -w 10 9 || { t "Không lưu được tuỳ chọn đã chọn: %1 đang được ghi" "$st/options.env" >&2; echo >&2; exec 9>&-; return 0; }
+    tmp=$(mktemp "$st/.options.XXXXXX") || { exec 9>&-; return 0; }
     if [ -f "$st/options.env" ]; then
         while IFS= read -r line; do k=${line%%=*}; [ -n "${SETS[$k]+x}" ] || printf '%s\n' "$line"; done < "$st/options.env" > "$tmp"
     fi
     for k in "${!SETS[@]}"; do printf '%s=%q\n' "$k" "${SETS[$k]}"; done >> "$tmp"
     chmod 600 "$tmp" && mv -f "$tmp" "$st/options.env"
+    exec 9>&-
     { printf '==> %s\n' "$(t "Tuỳ chọn đã chọn (lưu ở %1):" "$st/options.env")"
       for k in "${!SETS[@]}"; do printf '    %s=%s\n' "$k" "${SETS[$k]}"; done; } >> "$log"
 }

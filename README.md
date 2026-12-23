@@ -311,7 +311,8 @@ nút "Thử lại" của bộ cài và `install.sh --update`) là một lần c�
 
 `--restore` đi ngược từ thay đổi mới nhất: trả lại file cũ trong `$HOME`, bỏ symlink vào repo, xoá
 bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), trả lại hoặc xoá file hệ thống
-(`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo). Nó cũng hoàn tác phần không phải file: dịch vụ
+(`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo; file nào bạn đã sửa sau lần cài thì bản
+đang có được giữ trong `/var/lib/hoangducdt-dot/backups/<lần-cài>.da-sua/`). Nó cũng hoàn tác phần không phải file: dịch vụ
 bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
 khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect, LocalSend; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy

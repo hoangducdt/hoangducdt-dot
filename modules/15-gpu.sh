@@ -66,9 +66,11 @@ nvidia_vram_profile() {
         | root_write "$f" || warn "Không ghi được %1" "$f"
 }
 
-nvidia_boot() {
+nvidia_options() {
     printf '# hoangducdt-dot (modules/15-gpu.sh)\noptions nvidia_drm modeset=1 fbdev=1\noptions nvidia NVreg_PreserveVideoMemoryAllocations=1\n' \
         | root_write /etc/modprobe.d/zz-hoangducdt-nvidia.conf || soft_fail "Không ghi được /etc/modprobe.d/zz-hoangducdt-nvidia.conf"
+}
+nvidia_boot() {
     local u
     for u in nvidia-suspend nvidia-resume nvidia-hibernate; do
         systemctl is-enabled "$u.service" >/dev/null 2>&1 || svc_enable "$u.service" || soft_fail "Không bật được %1" "$u"
@@ -82,6 +84,7 @@ main() {
     for v in "${vs[@]}"; do case "$v" in nvidia|amd|intel) ok+=("$v") ;; esac; done
     [ ${#ok[@]} -gt 0 ] || { info "Không nhận ra GPU — bỏ qua driver."; return 0; }
     info "GPU: %1" "${ok[*]}"
+    [[ " ${ok[*]} " == *" nvidia "* ]] && nvidia_options
     for v in "${ok[@]}"; do
         if [ "$v" = nvidia ]; then extra="$(nvidia_pkgs)" || return 1; mapfile -t -O "${#list[@]}" list <<< "$extra"
         else mapfile -t -O "${#list[@]}" list < <(pkgs "$v"); fi

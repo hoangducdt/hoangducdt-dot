@@ -8,16 +8,32 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.3 — 2026-12-25
+
 ### Thêm
 
+- Docker trong shell: tab Docker quản lý container (CPU / RAM, log, terminal, giới hạn, tự khởi động lại, xoá), image, volume,
+  mạng và bộ compose (chạy, dừng, cập nhật, sửa tệp compose và `.env`).
+- Docker tự động (tắt sẵn): báo container lỗi, tự khởi động lại, báo bản mới, tự cập nhật bộ compose, sao lưu hằng ngày và
+  khôi phục bằng nút trong Cài đặt.
+- Chọn thư mục dữ liệu Docker trong bộ cài (phần "Docker" mới) hoặc trong Cài đặt → Docker.
 - Google Drive của shell: một mục riêng cạnh OneDrive, dùng như OneDrive (thư mục trong Files, tệp chỉ tải khi mở).
   Đăng nhập trong Cài đặt → Ổ mạng & đám mây, không phải tự tạo ứng dụng Google.
 - OneDrive và Google Drive: chọn ổ và thư mục ngay trong bộ cài, không phải đặt lại trong Cài đặt; để trống thì dùng
   `~/OneDrive`, `~/GoogleDrive`.
+- Đọc chính tả vào ứng dụng đang dùng (Mod+Alt+V), khử ồn micro, kính lúp màn hình (Mod+Alt+Z), trình chiếu một màn sang màn khác.
+- Sức khoẻ ổ đĩa và pin, dữ liệu mạng theo ngày và tháng, báo ứng dụng bị sập.
+- Dừng nhạc khi khoá màn hình hoặc máy ngủ, hẹn giờ dừng nhạc.
+- Ổ mạng SMB / SFTP / WebDAV, Wake-on-LAN trong bảng hệ thống.
+- Cài đặt: thử bàn phím, chuột và tay cầm; xoay màn hình, VRR khi cần, phím Compose, touchpad, proxy, thêm / xoá phím tắt,
+  MAC ngẫu nhiên và Wi-Fi ẩn.
 - Lập trình: thêm `ruff` (kiểm mã Python) và `actionlint` (kiểm workflow GitHub Actions).
 
 ### Sửa
 
+- Shell không còn sập khi mở menu ở màn hình kia lúc menu cũ đang đóng.
+- Cảnh báo bộ nhớ chỉ hiện khi RAM sắp cạn và nghẽn kéo dài.
+- Thanh bar và trang Cài đặt → Đăng nhập tốn ít CPU, bộ nhớ hơn.
 - Ổ đĩa: `fstab` không có dòng trống ở cuối không còn bị hỏng dòng cuối khi thêm ổ; ổ gắn kiểu bind dưới `/mnt` được nhận ra.
 - Hình nền: `~/Pictures` là kho git riêng của bạn thì bộ cài không đụng tới.
 - Lập trình: bỏ chọn Docker thì không còn bật Docker và không thêm bạn vào nhóm `docker`.

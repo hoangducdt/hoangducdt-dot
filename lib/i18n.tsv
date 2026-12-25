@@ -582,3 +582,11 @@ Không đặt được giao diện ứng dụng: %1	Could not set the look of ap
 Chưa cài được gói tuỳ chọn của shell: %1 — lần cập nhật sau sẽ thử lại (hoặc: install.sh --repair sell)	Optional packages of the shell not installed: %1 — the next update tries again (or: install.sh --repair sell)	外壳的可选软件包未安装：%1——下次更新时会重试（或运行：install.sh --repair sell）
 Đã sửa sau khi cài: %1 — bản đang dùng giữ ở %2 (đọc bằng sudo)	Changed since the install: %1 — the copy in use is kept at %2 (read it with sudo)	安装后已修改：%1——当前版本保存在 %2（用 sudo 读取）
 Không giữ lại được bản đang dùng của %1 — không khôi phục tệp này	The copy in use of %1 could not be kept — this file is not restored	无法保留 %1 的当前版本——不恢复此文件
+Thư mục dữ liệu Docker không hợp lệ: %1	Invalid Docker data folder: %1	Docker 数据文件夹无效：%1
+Thư mục dữ liệu Docker là chỗ xem tạm của bộ cài: %1 — chọn lại thư mục trên ổ (đã chọn gắn ở bước Ổ dữ liệu)	The Docker data folder is the installer's temporary preview location: %1 — choose a folder on a drive (selected for mounting in the Data drives step)	Docker 数据文件夹是安装程序的临时预览位置：%1——请选择磁盘上的文件夹（已在“数据盘”步骤选择挂载）
+Thư mục dữ liệu Docker không an toàn: %1 (chọn một thư mục con trên ổ dữ liệu, vd /mnt/Data/Docker)	Unsafe Docker data folder: %1 (choose a subfolder on a data drive, e.g. /mnt/Data/Docker)	Docker 数据文件夹不安全：%1（请选择数据盘上的子文件夹，例如 /mnt/Data/Docker）
+Docker đã giữ dữ liệu ở %1	Docker already keeps its data in %1	Docker 已将数据存放在 %1
+Docker đã có dữ liệu trên máy — đổi sang %1 trong Cài đặt → Docker của shell (dữ liệu được chép theo)	Docker already has data on this computer — switch to %1 in the shell's Settings → Docker (the data is copied along)	本机已有 Docker 数据——请在外壳的 设置 → Docker 中切换到 %1（数据会一并复制）
+Thư mục đã có dữ liệu — Docker sẽ ở %1	The folder already has files — Docker will use %1	文件夹中已有文件——Docker 将使用 %1
+Ổ chứa %1 chưa gắn — gắn ổ rồi chạy lại phần Docker	The drive for %1 is not mounted — mount it, then run the Docker part again	%1 所在磁盘未挂载——挂载后请重新运行 Docker 部分
+Ổ chứa %1 có định dạng %2: không giữ được dữ liệu Docker (cần ext4, btrfs hoặc xfs)	The drive for %1 is formatted as %2: it cannot hold Docker's data (ext4, btrfs or xfs needed)	%1 所在磁盘的格式为 %2：无法存放 Docker 数据（需要 ext4、btrfs 或 xfs）

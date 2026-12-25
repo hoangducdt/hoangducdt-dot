@@ -16,20 +16,6 @@
 # hint: OLLAMA_MODELS | Nơi lưu các model AI tải về — mỗi model nặng vài GB đến vài chục GB, nên chọn ổ còn nhiều chỗ (ổ dữ liệu).
 # hint[en]: OLLAMA_MODELS | Where downloaded AI models are kept — each is a few to tens of GB, so pick a drive with plenty of room (a data drive).
 # hint[zh]: OLLAMA_MODELS | 下载的 AI 模型存放位置——每个模型几 GB 到几十 GB，请选择空间充足的磁盘（数据盘）。
-models_dir_safe() {
-    local d="$1" mp
-    case "$d" in
-        /|/home|/home/*/|/mnt|/media|/run/media|/run/media/*) return 1 ;;
-        /usr|/usr/*|/etc|/etc/*|/bin|/bin/*|/sbin|/sbin/*|/lib|/lib/*|/lib64|/lib64/*|/boot|/boot/*|/efi|/efi/*) return 1 ;;
-        /proc|/proc/*|/sys|/sys/*|/dev|/dev/*|/run|/run/*|/var|/var/*|/root|/root/*|/tmp) return 1 ;;
-    esac
-    [ "$d" = "${HOME%/}" ] && return 1
-    [[ "$d" =~ ^/home/[^/]+$ ]] && return 1
-    [[ "$d" =~ ^/(mnt|media)/[^/]+$ ]] && return 1
-    mp="$(findmnt -n -o TARGET --target "$d" 2>/dev/null)"
-    [ -n "$mp" ] && [ "$mp" = "$d" ] && return 1
-    return 0
-}
 
 ollama_store() {
     local d="$1" e
@@ -61,7 +47,7 @@ main() {
         [[ "$dir" == /* ]] && ! [[ "$dir" =~ [\"\\$'\n'] ]] || { warn "Thư mục model không hợp lệ: %1" "$OLLAMA_MODELS"; return 1; }
         case "$dir" in */hoangducdt-dot.*/drives/*) warn "Thư mục model là chỗ xem tạm của bộ cài: %1 — chọn lại thư mục trên ổ (đã chọn gắn ở bước Ổ dữ liệu)" "$dir"; return 1 ;; esac
         dir="$(realpath -m -- "$dir")"
-        models_dir_safe "$dir" || { warn "Thư mục model không an toàn: %1 (không dùng /, thư mục home, cả một ổ hay thư mục hệ thống — chọn một thư mục con, vd /mnt/Data/ollama)" "$dir"; return 1; }
+        data_dir_safe "$dir" || { warn "Thư mục model không an toàn: %1 (không dùng /, thư mục home, cả một ổ hay thư mục hệ thống — chọn một thư mục con, vd /mnt/Data/ollama)" "$dir"; return 1; }
         if ollama_store "$dir"; then
             info "Dùng lại kho model Ollama có sẵn: %1" "$dir"
         elif [ -d "$dir" ] && [ -n "$(ls -A "$dir" 2>/dev/null)" ] && [ "$(stat -c %U "$dir" 2>/dev/null)" != ollama ]; then

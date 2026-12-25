@@ -52,6 +52,7 @@ SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
 /usr/lib/hoangducdt/autologin
 /usr/lib/hoangducdt/lid
 /usr/lib/hoangducdt/drives
+/usr/lib/hoangducdt/docker-dir
 /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
 /etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }

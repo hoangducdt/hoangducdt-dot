@@ -152,7 +152,7 @@ main() {
         svc_enable --now docker.service || soft_fail "Không bật được docker.service"
         group_add docker || soft_fail "Không thêm được %1 vào nhóm docker" "$USER"
         id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \
-            || info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"
+            || { info "docker không cần sudo sau khi đăng xuất rồi đăng nhập lại (nhóm docker mới thêm)"; next_step docker-relogin; }
     fi
     if has npm && [ -z "${NPM_CONFIG_PREFIX:-}" ] && ! grep -qsE '^[[:space:]]*prefix[[:space:]]*=' "$HOME/.npmrc"; then
         run npm config set prefix "$HOME/.local" || soft_fail "Không đặt được thư mục cài gói npm toàn cục"

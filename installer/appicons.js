@@ -26,6 +26,7 @@ const MAP = {
     "npm": { theme: [], sym: "inventory_2" },
     "docker": { theme: ["docker"], sym: "deployed_code" },
     "docker-compose": { theme: [], sym: "stacks" },
+    "docker-buildx": { theme: [], sym: "deployed_code" },
     "mingw-w64-gcc": { theme: [], sym: "build" },
     "libcurl-gnutls": { theme: [], sym: "link" },
     "xorg-server-xvfb": { theme: [], sym: "desktop_windows" },

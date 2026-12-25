@@ -8,6 +8,22 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Đổi
+
+- Docker tự động: thư mục sao lưu nằm trong dữ liệu của container, hoặc thư mục gắn lồng nhau, giờ bị từ chối với lý do rõ ràng.
+- Bộ compose tự hiện vì đang chạy phải được thêm vào danh sách rồi mới chạy, cập nhật hay sửa được từ shell.
+- Dừng hoặc khởi động lại Docker trong Cài đặt hỏi lại khi còn container đang chạy.
+- Bộ cài: phần Docker cài thêm `docker-buildx`.
+
+### Sửa
+
+- Nút Khôi phục không còn có thể xoá mất dữ liệu cùng bản sao lưu; container chỉ đọc cũng khôi phục được.
+- Chạy lại hoặc tự cập nhật bộ compose giữ đúng tệp biến môi trường và thư mục dự án; bản mới sập lặp lại được trả về bản cũ.
+- Docker tự động được áp khi shell khởi động và khi cấu hình đổi ở nơi khác; Docker đang tắt lúc sao lưu hằng ngày thì có báo.
+- Nhật ký container không còn làm nghẽn shell và giữ chỗ đang đọc.
+- `--restore` và `--uninstall` gỡ được phần Docker và nói dữ liệu còn ở đâu; gỡ shell tắt luôn Docker tự động.
+- Chọn thư mục dữ liệu Docker: không báo nhầm "ổ chưa gắn", chạy lại không cảnh báo sai, không phủ lên dữ liệu containerd có sẵn.
+
 ## v1.0.3 — 2026-12-25
 
 ### Thêm

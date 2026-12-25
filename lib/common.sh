@@ -237,9 +237,9 @@ backup_root() {
     grep -qsF "root	$f	" "$BACKUP/manifest.tsv" && return 0
     if sudo test -e "$f"; then
         local dst="$BACKUP/root$f" mode sum
-        mode="$(sudo stat -c %a -- "$f")" && sum="$(sudo sha256sum -- "$f")" || return 1
+        mode="$(sudo stat -Lc %a -- "$f")" && sum="$(sudo sha256sum -- "$f")" || return 1
         # shellcheck disable=SC2024
-        mkdir -p "$(dirname "$dst")" && rm -f -- "$dst" && sudo cat -- "$f" > "$dst" \
+        mkdir -p "$(dirname "$dst")" && rm -f -- "$dst" && (umask 077; sudo cat -- "$f" > "$dst") \
             && chmod "$mode" -- "$dst" && ledger_note "${sum%% *}" "$mode" "$f" \
             && manifest root "$f" saved
     else
@@ -335,6 +335,11 @@ root_write() {
 
 . "$(dirname "${BASH_SOURCE[0]}")/uiscale.sh"
 
+real_parent() {
+    local p; p="$(dirname "$1")"
+    while [ ! -d "$p" ] && [ "$p" != / ]; do p="$(dirname "$p")"; done
+    printf '%s' "$p"
+}
 data_dir_safe() {
     local d="$1" mp
     case "$d" in

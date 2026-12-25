@@ -14,6 +14,7 @@ nodejs
 npm
 docker
 docker-compose
+docker-buildx
 mingw-w64-gcc
 libcurl-gnutls
 xorg-server-xvfb

@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit
 
-- [ ] `4.40` `HIGH` Sửa lỗi audit 14, phần Docker của bộ cài: 1 HIGH, 6 MEDIUM, 3 LOW (chưa sửa) → `docs/4.40-audit14-fixes.md`
+- *(chưa có mục mở; audit lần 3–14 đã sửa hết, gần nhất 2026-12-25: lần 14 `4.40` → `docs/DONE.md`)*
 
 ## 5. Tối ưu & Kiểm định trước Release
 

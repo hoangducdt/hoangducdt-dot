@@ -9,6 +9,8 @@ root_path_ok() {
         | /etc/X11/xorg.conf.d/00-keyboard.conf | /etc/systemd/zram-generator.conf | /etc/systemd/network/10-lan.link \
         | /etc/sddm.conf.d/*.conf | /etc/modprobe.d/zz-hoangducdt-* | /etc/modules-load.d/hoangducdt-* | /etc/systemd/logind.conf.d/zz-hoangducdt-* \
         | /etc/systemd/resolved.conf.d/zz-hoangducdt-* | /etc/systemd/system/ollama.service.d/override.conf \
+        | /etc/systemd/system/var-lib-docker.mount | /etc/systemd/system/var-lib-containerd.mount \
+        | /etc/systemd/system/docker.service.d/zz-hoangducdt-data.conf | /etc/systemd/system/containerd.service.d/zz-hoangducdt-data.conf \
         | /etc/systemd/system/hoangducdt-* | /etc/systemd/system/sddm.service.d/hoangducdt-* \
         | /etc/nvidia/nvidia-application-profiles-rc.d/50-limit-free-buffer-pool-in-wayland-compositors.json \
         | /etc/pacman.d/hooks/hoangducdt-* | /usr/local/lib/hoangducdt-dot/* | /usr/lib/hoangducdt/sddm-install \

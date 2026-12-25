@@ -33,6 +33,8 @@
 
 ## 4. Audit fixes
 
+- [ ] `4.40` `HIGH` Fixes for audit 14, the installer's Docker part: 1 HIGH, 6 MEDIUM, 3 LOW (not fixed yet) → `docs/4.40-audit14-fixes.En.md`
+
 ## 5. Optimization & pre-release verification
 
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` (done, in the shell): `../hoangducdt-sell/ROADMAP.En.md`)*

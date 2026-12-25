@@ -33,6 +33,8 @@
 
 ## 4. 审计修复
 
+- [ ] `4.40` `HIGH` 第 14 次审计修复，安装程序的 Docker 部分：1 HIGH、6 MEDIUM、3 LOW（尚未修复）→ `docs/4.40-audit14-fixes.Zh.md`
+
 ## 5. 优化与发布前审核
 
 - *（审计 `4.3` / 第 6 轮（shell + 共同部分的修复：`4.30*`）+ 历史重置 `4.3.1`（已完成，在 shell 仓库）：`../hoangducdt-sell/ROADMAP.Zh.md`）*

@@ -6,6 +6,8 @@
 Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản = tag phát hành (gắn cùng tên ở repo shell,
 `CONTRIBUTING.md` → Phát hành); `install.sh --version` cho biết bản đang dùng.
 
+## Chưa phát hành
+
 ## v1.0.4 — 2026-12-25
 
 ### Đổi

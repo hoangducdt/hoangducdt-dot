@@ -61,7 +61,7 @@ main() {
         as_root systemctl daemon-reload
         local mnt base
         base="$(dirname "$dir")"
-        mnt="$(findmnt -n -o TARGET --target "$base" 2>/dev/null || echo /)"
+        mnt="$(findmnt -n -o TARGET --target "$(real_parent "$dir")" 2>/dev/null || echo /)"
         if [ "$mnt" = "/" ] && [[ "$base" == /mnt/* || "$base" == /media/* ]]; then
             warn "Ổ chứa %1 chưa gắn — sau khi gắn chạy: sudo mkdir -p \"%1\" && sudo chown -R ollama:ollama \"%1\"" "$dir"
         else

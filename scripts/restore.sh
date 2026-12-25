@@ -83,7 +83,9 @@ while IFS=$'\t' read -r kind path how; do
                         say "Đã sửa sau khi cài, giữ lại: %1" "$path.da-sua" >&2; do_ cp -p -- "$path" "$path.da-sua"
                     fi; } && do_ cp -- "$src" "$path" || fail=1
                 else refuse "$kind" "$path"; fi ;;
-        root) src="$B/root$path"
+        root) src="$B/root$path" kept=""
+              if [[ "$path" == */.hoangducdt-docker ]]; then continue; fi
+              if [ "$path" = /etc/systemd/system/var-lib-docker.mount ] && [ "$how" = new ]; then kept="$(sudo sed -n 's|^What=\(.*\)/docker$|\1|p' "$path" 2>/dev/null)"; fi
               if ! root_path_ok "$path"; then refuse "$kind" "$path"
               elif [ "$how" = saved ]; then
                   if ! [ -f "$src" ] || [ -L "$src" ]; then refuse "$kind" "$path"
@@ -96,6 +98,9 @@ while IFS=$'\t' read -r kind path how; do
               elif [ $dry = 0 ] && [ "$(root_rec new "$path")" != - ]; then refuse "$kind" "$path"
               elif [ $dry = 1 ]; then echo "[dry-run] sudo rm -f -- $path"
               else root_keep "$path" && sudo rm -f -- "$path" || fail=1; fi
+              if [ -n "$kept" ]; then
+                  say "Dữ liệu Docker vẫn còn nguyên ở %1. Docker bật lại sẽ dùng /var/lib/docker trống; muốn dùng tiếp dữ liệu đó thì chọn lại đúng thư mục này ở phần Docker của bộ cài hoặc trong Cài đặt → Docker của shell." "$kept"
+              fi
               [[ "$path" == /etc/NetworkManager/* ]] && nm=1 ;;
         svc)  if ! [[ "$path" =~ ^[A-Za-z0-9@._-]+$ ]] || { [ $dry = 0 ] && [ "$(root_rec svc "$path")" != "$how" ]; }; then refuse "$kind" "$path"
               elif [ "$how" = enabled ]; then do_ sudo systemctl enable "$path" || fail=1

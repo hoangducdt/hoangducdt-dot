@@ -2612,7 +2612,7 @@ test("docker: the data folder is mounted at Docker's usual places before the ser
     if (!fs.existsSync(helper)) return;
     const mod = fs.readFileSync(path.join(root, "modules/73-docker.sh"), "utf8"), sell = fs.readFileSync(helper, "utf8");
     assert.equal(mod.match(/^DOCKER_HEAD="(.*)"$/m)[1], sell.match(/^HEAD="(.*)"$/m)[1]);
-    for (const line of ["Description=Docker data (%s)", "Type=none\\nOptions=bind,suid,dev", "AssertPathExists=", ".hoangducdt-docker"]) assert.ok(mod.includes(line) && sell.includes(line), line);
+    for (const line of ["Description=Docker data (%s)", "Type=none\\nOptions=bind,suid,dev,exec", "AssertPathExists=", ".hoangducdt-docker"]) assert.ok(mod.includes(line) && sell.includes(line), line);
 });
 
 test("docker: bad folders, a drive that is missing or cannot hold it, and data already there change nothing", () => {
@@ -2622,7 +2622,7 @@ test("docker: bad folders, a drive that is missing or cannot hold it, and data a
     assert.match(at("/mnt/Data/Docker", 'case "$*" in *FSTYPE*) echo ntfs3;; *) echo /mnt/Data;; esac'), /định dạng ntfs3/);
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-"));
     try {
-        fs.mkdirSync(path.join(d, "docker"));
+        fs.mkdirSync(path.join(d, "docker/volumes"), { recursive: true });
         const out = at("/mnt/Data/Docker", "echo /mnt/Data", d);
         assert.match(out, /Docker đã có dữ liệu trên máy/);
         assert.doesNotMatch(out, /\.mount/);
@@ -2636,4 +2636,34 @@ test("dev: leaves Docker to the Docker part when both are picked, so its folder 
     const both = runMod("dev,docker", { DOCKER_DIR: "/mnt/Data/Docker" }, { findmnt: 'case "$*" in *FSTYPE*) echo ext4;; *) echo /mnt/Data;; esac' }, { DOCKER_LIB: "/nonexistent" });
     assert.equal(n(both), 1);
     assert.ok(both.indexOf("var-lib-docker.mount") < both.indexOf("systemctl enable --now docker.service"));
+});
+
+test("docker: a parent folder that does not exist yet is not a missing drive, for Ollama too (audit 14 R3#3)", () => {
+    const findmnt = 'for p; do :; done; [ -d "$p" ] || exit 1; case "$*" in *FSTYPE*) echo ext4;; *) echo /mnt/Data;; esac';
+    const out = runMod("docker", { DOCKER_DIR: "/mnt/Data/Services/Docker" }, { findmnt }, { DOCKER_LIB: "/nonexistent" });
+    assert.doesNotMatch(out, /chưa gắn/); assert.match(out, /var-lib-docker\.mount/);
+    assert.doesNotMatch(runMod("ollama", { OLLAMA_MODELS: "/mnt/Data/Services/ollama" }, { findmnt }), /chưa gắn/);
+});
+
+test("docker: data in /var/lib/containerd or a data folder of its own is never covered (audit 14 R3#4)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-")), findmnt = 'case "$*" in *FSTYPE*) echo ext4;; *) echo /mnt/Data;; esac';
+    const at = () => runMod("docker", { DOCKER_DIR: "/mnt/Data/Docker" }, { findmnt }, { DOCKER_LIB: path.join(d, "lib"), DOCKER_ETC: path.join(d, "etc") });
+    try {
+        fs.mkdirSync(path.join(d, "lib/containerd/io"), { recursive: true });
+        assert.doesNotMatch(at(), /\.mount/);
+        fs.rmSync(path.join(d, "lib"), { recursive: true });
+        assert.match(at(), /\.mount/);
+        for (const [f, text] of [["docker/daemon.json", '{ "data-root": "/srv/docker" }'], ["containerd/config.toml", 'root = "/srv/c"\n']]) {
+            fs.mkdirSync(path.join(d, "etc", path.dirname(f)), { recursive: true }); fs.writeFileSync(path.join(d, "etc", f), text);
+            assert.doesNotMatch(at(), /\.mount/, f);
+            fs.rmSync(path.join(d, "etc"), { recursive: true });
+        }
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("docker: the preview lists everything when the drive is mounted by the same run (audit 14 R3#5); buildx comes along (R4#3)", () => {
+    const out = runMod("drives,docker", { DRIVES: "DDDD=/mnt/OMoi", DOCKER_DIR: "/mnt/OMoi/Docker" }, { lsblk: LSBLK, findmnt: "echo /" }, { DOCKER_LIB: "/nonexistent" });
+    for (const want of [/var-lib-docker\.mount/, /containerd\.service\.d\/zz-hoangducdt-data\.conf/, /usermod -aG docker/, /enable --now docker\.service/, /docker-buildx/]) assert.match(out, want);
+    assert.doesNotMatch(out, /@module docker fail/);
+    assert.match(fs.readFileSync(path.join(root, "packages/dev.txt"), "utf8"), /^docker-buildx$/m);
 });

@@ -33,6 +33,8 @@
 
 ## 4. Audit fixes
 
+- *(nothing open; audits 3–14 are all fixed, latest 2026-12-25: audit 14 `4.40` → `docs/DONE.En.md`)*
+
 ## 5. Optimization & pre-release verification
 
 - *(audit `4.3` / round 6 (shell + shared fixes: `4.30*`) + history reset `4.3.1` (done, in the shell): `../hoangducdt-sell/ROADMAP.En.md`)*

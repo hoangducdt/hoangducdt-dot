@@ -124,6 +124,7 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | KDE Connect | tắt | nối điện thoại (thông báo, chép dán, gửi tệp, điều khiển nhạc); daemon chạy khi đăng nhập, mở cổng 1714–1764 TCP/UDP chỉ cho mạng riêng |
 | Mạng dây | tắt | chọn card, DHCP hoặc IP tĩnh, DNS (cho mọi kết nối, cả Wi-Fi), DNS-over-TLS |
 | Ổ dữ liệu | tắt | chọn ổ nhận được và nơi gắn → `/etc/fstab` theo UUID (`nofail`) |
+| Docker | tắt | Docker + Docker Compose, thư mục dữ liệu (image, container, volume) tự chọn; đổi lại được trong Cài đặt → Docker của shell |
 | Thư viện Steam | tắt | thư mục thư viện game (nhập hoặc chọn) |
 | OneDrive | tắt | OneDrive của shell: chọn ổ và thư mục (mặc định `~/OneDrive`), tệp chỉ tải khi mở; đăng nhập trong Cài đặt |
 | Google Drive | tắt | Google Drive của shell: chọn ổ và thư mục (mặc định `~/GoogleDrive`), tệp chỉ tải khi mở; đăng nhập trong Cài đặt |
@@ -174,6 +175,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root); khi chọn `dotnet-sdk`: SDK .NET 11, 10 là gói Arch, 9 là gói AUR (bản Microsoft); thêm SDK 10.0.4xx của Microsoft (root tự tải, kiểm sha512) vào `/usr/share/dotnet` cạnh SDK của Arch — chỉ `sdk/` và `sdk-manifests/`, runtime dùng của Arch (gói Arch chỉ có băng 1xx — project ghim SDK 10.0.4xx, C# Dev Kit cần 10.0.400 trở lên); danh sách ở `/usr/share/dotnet/.hoangducdt-dot-sdk10`, `--restore` / `--uninstall` gỡ lại; gỡ các tệp môi trường `~/.dotnet` mà bản cũ đã ghi | dịch vụ docker và nhóm về như trước; SDK 10.0.4xx của Microsoft bị gỡ, SDK của gói Arch / AUR giữ nguyên |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired`, DNS chung `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` và `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf` (mọi tên miền đi qua DNS đã chọn, không có DNS dự phòng ngoài các nhà bạn chọn) | `10-lan.link`, resolved, profile `Wired` về như trước, DNS chung bị gỡ |
 | Ổ dữ liệu | thêm dòng `UUID=… <nơi gắn> auto nosuid,nodev,nofail,x-gvfs-show 0 0` vào `/etc/fstab` (bỏ qua NTFS/BitLocker trừ khi bạn chọn) | trả lại file cũ |
+| Docker | chọn thư mục: `/etc/systemd/system/var-lib-docker.mount`, `var-lib-containerd.mount` và `zz-hoangducdt-data.conf` của hai dịch vụ; bật `docker.service`, thêm bạn vào nhóm `docker` | `--restore` gỡ unit và tắt dịch vụ; dữ liệu trong thư mục giữ nguyên |
 | Dịch vụ hệ thống | bật NetworkManager, bluetooth, power-profiles-daemon; tường lửa `ufw` (tuỳ chọn `FIREWALL`, mặc định bật: chặn mọi kết nối vào, tự mở SSH khi `sshd` đang bật, mở cổng 53317 TCP/UDP chỉ cho mạng riêng cho "Nhận tệp qua LAN" của shell); chỉ những gì máy chưa có: `fstrim.timer` (SSD), `smartd` + `fwupd-refresh.timer` (không phải máy ảo), `systemd-oomd` (khi chưa có earlyoom), `/etc/systemd/zram-generator.conf` (khi chưa có swap), `pkgfile-update.timer`, `plocate-updatedb.timer` (trên btrfs: `PRUNE_BIND_MOUNTS = "no"` trong `/etc/updatedb.conf`) | dịch vụ và tường lửa về như trước (xoá luật đã thêm) |
 
 ### Gói AUR: build không có vé sudo, PKGBUILD duyệt được trước

@@ -119,6 +119,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | KDE Connect | 关 | 连接手机（通知、剪贴板、文件传输、媒体控制）；登录时启动守护进程，仅对私有网络开放 1714–1764 TCP/UDP 端口 |
 | 有线网络 | 关 | 选择网卡、DHCP 或静态 IP、DNS（用于所有连接，包括 Wi-Fi）、DNS-over-TLS |
 | 数据盘 | 关 | 选择识别到的磁盘及挂载位置 → 按 UUID 写入 `/etc/fstab`（`nofail`） |
+| Docker | 关 | Docker + Docker Compose，数据文件夹（镜像、容器、卷）可自选；之后可在外壳的 设置 → Docker 中更改 |
 | Steam 库 | 关 | 游戏库文件夹（输入或选择） |
 | OneDrive | 关 | shell 内置的 OneDrive：选择磁盘和文件夹（默认 `~/OneDrive`），仅在打开文件时下载。在设置中登录 |
 | Google Drive | 关 | shell 内置的 Google Drive：选择磁盘和文件夹（默认 `~/GoogleDrive`），仅在打开文件时下载。在设置中登录 |
@@ -166,6 +167,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：.NET SDK 11、10 为 Arch 软件包，9 为 AUR 软件包（微软构建）；另把微软 SDK 10.0.4xx（由 root 下载并校验 sha512）装到 `/usr/share/dotnet`，与 Arch 的 SDK 并存——只装 `sdk/` 和 `sdk-manifests/`，运行时用 Arch 的（Arch 软件包只有 1xx 版本段——项目固定 SDK 10.0.4xx，C# Dev Kit 需要 10.0.400 或更高）；清单在 `/usr/share/dotnet/.hoangducdt-dot-sdk10`，`--restore` / `--uninstall` 会移除；移除旧版本写入的 `~/.dotnet` 环境文件 | docker 服务和用户组恢复原状；移除微软 SDK 10.0.4xx，保留 Arch / AUR 软件包的 SDK |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired`、全局 DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` 和 `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf`（所有域名都经过所选 DNS，除你选择的提供商外没有备用 DNS） | `10-lan.link`、resolved、`Wired` 配置恢复原状、移除全局 DNS |
 | 数据盘 | 向 `/etc/fstab` 添加 `UUID=… <挂载点> auto nosuid,nodev,nofail,x-gvfs-show 0 0` 行（NTFS/BitLocker 默认跳过，除非你选择） | 恢复旧文件 |
+| Docker | 选择文件夹时：`/etc/systemd/system/var-lib-docker.mount`、`var-lib-containerd.mount` 以及两个服务的 `zz-hoangducdt-data.conf`；启用 `docker.service`，将你加入 `docker` 组 | `--restore` 删除单元并停用服务；文件夹中的数据保留 |
 | 系统服务 | 启用 NetworkManager、bluetooth、power-profiles-daemon；`ufw` 防火墙（选项 `FIREWALL`，默认开启：阻止所有传入连接，`sshd` 已启用时自动放行 SSH，为外壳的“通过局域网接收文件”仅对私有网络开放 53317 TCP/UDP 端口）；仅补上本机缺少的：`fstrim.timer`（SSD）、`smartd` + `fwupd-refresh.timer`（非虚拟机）、`systemd-oomd`（未使用 earlyoom 时）、`/etc/systemd/zram-generator.conf`（没有交换空间时）、`pkgfile-update.timer`、`plocate-updatedb.timer`（btrfs 上：`/etc/updatedb.conf` 中 `PRUNE_BIND_MOUNTS = "no"`） | 服务和防火墙恢复原状（删除添加的规则） |
 
 ### AUR 软件包：不带 sudo 凭据构建，PKGBUILD 可事先审阅

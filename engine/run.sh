@@ -141,6 +141,7 @@ runmods() {
         if { [ "$req" = yes ] && [ -z "${DOT_ONLY:-}" ]; } || [[ "$want" == *",$id,"* ]]; then todo+=("$f"); fi
     done
     n=${#todo[@]}
+    DOT_PARTS="$(for f in "${todo[@]}"; do mid "$f"; done | paste -sd,)"; export DOT_PARTS
     local logdir="$DOT_LOGS"; mkdir -p "$logdir" && chmod 700 "$logdir"
     local log pfx=install; [ "${DOT_DRY:-0}" = 1 ] && pfx=dry-run
     log="$logdir/$pfx-$(date +%Y%m%d-%H%M%S).log"

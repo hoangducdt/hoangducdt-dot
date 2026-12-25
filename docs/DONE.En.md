@@ -63,6 +63,7 @@
 - [x] `5.9` Community release: README screenshots/GIFs, tag `v1.0.0` + CHANGELOG + Release, Discussions (2026-12-15) → `docs/5.9-community-release.md`
 - [x] `5.10` Installer part for the shell feature round of 2026-12-14: plocate database + `plocate-updatedb.timer` (`@` file search), fingerprint module installs `fprintd` when a reader is present (2026-12-14, not verified on a real machine) → `docs/5.10-sell-batch-support.md`
 - [x] `5.11` Only the shell’s OneDrive remains — the OneDrive module installs the shell’s `onedrive` group, drops the old client, OneDriveGUI and rclone, and disables them on existing installations (2026-12-19, not yet verified with a real installation) → `docs/5.11-sell-onedrive.md`
+- [x] `5.12` Docker part in the installer: choose the data folder, run after the drives are mounted (2026-12-25; code + tests, no real install yet) → `docs/5.12-docker-part.En.md`
 - [x] `4.17` Language rule + three synchronized documentation versions — shared work, log in the shell repo (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` Pre-install system check: reports everything missing (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), never half-installs (2026-12-06) → `docs/4.18-preflight-system.md`
 - [x] `4.19` Removing terminals/zsh/yay and changing the login shell become options, default: leave as is (2026-12-06) → `docs/4.19-optional-removals.md`

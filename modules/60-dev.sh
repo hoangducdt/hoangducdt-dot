@@ -148,7 +148,7 @@ main() {
     dotnet_env_off
     if printf '%s\n' "${list[@]}" | grep -qx dotnet-sdk-10.0; then dotnet_sdk10; fi
     has() { printf '%s\n' "${list[@]}" | grep -qx "$1"; }
-    if has docker; then
+    if has docker && [[ ",${DOT_PARTS:-}," != *",docker,"* ]]; then
         svc_enable --now docker.service || soft_fail "Không bật được docker.service"
         group_add docker || soft_fail "Không thêm được %1 vào nhóm docker" "$USER"
         id -nG 2>/dev/null | tr ' ' '\n' | grep -qx docker \

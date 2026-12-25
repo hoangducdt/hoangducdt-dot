@@ -335,6 +335,21 @@ root_write() {
 
 . "$(dirname "${BASH_SOURCE[0]}")/uiscale.sh"
 
+data_dir_safe() {
+    local d="$1" mp
+    case "$d" in
+        /|/home|/home/*/|/mnt|/media|/run/media|/run/media/*) return 1 ;;
+        /usr|/usr/*|/etc|/etc/*|/bin|/bin/*|/sbin|/sbin/*|/lib|/lib/*|/lib64|/lib64/*|/boot|/boot/*|/efi|/efi/*) return 1 ;;
+        /proc|/proc/*|/sys|/sys/*|/dev|/dev/*|/run|/run/*|/var|/var/*|/root|/root/*|/tmp) return 1 ;;
+    esac
+    [ "$d" = "${HOME%/}" ] && return 1
+    [[ "$d" =~ ^/home/[^/]+$ ]] && return 1
+    [[ "$d" =~ ^/(mnt|media)/[^/]+$ ]] && return 1
+    mp="$(findmnt -n -o TARGET --target "$d" 2>/dev/null)"
+    [ -n "$mp" ] && [ "$mp" = "$d" ] && return 1
+    return 0
+}
+
 next_step() {
     local id="$1" f="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt-dot/next-steps"
     [[ "$id" =~ ^[a-z0-9-]+$ ]] || { warn "next_step: id lạ: %1" "$id"; return 1; }

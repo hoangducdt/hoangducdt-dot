@@ -2598,3 +2598,42 @@ test("laptop: the docked choice made in the shell is kept (audit 12 D1#2)", () =
         assert.match(go(), /^HandleLidSwitchDocked=ignore$/m);
     } finally { fs.rmSync(etc, { recursive: true, force: true }); }
 });
+
+test("docker: the data folder is mounted at Docker's usual places before the service starts; the same units as the shell's helper", () => {
+    const env = { DOCKER_LIB: "/nonexistent" }, fm = 'case "$*" in *FSTYPE*) echo btrfs;; *) echo /mnt/Data;; esac';
+    const out = runMod("docker", { DOCKER_DIR: "/mnt/Data/Docker/" }, { findmnt: fm }, env);
+    assert.match(out, /sudo mkdir -p \/mnt\/Data\/Docker\/docker \/mnt\/Data\/Docker\/containerd/);
+    assert.ok(out.indexOf("var-lib-docker.mount") > 0 && out.indexOf("var-lib-docker.mount") < out.indexOf("systemctl enable --now docker.service"), out);
+    assert.match(out, /containerd\.service\.d\/zz-hoangducdt-data\.conf/);
+    const plain = runMod("docker", {}, {}, env);
+    assert.doesNotMatch(plain, /\.mount/);
+    assert.match(plain, /systemctl enable --now docker\.service/);
+    const helper = path.join(root, "..", "hoangducdt-sell", "scripts/docker-dir.sh");
+    if (!fs.existsSync(helper)) return;
+    const mod = fs.readFileSync(path.join(root, "modules/73-docker.sh"), "utf8"), sell = fs.readFileSync(helper, "utf8");
+    assert.equal(mod.match(/^DOCKER_HEAD="(.*)"$/m)[1], sell.match(/^HEAD="(.*)"$/m)[1]);
+    for (const line of ["Description=Docker data (%s)", "Type=none\\nOptions=bind,suid,dev", "AssertPathExists=", ".hoangducdt-docker"]) assert.ok(mod.includes(line) && sell.includes(line), line);
+});
+
+test("docker: bad folders, a drive that is missing or cannot hold it, and data already there change nothing", () => {
+    const at = (dir, findmnt, lib) => runMod("docker", { DOCKER_DIR: dir }, { findmnt }, { DOCKER_LIB: lib || "/nonexistent" });
+    for (const bad of ["/", "/mnt/Data", "/etc/x", "relative", "/mnt/Data/50%", '/mnt/a"b']) assert.doesNotMatch(at(bad, "echo /mnt/Data"), /\.mount|enable --now docker/, bad);
+    assert.match(at("/mnt/Data/Docker", "echo /"), /chưa gắn/);
+    assert.match(at("/mnt/Data/Docker", 'case "$*" in *FSTYPE*) echo ntfs3;; *) echo /mnt/Data;; esac'), /định dạng ntfs3/);
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-"));
+    try {
+        fs.mkdirSync(path.join(d, "docker"));
+        const out = at("/mnt/Data/Docker", "echo /mnt/Data", d);
+        assert.match(out, /Docker đã có dữ liệu trên máy/);
+        assert.doesNotMatch(out, /\.mount/);
+        assert.match(out, /enable --now docker\.service/);
+    } finally { fs.rmSync(d, { recursive: true }); }
+});
+
+test("dev: leaves Docker to the Docker part when both are picked, so its folder is ready before Docker first starts", () => {
+    const n = s => (s.match(/systemctl enable --now docker\.service/g) || []).length;
+    assert.equal(n(runMod("dev", {}, {})), 1);
+    const both = runMod("dev,docker", { DOCKER_DIR: "/mnt/Data/Docker" }, { findmnt: 'case "$*" in *FSTYPE*) echo ext4;; *) echo /mnt/Data;; esac' }, { DOCKER_LIB: "/nonexistent" });
+    assert.equal(n(both), 1);
+    assert.ok(both.indexOf("var-lib-docker.mount") < both.indexOf("systemctl enable --now docker.service"));
+});

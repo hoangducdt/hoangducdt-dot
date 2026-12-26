@@ -52,7 +52,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     其他
       home.copy 复制 · home.local 每台机器独有
-      scripts/restore.sh · aur-build.sh – shell 的 AUR 软件包 · quickshell-qt-check – pacman hook → 服务自动重新构建 + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – 虚拟鼠标 + 键盘
+      scripts/restore.sh · aur-build.sh – shell 的 AUR 软件包 · quickshell-qt-check – pacman hook → 服务自动重新构建 + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – 虚拟鼠标 + 键盘 · agent-room – 多 agent 讨论室
 ```
 
 ## 图 2 — 安装流程

@@ -52,7 +52,7 @@ mindmap
       fcitx5 · gtk · fastfetch · mimeapps
     khác
       home.copy chép · home.local riêng máy
-      scripts/restore.sh · aur-build.sh – gói AUR của shell · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo
+      scripts/restore.sh · aur-build.sh – gói AUR của shell · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo · agent-room – phòng thảo luận nhiều agent
 ```
 
 ## Sơ đồ 2 — Luồng cài đặt

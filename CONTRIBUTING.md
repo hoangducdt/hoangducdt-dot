@@ -103,4 +103,6 @@ Câu hỏi, ý tưởng, khoe cấu hình: [Discussions](https://github.com/hoan
 (đính kèm `~/.local/state/hoangducdt-dot/logs/install-latest.log` sau khi xoá thông tin riêng). Lỗi bảo mật **không** mở issue
 công khai — xem [SECURITY.md](SECURITY.md).
 
+Tham gia dự án là đồng ý theo quy tắc ứng xử: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 Khi đóng góp, bạn đồng ý để thay đổi được phát hành theo giấy phép MIT của dự án.

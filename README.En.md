@@ -391,7 +391,7 @@ Adding a part: create `modules/NN-<id>.sh` with a header (`# option: KEY | kind 
 options) and `main()`, and use `as_root`/`run`/`pkg_install` from `lib/common.sh` for every change.
 Both interfaces show the new part by themselves. Details: [CONTRIBUTING.En.md](CONTRIBUTING.En.md);
 questions:
-[Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions); reporting a security issue: [SECURITY.En.md](SECURITY.En.md).
+[Discussions](https://github.com/hoangducdt/hoangducdt-dot/discussions); reporting a security issue: [SECURITY.En.md](SECURITY.En.md); code of conduct: [CODE_OF_CONDUCT.En.md](CODE_OF_CONDUCT.En.md); accessibility: [ACCESSIBILITY.En.md](ACCESSIBILITY.En.md).
 
 ## After installing
 

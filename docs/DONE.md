@@ -84,6 +84,7 @@
 - [x] `4.36` Sửa lỗi audit lần 10 — bộ cài: HIGH 3, MEDIUM 5, LOW 4 (hook Qt, Vulkan khi không nhận ra GPU, .NET, preflight, tự chạy lần đầu, LocalSend ufw, `untrusted` bị ngắt, `dot_seal`) (2026-12-17, test fail trước; CI đủ trên máy) → `docs/4.36-audit10-fixes.md`
 - [x] `4.37` Sửa lỗi audit lần 11 — bộ cài: HIGH, MEDIUM, LOW (DNS qua systemd-resolved, git-guard, CI npm, quyền I2C của RGB, bước đăng nhập OneDrive…) (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37-audit11-fixes.md`
 - [x] `4.38` Sửa lỗi audit lần 12 — bộ cài: HIGH 2, MEDIUM 8, LOW 10 (root không chạy tệp của thư mục nhà, SDK .NET, gói mới của shell khi cập nhật, `--repair --set`…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
+- [x] `4.42` `HIGH` Sửa lỗi công cụ của repo: `comments.js` treo và làm hỏng mã, git-guard bật hook của repo khác, clone trên Windows hỏng hook (2026-12-27, có test) → `docs/4.42-repo-tool-fixes.md`
 - [x] `4.41` Phòng thảo luận nhiều agent (`scripts/agent-room`) và quy tắc nhiều phiên cùng làm một việc (2026-12-27, có test) → `docs/4.41-agent-room.md`
 - [x] `4.40` Sửa lỗi audit lần 14 — phần Docker của bộ cài: HIGH 1, MEDIUM 6, LOW 3 (`--restore` gỡ được unit Docker và nói dữ liệu ở đâu, tệp đánh dấu là liên kết, chạy lại không báo sai, `docker-buildx`…) (2026-12-25, có test) → `docs/4.40-audit14-fixes.md`
 - [x] `4.39` Sửa lỗi audit lần 13 — bộ cài: HIGH 5, MEDIUM 4, LOW 11 (`fstab` thiếu xuống dòng, kho git riêng ở `~/Pictures`, Docker bỏ chọn vẫn bật, `--restore` giữ phần đã sửa…) (2026-12-23, có test) → `docs/4.39-audit13-fixes.md`

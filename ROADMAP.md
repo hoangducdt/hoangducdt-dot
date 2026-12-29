@@ -21,7 +21,7 @@
 
 ## 1. Kiến trúc lõi & Cài đặt hệ thống (Shell / Installer)
 
-- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
+- [ ] `5.13` `MEDIUM` Bộ cài theo kịp các app riêng của shell: bỏ gói đã có app thay, PNG mở bằng shell, `sell-drive`, không tự bật nhóm `cliphist` / `loginmanager` (gộp sau PR app của shell) → `docs/5.13-follow-sell-apps.md`
 
 ## 2. Cấu hình Niri & Wayland Session (Dotfiles)
 

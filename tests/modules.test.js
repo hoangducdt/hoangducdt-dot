@@ -1429,6 +1429,29 @@ test("sell --update: optional groups added to the shell since the last install a
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test("sell: the shell groups that stay opt-in (cliphist for old history only, the experimental loginmanager) are never picked by themselves, neither on a fresh install nor as new groups on --update", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sello-"));
+    try {
+        const sell = path.join(d, "sell"), up = path.join(d, "up"), state = path.join(d, "state"), log = path.join(d, "args.log");
+        fs.mkdirSync(path.join(up, "scripts"), { recursive: true });
+        const g = (cwd, ...a) => spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        const inst = groups => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`); g(up, "add", "-A"); g(up, "commit", "-qm", groups.join(" ")); };
+        g(d, "init", "-q", "-b", "main", up); fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); inst(["record", "cliphist", "loginmanager", "input"]); g(d, "clone", "-q", up, sell);
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
+        fs.mkdirSync(path.join(d, "run"));
+        const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_REPO: path.join(d, "nogit"), DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: state, DOT_DRY: "0", ...env } });
+        let r = go({});
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        fs.writeFileSync(path.join(state, "sell-groups"), "record\ninput\n");
+        inst(["record", "cliphist", "loginmanager", "input", "pdf"]);
+        r = go({ DOT_UPDATE: "1" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const calls = fs.readFileSync(log, "utf8").trim().split("\n");
+        assert.match(calls[0], /--groups record,input(\s|$)/);
+        assert.match(calls[1], /--groups pdf(\s|$)/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("sell: the background rebuild already running (a oneshot is \"activating\" while it runs) → no second one at install time (audit 5 R3#12)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-qsqt3-"));
     try {

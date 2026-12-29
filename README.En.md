@@ -199,7 +199,7 @@ repos, the packages that come from the AUR are:
 | --- | --- |
 | Core system | `nautilus-open-any-terminal`, `fcitx5-lotus-bin` |
 | Lotus input method | `fcitx5-lotus-bin` |
-| Apps | `microsoft-edge-stable-bin`, `ghost-downloader-git` |
+| Apps | `microsoft-edge-stable-bin` |
 | Games | `proton-ge-custom-bin` |
 | Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | Codex | `chatgpt-desktop` |

@@ -9,9 +9,8 @@ application/x-extension-shtml=firefox.desktop
 application/xhtml+xml=firefox.desktop
 application/x-extension-xhtml=firefox.desktop
 application/x-extension-xht=firefox.desktop
-application/zip=org.kde.ark.desktop
 application/vnd.efi.iso=gnome-disk-image-mounter.desktop
-image/png=gimp.desktop
+image/png=dev.hoangducdt.sell.view.desktop
 inode/directory=org.gnome.Nautilus.desktop
 
 [Added Associations]
@@ -26,7 +25,6 @@ application/xhtml+xml=firefox.desktop;
 application/x-extension-xhtml=firefox.desktop;
 application/x-extension-xht=firefox.desktop;
 text/plain=micro.desktop;
-application/zip=org.kde.ark.desktop;
 application/vnd.efi.iso=gnome-disk-image-mounter.desktop;
-image/png=gimp.desktop;
+image/png=dev.hoangducdt.sell.view.desktop;
 inode/directory=org.gnome.Nautilus.desktop;

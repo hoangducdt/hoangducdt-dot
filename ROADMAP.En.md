@@ -21,7 +21,7 @@
 
 ## 1. Core architecture & system installation (Shell / Installer)
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `5.13` `MEDIUM` The installer keeps up with the shell's own apps: drop packages an app replaces, PNG opens in the shell, `sell-drive`, no automatic `cliphist` / `loginmanager` groups (merge after the shell's apps PR) → `docs/5.13-follow-sell-apps.En.md`
 
 ## 2. Niri config & Wayland session (Dotfiles)
 

@@ -191,7 +191,7 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | --- | --- |
 | Hệ thống lõi | `nautilus-open-any-terminal`, `fcitx5-lotus-bin` |
 | Bộ gõ Lotus | `fcitx5-lotus-bin` |
-| Ứng dụng | `microsoft-edge-stable-bin`, `ghost-downloader-git` |
+| Ứng dụng | `microsoft-edge-stable-bin` |
 | Game | `proton-ge-custom-bin` |
 | Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
 | Codex | `chatgpt-desktop` |

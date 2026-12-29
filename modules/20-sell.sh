@@ -53,6 +53,8 @@ SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
 /usr/lib/hoangducdt/lid
 /usr/lib/hoangducdt/drives
 /usr/lib/hoangducdt/docker-dir
+/usr/lib/hoangducdt/printers
+/usr/lib/hoangducdt/login-ctl
 /usr/share/polkit-1/actions/org.hoangducdt.sell.policy
 /etc/udev/rules.d/90-hoangducdt-kbd-leds.rules"
 qs_build_now() { if [ "$(pacman -Qq quickshell-git 2>/dev/null)" = quickshell-git ]; then echo git; else echo release; fi; }
@@ -174,7 +176,7 @@ main() {
         src=""
         soft_fail "Không lấy được bản shell đang có (%1) từ %2 để chạy bộ cài của nó — chưa cài gói và trợ giúp hệ thống của shell lần này (có mạng thì chạy lại: install.sh --repair sell)" "$(ugit -C "$dir" rev-parse --short HEAD 2>/dev/null)" "$SELL_REPO"
     fi
-    local SELL_GROUPS_OWNED="fingerprint onedrive gdrive"
+    local SELL_GROUPS_OWNED="fingerprint onedrive gdrive" SELL_GROUPS_OPTIN="cliphist loginmanager"
     local known="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}/sell-groups" groups="" now="" g base
     [ -n "$src" ] && [ -f "$src/scripts/install.sh" ] && now="$(bash "$src/scripts/install.sh" --list groups 2>/dev/null | awk -F'\t' 'NF >= 3 && $1 ~ /^[a-z0-9-]+$/ { print $1 }')"
     if [ "${DOT_UPDATE:-}" = 1 ]; then
@@ -190,7 +192,7 @@ main() {
         [ -n "$groups" ] && info "Nhóm tuỳ chọn mới của shell: %1" "$groups"
     elif [ -n "$now" ]; then groups="$(printf '%s\n' "$now" | paste -sd, -)"
     fi
-    groups="$(printf '%s\n' "${groups//,/$'\n'}" | grep -vxF -f <(printf '%s\n' $SELL_GROUPS_OWNED) | paste -sd, -)"
+    groups="$(printf '%s\n' "${groups//,/$'\n'}" | grep -vxF -f <(printf '%s\n' $SELL_GROUPS_OWNED $SELL_GROUPS_OPTIN) | paste -sd, -)"
     qs_build
     if dry && [ -n "${DOT_PLAN:-}" ]; then
         local sf

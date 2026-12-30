@@ -21,6 +21,5 @@ main() {
     mapfile -t list < <(picked apps "${PKGS_APPS-all}")
     pkg_install "${list[@]}" || return 1
     [[ " ${list[*]} " == *" discord "* ]] && autostart_add discord "[ -d ~/.config/discord/'Local Storage' ] && exec discord --start-minimized"
-    [[ " ${list[*]} " == *" ghost-downloader-git "* ]] && autostart_add ghost-downloader "exec ghost-downloader --silence"
     return 0
 }

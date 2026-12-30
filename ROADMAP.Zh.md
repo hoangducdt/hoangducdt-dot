@@ -21,7 +21,7 @@
 
 ## 1. 核心架构与系统安装（Shell / Installer）
 
-- *（无进行中的工作——已完成：`docs/DONE.md`）*
+- [ ] `5.13` `MEDIUM` 安装程序跟上 shell 自带的应用：移除已有应用取代的软件包、PNG 用 shell 打开、`sell-drive`、不自动开启 `cliphist` / `loginmanager` 组（在 shell 应用 PR 之后合并）→ `docs/5.13-follow-sell-apps.Zh.md`
 
 ## 2. Niri 配置与 Wayland 会话（Dotfiles）
 
@@ -33,7 +33,7 @@
 
 ## 4. 审计修复
 
-- *（没有未完成项；第 3–14 次审计均已修复，最近一次 2026-12-25：第 14 次 `4.40` → `docs/DONE.Zh.md`）*
+- [ ] `4.43` `HIGH` v1.0.5 之前的四方审查 — 安装器部分（壁纸、复制型 home 文件）→ `docs/4.43-review-v105.Zh.md`
 
 ## 5. 优化与发布前审核
 

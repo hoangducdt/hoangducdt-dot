@@ -21,7 +21,7 @@
 
 ## 1. Core architecture & system installation (Shell / Installer)
 
-- *(no open work — done: `docs/DONE.md`)*
+- [ ] `5.13` `MEDIUM` The installer keeps up with the shell's own apps: drop packages an app replaces, PNG opens in the shell, `sell-drive`, no automatic `cliphist` / `loginmanager` groups (merge after the shell's apps PR) → `docs/5.13-follow-sell-apps.En.md`
 
 ## 2. Niri config & Wayland session (Dotfiles)
 
@@ -33,7 +33,7 @@
 
 ## 4. Audit fixes
 
-- *(nothing open; audits 3–14 are all fixed, latest 2026-12-25: audit 14 `4.40` → `docs/DONE.En.md`)*
+- [ ] `4.43` `HIGH` Four-party review before v1.0.5 — installer part (wallpapers, copied home files) → `docs/4.43-review-v105.En.md`
 
 ## 5. Optimization & pre-release verification
 

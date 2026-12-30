@@ -182,7 +182,7 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 | --- | --- |
 | 核心系统 | `nautilus-open-any-terminal`、`fcitx5-lotus-bin` |
 | Lotus 输入法 | `fcitx5-lotus-bin` |
-| 应用程序 | `microsoft-edge-stable-bin`、`ghost-downloader-git` |
+| 应用程序 | `microsoft-edge-stable-bin` |
 | 游戏 | `proton-ge-custom-bin` |
 | 编程 | `visual-studio-code-bin`、`rider`、`playwright-cli`、`powershell-bin` |
 | Codex | `chatgpt-desktop` |

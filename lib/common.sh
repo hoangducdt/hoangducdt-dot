@@ -413,7 +413,10 @@ link_home() {
             local state="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}"
             local copied="$state/copied.list" base="$state/copied/$rel"
             if [ ! -L "$dst" ] && [ -e "$dst" ] && grep -qxF "$rel" "$copied" 2>/dev/null; then
-                if ! cmp -s "$src" "${base}" && { [ -f "$base" ] || ! cmp -s "$src" "$dst"; }; then
+                if [ -f "$base" ] && [ -f "$dst" ] && ! cmp -s "$src" "$base" && cmp -s "$dst" "$base"; then
+                    info "$(t "%1: bạn chưa sửa, cập nhật theo bản mới trong repo (bản cũ: %2)" "$dst" "$base.prev")"
+                    dry || { cp -- "$src" "$dst.dot-new" && mv -f -- "$dst.dot-new" "$dst" && mv -f "$base" "$base.prev" && cp -- "$src" "$base"; } || soft_fail "$(t "Không chép được") ~/$rel"
+                elif ! cmp -s "$src" "${base}" && { [ -f "$base" ] || ! cmp -s "$src" "$dst"; }; then
                     if [ -f "$base" ]; then info "$(t "%1: repo có bản mới (bản của bạn giữ nguyên). Xem thay đổi: %2" "$dst" "diff -u $base.prev $src")"
                     else info "$(t "%1: khác bản trong repo (bản của bạn giữ nguyên). So sánh: %2" "$dst" "diff -u $dst $src")"; fi
                     dry || { mkdir -p "$(dirname "$base")" && { [ ! -f "$base" ] || mv -f "$base" "$base.prev"; } && cp -- "$src" "$base"; }

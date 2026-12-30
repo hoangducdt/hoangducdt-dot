@@ -8,6 +8,10 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Sửa
+
+- Phím mở terminal, trình duyệt và trình quản lý tệp theo Ứng dụng mặc định, không còn gọi cứng Kitty, Firefox, Nautilus.
+
 ## v1.0.4 — 2026-12-25
 
 ### Đổi

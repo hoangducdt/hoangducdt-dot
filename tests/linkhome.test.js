@@ -93,6 +93,28 @@ test("link_home: a copied file whose repo version changed since it was placed is
     } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
 });
 
+test("link_home: a copied file the user never changed follows the repo's new version; a changed one, or one from before the record, is kept (D1)", () => {
+    const s = sandbox({ ".config/mimeapps.list": "png=gimp\n", ".config/app/b.conf": "b=1\n" });
+    try {
+        fs.writeFileSync(path.join(s.dot, "home.copy"), ".config/mimeapps.list\n.config/app/b.conf\n");
+        s.env.DOT_STATE = path.join(s.d, "state");
+        assert.equal(s.link().status, 0);
+        const mime = path.join(s.home, ".config/mimeapps.list"), b = path.join(s.home, ".config/app/b.conf");
+        fs.writeFileSync(b, "b=1\nmine=1\n");
+        fs.writeFileSync(path.join(s.dot, "home/.config/mimeapps.list"), "png=sell-view\n");
+        fs.writeFileSync(path.join(s.dot, "home/.config/app/b.conf"), "b=2\n");
+        let r = s.link();
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(fs.readFileSync(mime, "utf8"), "png=sell-view\n", "untouched since placed: updated");
+        assert.match(r.stdout, /mimeapps\.list/, "the update is said");
+        assert.equal(fs.readFileSync(b, "utf8"), "b=1\nmine=1\n", "changed by the user: kept");
+        fs.rmSync(path.join(s.d, "state/copied"), { recursive: true, force: true });
+        fs.writeFileSync(path.join(s.dot, "home/.config/mimeapps.list"), "png=other\n");
+        r = s.link();
+        assert.equal(fs.readFileSync(mime, "utf8"), "png=sell-view\n", "no record of what was placed: not proven untouched, kept");
+    } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+});
+
 test("link_home twice with the repo's whole home/ tree: the second run changes nothing — no manifest, no backup (5.5 A7)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-idem-"));
     try {

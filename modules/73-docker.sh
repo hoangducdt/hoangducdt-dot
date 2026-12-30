@@ -19,16 +19,17 @@
 # hint: DOCKER_DIR | Nơi giữ image, container và volume — dễ lên tới vài chục GB, nên chọn ổ dữ liệu (ext4, btrfs, xfs, f2fs, bcachefs). Đổi lại được trong Cài đặt.
 # hint[en]: DOCKER_DIR | Where images, containers and volumes are kept — easily tens of GB, so pick a data drive (ext4, btrfs, xfs, f2fs, bcachefs). Settings can change it later.
 # hint[zh]: DOCKER_DIR | 存放镜像、容器和卷的位置——很容易达到几十 GB，建议选择数据盘（ext4、btrfs、xfs、f2fs、bcachefs）。之后可在“设置”中更改。
-if [ -n "${NODE_TEST_CONTEXT:-}" ]; then DOCKER_LIB="${DOCKER_LIB:-/var/lib}" DOCKER_ETC="${DOCKER_ETC:-/etc}"; else DOCKER_LIB=/var/lib DOCKER_ETC=/etc; fi
+if [ -n "${NODE_TEST_CONTEXT:-}" ]; then DOCKER_LIB="${DOCKER_LIB:-/var/lib}" DOCKER_ETC="${DOCKER_ETC:-/etc}" DOCKER_HELPER="${DOCKER_HELPER:-/usr/lib/hoangducdt/docker-dir}"; else DOCKER_LIB=/var/lib DOCKER_ETC=/etc DOCKER_HELPER=/usr/lib/hoangducdt/docker-dir; fi
 DOCKER_UNITS=/etc/systemd/system
 DOCKER_HEAD="# hoangducdt: Docker's data folder (Settings → Docker / hoangducdt-dot)."
 
 docker_units() {
-    local d="$1" n
+    local d="$1" n check=""
+    if [ -x "$DOCKER_HELPER" ] && grep -qsF 'docker-dir.sh verify' "$DOCKER_HELPER"; then check='\n[Service]\nExecStartPre=/usr/lib/hoangducdt/docker-dir verify\n'; fi
     for n in docker containerd; do
         printf '%s\n[Unit]\nDescription=Docker data (%s)\nAssertPathExists=%s/.hoangducdt-docker\n\n[Mount]\nWhat=%s/%s\nWhere=/var/lib/%s\nType=none\nOptions=bind,suid,dev,exec\n' \
             "$DOCKER_HEAD" "$n" "$d" "$d" "$n" "$n" | root_write "$DOCKER_UNITS/var-lib-$n.mount" || return 1
-        printf '%s\n[Unit]\nRequiresMountsFor=/var/lib/docker /var/lib/containerd\n' "$DOCKER_HEAD" \
+        printf '%s\n[Unit]\nRequiresMountsFor=/var/lib/docker /var/lib/containerd\n%b' "$DOCKER_HEAD" "$check" \
             | root_write "$DOCKER_UNITS/$n.service.d/zz-hoangducdt-data.conf" || return 1
     done
     as_root systemctl daemon-reload
@@ -92,6 +93,7 @@ docker_dir() {
         case "$fs" in ext4|xfs|btrfs|f2fs|bcachefs|"") ;; *) warn "Ổ chứa %1 có định dạng %2: không giữ được dữ liệu Docker (cần ext4, btrfs, xfs, f2fs hoặc bcachefs)" "$dir" "$fs"; return 1 ;; esac
     fi
     docker_store "$dir" || { warn "Không chuẩn bị được thư mục dữ liệu Docker: %1 (có tệp lạ, liên kết, hoặc dữ liệu không thuộc root)" "$dir"; return 1; }
+    as_root rm -f -- "$DOCKER_ETC/hoangducdt/docker-dir.conf" || return 1
     docker_units "$dir"
 }
 

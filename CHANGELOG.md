@@ -12,6 +12,50 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 - Phím mở terminal, trình duyệt và trình quản lý tệp theo Ứng dụng mặc định, không còn gọi cứng Kitty, Firefox, Nautilus.
 
+### Đính chính v1.0.5
+
+- v1.0.5 bỏ khỏi bộ cài Ghost Downloader, VLC, pavucontrol, Ark, Meld và Mission Center khi app riêng của Sell chưa đủ tính
+  năng của chúng, và ghi chú phát hành không nêu tên các app đã bỏ. Phần còn thiếu đang được bổ sung trong Sell; GNOME Disks
+  vẫn được cài.
+
+## v1.0.5 — 2026-12-30
+
+### Thêm
+
+- Bộ app riêng của Sell, mỗi app chạy ở tiến trình riêng, có icon riêng: trình quản lý tệp (tab, thanh bên ổ đĩa / đám mây /
+  mạng, xem trước, nén / giải nén, chia sẻ qua LocalSend / Bluetooth / email, hộp chọn tệp cho app khác qua portal), trình xem
+  ảnh, trình xem PDF, trình phát video và nhạc, trình soạn thảo, trình tải xuống.
+- Kho clipboard mã hoá từng mục, mặc định cho bản cài mới (cliphist thành tuỳ chọn).
+- Trình đăng nhập của Sell (tuỳ chọn): màn chào, màn cứu hộ, phiên an toàn.
+- Máy in trong Cài đặt: thêm, đổi tên, bỏ máy in, chọn khổ giấy, in hai mặt.
+- Ánh sáng đêm mới: chuyển màu mượt, đổi nhiệt độ không phải khởi động lại.
+- Màn hiệu năng: GPU và VRAM theo tiến trình, gom theo ứng dụng, lịch sử 1 giờ.
+- Gói AUR `hoangducdt-sell-bin` dựng sẵn các tiến trình nền, người cài không cần go.
+
+### Đổi
+
+- Bộ cài theo kịp các app của shell: bỏ gói đã có app thay, PNG mở bằng trình xem ảnh của shell, slurp chuyển sang nhóm quay
+  màn hình tuỳ chọn.
+
+### Sửa
+
+- Cập nhật bộ hình nền không ghi đè hay xoá ảnh bạn đã sửa hoặc tự thêm (so theo nội dung tệp, không theo cỡ và giờ sửa).
+- Tệp cấu hình trong home dạng chép mà bạn chưa sửa giờ theo bản mới của repo; đã sửa thì giữ.
+- Docker: cài lại hoặc chuyển sang thư mục dữ liệu khác vẫn khởi động được; Docker chỉ chạy khi thư mục dữ liệu đã gắn đúng.
+- Ổ dữ liệu: dòng fstab bị chú thích không còn bị coi là đã có; ổ trùng nhãn được gắn ở những nơi khác nhau.
+- Đèn RGB: hiệu ứng áp được cho từng thiết bị, kể cả RAM cần hai màu; lỗi của OpenRGB hiện trong Cài đặt; server OpenRGB
+  sập thì tự dựng lại, có giới hạn số lần.
+- Quay màn hình dừng vì lỗi thì có thông báo và giữ phần đã quay.
+- Màn khoá và trình đăng nhập hỏi lại trước khi tắt máy hay khởi động lại.
+- Trợ giúp quản trị (theme đăng nhập, hình khởi động, trình đăng nhập) từ chối dữ liệu quá lớn thay vì cài thiếu; đổi theme
+  đăng nhập không có lúc thiếu tệp.
+- Máy in đã xoá không còn hiện lại; trình tải xuống chặn mã kiểm sai định dạng.
+
+### Chưa kiểm trên máy thật
+
+- Bật trình đăng nhập của Sell rồi đăng nhập thật, hình khởi động lúc bật máy, hộp hỏi quyền quản trị mở từ giao diện, máy in
+  vật lý: có test tự động, chưa chạy trên máy thật trước khi phát hành.
+
 ## v1.0.4 — 2026-12-25
 
 ### Đổi

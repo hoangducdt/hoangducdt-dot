@@ -107,3 +107,11 @@ test("cloud_drive: ~/ is the home folder, not a folder called ~ (audit 12 D1#3)"
         assert.ok(!fs.existsSync("~"));
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+test("cloud_drive: a shell whose drive program is named sell-drive (no sell-onedrive beside it) still gets the folder set", () => {
+    const { r, home } = run("<home>/Mây/G", false, null, 'mv "$HOME/.local/bin/sell-onedrive" "$HOME/.local/bin/sell-drive"');
+    try {
+        assert.match(r.stdout, /rc=0/, r.stdout + r.stderr);
+        assert.equal(fs.readFileSync(path.join(home, "folder-calls"), "utf8").trim(), path.join(home, "Mây/G"));
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});

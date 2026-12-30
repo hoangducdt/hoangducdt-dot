@@ -18,7 +18,7 @@ cloud_drive() {
         to=""
     fi
     if dry; then
-        echo "[dry-run] pkg_install <$dir/scripts/install.sh --list $a>; $dir/scripts/onedrive-build.sh;${to:+ sell-onedrive --account $a folder $to;} systemctl --user enable sell-$a.service"
+        echo "[dry-run] pkg_install <$dir/scripts/install.sh --list $a>; $dir/scripts/onedrive-build.sh;${to:+ sell-drive --account $a folder $to;} systemctl --user enable sell-$a.service"
         return 0
     fi
     if [ ! -f "$dir/scripts/onedrive-build.sh" ]; then
@@ -41,7 +41,9 @@ cloud_drive() {
     local pend="${XDG_STATE_HOME:-$HOME/.local/state}/hoangducdt/$a/install-pending"
     mkdir -p -- "$(dirname -- "$pend")" && printf '%s\n' "$to" > "$pend"
     untrusted bash "$dir/scripts/onedrive-build.sh" >/dev/null || { soft_fail "%1: chưa build được — Cài đặt → Ổ mạng & đám mây" "$name"; return 2; }
-    if [ -n "$to" ] && ! err="$(untrusted "$HOME/.local/bin/sell-onedrive" --account "$a" folder "$to" 2>&1)"; then
+    local drive="$HOME/.local/bin/sell-drive"
+    [ -x "$drive" ] || drive="$HOME/.local/bin/sell-onedrive"
+    if [ -n "$to" ] && ! err="$(untrusted "$drive" --account "$a" folder "$to" 2>&1)"; then
         printf '%s\n' "$err" >&2
         rm -f -- "$pend"
         soft_fail "%1: không dùng được thư mục %2 (phải trống, không chứa thư mục nhà, không trùng ổ đám mây kia) — chọn thư mục khác rồi bật trong Cài đặt → Ổ mạng & đám mây" "$name" "$to"

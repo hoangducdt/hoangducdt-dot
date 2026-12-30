@@ -15,8 +15,17 @@ wp_note() {
     mkdir -p "$WP_STATE" &&
         ugit -C "$1" rev-parse HEAD > "$WP_STATE/wallpapers.rev" &&
         ugit -C "$1" ls-files -z > "$WP_STATE/wallpapers.files" &&
-        rm -rf "$1/.git"
+        wp_blobs "$1" > "$WP_STATE/wallpapers.blobs" &&
+        rm -rf "$1/.git" && rm -f -- "$WP_STATE/wallpapers.stamp"
 }
+wp_blobs() {
+    [ "$(ugit -C "$1" rev-parse --show-object-format 2>/dev/null)" = sha1 ] || return 0
+    ugit -C "$1" ls-files -s -z | while IFS= read -r -d '' l; do
+        [[ "$l" == 100* ]] && printf '%s\0%s\0' "${l#*$'\t'}" "$(cut -d' ' -f2 <<< "$l")"
+    done
+    return 0
+}
+wp_hash() { [ -f "$1" ] && ! [ -L "$1" ] && ugit hash-object --no-filters -- "$1" 2>/dev/null; }
 wp_media_only() {
     local dir="$1" list="$2" keep="$2.keep" f
     [ -s "$list" ] || return 0
@@ -79,16 +88,40 @@ wp_sync() {
         if ! commit="$(ugit -C "$part" rev-parse HEAD)" || ! ugit -C "$part" ls-files -z > "$new"; then
             rm -rf "$part" "$new"; soft_fail "Không cập nhật được hình nền"; return 0
         fi
+        local blobs="$WP_STATE/wallpapers.blobs.new"
+        wp_blobs "$part" > "$blobs" || { rm -rf "$part" "$new" "$blobs"; soft_fail "Không cập nhật được hình nền"; return 0; }
         rm -rf "$part/.git"
-        if ! cp -al --remove-destination -- "$part/." "$dir/"; then
-            rm -rf "$part" "$new"; soft_fail "Không chép được hình nền mới vào %1 — lần cập nhật sau sẽ thử lại" "$dir"; return 0
+        local -A WP_OLD=() WP_NEW=()
+        local kept=0 have v
+        if [ -f "$WP_STATE/wallpapers.blobs" ]; then
+            while IFS= read -r -d '' f && IFS= read -r -d '' v; do WP_OLD[$f]=$v; done < "$WP_STATE/wallpapers.blobs"
         fi
+        while IFS= read -r -d '' f && IFS= read -r -d '' v; do WP_NEW[$f]=$v; done < "$blobs"
+        while IFS= read -r -d '' f; do
+            [ -f "$part/$f" ] && ! [ -L "$part/$f" ] || continue
+            if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
+                [ -n "${WP_OLD[$f]:-}" ] && [ "${WP_OLD[$f]}" = "${WP_NEW[$f]:-}" ] && continue
+                have="$(wp_hash "$dir/$f")"
+                if [ -z "$have" ] || { [ "$have" != "${WP_OLD[$f]:-}" ] && [ "$have" != "${WP_NEW[$f]:-}" ]; }; then
+                    cmp -s -- "$dir/$f" "$part/$f" || kept=$((kept + 1)); continue
+                fi
+                [ "$have" = "${WP_NEW[$f]:-}" ] && continue
+            fi
+            if ! mkdir -p -- "$(dirname -- "$dir/$f")" || ! cp -al --remove-destination -- "$part/$f" "$dir/$f"; then
+                rm -rf "$part" "$new" "$blobs"; soft_fail "Không chép được hình nền mới vào %1 — lần cập nhật sau sẽ thử lại" "$dir"; return 0
+            fi
+        done < "$new"
         rm -rf "$part"
         [ -f "$list" ] || : > "$list"
         while IFS= read -r -d '' f; do
-            rm -f -- "$dir/$f" && rmdir --ignore-fail-on-non-empty -- "$(dirname -- "$dir/$f")" 2>/dev/null
+            [ -e "$dir/$f" ] || [ -L "$dir/$f" ] || continue
+            have="$(wp_hash "$dir/$f")"
+            if [ -n "$have" ] && [ "$have" = "${WP_OLD[$f]:-}" ]; then
+                rm -f -- "$dir/$f" && rmdir --ignore-fail-on-non-empty -- "$(dirname -- "$dir/$f")" 2>/dev/null
+            else kept=$((kept + 1)); fi
         done < <(comm -z -23 <(sort -z "$list") <(sort -z "$new"))
-        mv -f "$new" "$list" && printf '%s\n' "$commit" > "$rev"
+        [ "$kept" = 0 ] || info "Giữ %1 tệp trong %2 mà bạn đã sửa hoặc tự thêm (không ghi đè, không xoá)" "$kept" "$dir"
+        mv -f "$new" "$list" && mv -f "$blobs" "$WP_STATE/wallpapers.blobs" && printf '%s\n' "$commit" > "$rev" && rm -f -- "$WP_STATE/wallpapers.stamp"
     elif [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
         info "Tải hình nền (%1) — repo lớn, có thể lâu" "$WALLPAPER_REPO"
         dry || wp_room "$dir" || return 0

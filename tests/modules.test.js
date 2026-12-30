@@ -1382,6 +1382,70 @@ test("next_step: the id once in the state folder; not in a dry run", () => {
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("wallpapers: an update never overwrites or deletes a picture the user changed or added; untouched ones follow the repo (B1)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wpb1-"));
+    try {
+        const repo = path.join(d, "repo"), home = path.join(d, "home"), pic = path.join(home, "Pictures"), state = path.join(d, "state");
+        fs.mkdirSync(path.join(repo, "W"), { recursive: true }); fs.mkdirSync(home);
+        const git = (...a) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        const put = (f, v) => fs.writeFileSync(path.join(repo, f), v);
+        const read = f => fs.readFileSync(path.join(pic, f), "utf8");
+        git("init", "-q", "-b", "main");
+        for (const f of ["a", "b", "d", "e"]) put(`W/${f}.jpg`, f + "1");
+        git("add", "-A"); git("commit", "-qm", "1");
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: state, WALLPAPER_NEED_GB: "0" } });
+        let r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        fs.writeFileSync(path.join(pic, "W/a.jpg"), "mine-a"); fs.writeFileSync(path.join(pic, "W/b.jpg"), "mine-b"); fs.writeFileSync(path.join(pic, "W/c.jpg"), "mine-c");
+        put("W/a.jpg", "a2"); put("W/c.jpg", "c2"); put("W/d.jpg", "d2"); fs.rmSync(path.join(repo, "W/b.jpg")); fs.rmSync(path.join(repo, "W/e.jpg"));
+        git("add", "-A"); git("commit", "-qm", "2");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/a.jpg"), "mine-a", "changed by the user: kept");
+        assert.equal(read("W/b.jpg"), "mine-b", "changed by the user, gone upstream: kept");
+        assert.equal(read("W/c.jpg"), "mine-c", "the user's own with a name the repo now uses: kept");
+        assert.equal(read("W/d.jpg"), "d2", "untouched: follows the repo");
+        assert.ok(!fs.existsSync(path.join(pic, "W/e.jpg")), "untouched, gone upstream: removed");
+        put("W/d.jpg", "d3"); git("add", "-A"); git("commit", "-qm", "3");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/d.jpg"), "d3", "untouched since the last update: follows the repo again");
+        assert.equal(read("W/a.jpg"), "mine-a", "still the user's");
+        for (const f of ["wallpapers.stamp", "wallpapers.blobs"]) fs.rmSync(path.join(state, f), { force: true });
+        put("W/d.jpg", "d4"); put("W/f.jpg", "f3"); git("add", "-A"); git("commit", "-qm", "4");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/d.jpg"), "d3", "an install from before the stamps: a file that differs from the repo is not proven untouched, kept");
+        assert.equal(read("W/f.jpg"), "f3", "a new file of the repo arrives");
+        assert.equal(read("W/a.jpg"), "mine-a");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+function wpSameSize(t, change) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wpss-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const repo = path.join(d, "repo"), home = path.join(d, "home"), pic = path.join(home, "Pictures");
+    fs.mkdirSync(path.join(repo, "W"), { recursive: true }); fs.mkdirSync(home);
+    const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
+    git("init", "-q", "-b", "main");
+    fs.writeFileSync(path.join(repo, "W/a.jpg"), "a1");
+    git("add", "-A"); git("commit", "-qm", "1");
+    let r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+    const f = path.join(pic, "W/a.jpg"), st = fs.statSync(f);
+    fs.writeFileSync(f, "A!");
+    fs.utimesSync(f, st.atime, st.mtime);
+    change(repo);
+    git("add", "-A"); git("commit", "-qm", "2");
+    r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+    return f;
+}
+test("wallpapers: a picture the user changed to the same size within the same second is not overwritten by an update (B1, Codex)", t => {
+    const f = wpSameSize(t, repo => fs.writeFileSync(path.join(repo, "W/a.jpg"), "a2"));
+    assert.equal(fs.readFileSync(f, "utf8"), "A!");
+});
+test("wallpapers: a picture the user changed to the same size within the same second is not deleted when the repo drops it (B1, Codex)", t => {
+    const f = wpSameSize(t, repo => { fs.rmSync(path.join(repo, "W/a.jpg")); fs.writeFileSync(path.join(repo, "W/z.jpg"), "z"); });
+    assert.ok(fs.existsSync(f), "deleted");
+    assert.equal(fs.readFileSync(f, "utf8"), "A!");
+});
+
 test("wallpapers: an update whose copy fails is tried again next time (the new commit noted only once in), the download removed, a warning kept (audit 3 R1#3)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wp3-"));
     try {
@@ -1426,6 +1490,29 @@ test("sell --update: optional groups added to the shell since the last install a
         assert.match(calls[0], /--groups record,input(\s|$)/, "fprintd only with a reader (audit 8 R3-L3); OneDrive only when picked");
         assert.match(calls[1], /--groups codes(\s|$)/);
         assert.match(calls[2], /--groups none/);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("sell: the shell groups that stay opt-in (cliphist for old history only, the experimental loginmanager) are never picked by themselves, neither on a fresh install nor as new groups on --update", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sello-"));
+    try {
+        const sell = path.join(d, "sell"), up = path.join(d, "up"), state = path.join(d, "state"), log = path.join(d, "args.log");
+        fs.mkdirSync(path.join(up, "scripts"), { recursive: true });
+        const g = (cwd, ...a) => spawnSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        const inst = groups => { fs.writeFileSync(path.join(up, "scripts/install.sh"), `[ "$1" = --list ] && { printf '${groups.map(x => x + "\\t1\\td").join("\\n")}\\n'; exit 0; }\necho "$*" >> "${log}"\n`); g(up, "add", "-A"); g(up, "commit", "-qm", groups.join(" ")); };
+        g(d, "init", "-q", "-b", "main", up); fs.writeFileSync(path.join(up, "scripts/link.sh"), ":\n"); inst(["record", "cliphist", "loginmanager", "input"]); g(d, "clone", "-q", up, sell);
+        const bin = path.join(d, "bin"); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, "sudo"), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 });
+        fs.mkdirSync(path.join(d, "run"));
+        const go = env => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/20-sell.sh"; quickshell_qt_hook() { :; }; main`], { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, SELL_REPO: up, SELL_REF: "", DOT_REPO: path.join(d, "nogit"), DOT_SEAL_BASE: path.join(d, "run"), DOT_STATE: state, DOT_DRY: "0", ...env } });
+        let r = go({});
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        fs.writeFileSync(path.join(state, "sell-groups"), "record\ninput\n");
+        inst(["record", "cliphist", "loginmanager", "input", "pdf"]);
+        r = go({ DOT_UPDATE: "1" });
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const calls = fs.readFileSync(log, "utf8").trim().split("\n");
+        assert.match(calls[0], /--groups record,input(\s|$)/);
+        assert.match(calls[1], /--groups pdf(\s|$)/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -2666,4 +2753,28 @@ test("docker: the preview lists everything when the drive is mounted by the same
     for (const want of [/var-lib-docker\.mount/, /containerd\.service\.d\/zz-hoangducdt-data\.conf/, /usermod -aG docker/, /enable --now docker\.service/, /docker-buildx/]) assert.match(out, want);
     assert.doesNotMatch(out, /@module docker fail/);
     assert.match(fs.readFileSync(path.join(root, "packages/dev.txt"), "utf8"), /^docker-buildx$/m);
+});
+
+test("docker: new units drop the shell's old record of where Docker's data was, so a reinstall onto another folder still starts (F1″)", () => {
+    const out = runMod("drives,docker", { DRIVES: "DDDD=/mnt/OMoi", DOCKER_DIR: "/mnt/OMoi/Docker" }, { lsblk: LSBLK, findmnt: "echo /" }, { DOCKER_LIB: "/nonexistent" });
+    const drop = out.indexOf("rm -f -- /etc/hoangducdt/docker-dir.conf"), unit = out.indexOf("var-lib-docker.mount");
+    assert.ok(drop >= 0, out);
+    assert.ok(unit > drop, "the record goes before the units are written");
+});
+
+test("docker: the units ask the shell's helper to check the data folder before Docker starts, only when that helper can (F1′)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-verify-"));
+    try {
+        const h = path.join(d, "docker-dir");
+        const units = () => spawnSync("bash", ["-c", 'root_write() { echo "== $1"; cat; }; as_root() { :; }; . "$T_ROOT/modules/73-docker.sh"; docker_units /mnt/Data/Docker'],
+            { encoding: "utf8", env: { ...process.env, T_ROOT: root, NODE_TEST_CONTEXT: "1", DOCKER_HELPER: h } }).stdout;
+        assert.doesNotMatch(units(), /ExecStartPre/, "no helper: no check that could never pass");
+        fs.writeFileSync(h, "#!/bin/bash\n  docker-dir.sh clean\n", { mode: 0o755 });
+        assert.doesNotMatch(units(), /ExecStartPre/, "an older helper without verify");
+        fs.writeFileSync(h, "#!/bin/bash\n  docker-dir.sh verify           (root)\n", { mode: 0o755 });
+        const out = units();
+        for (const n of ["docker", "containerd"]) assert.match(out, new RegExp("== /etc/systemd/system/" + n + "\\.service\\.d/zz-hoangducdt-data\\.conf\\n(?:(?!== )[\\s\\S])*?\\[Service\\]\\nExecStartPre=/usr/lib/hoangducdt/docker-dir verify\\n"));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const helper = path.join(root, "..", "hoangducdt-sell", "scripts/docker-dir.sh");
+    if (fs.existsSync(helper)) assert.match(fs.readFileSync(helper, "utf8"), /\\n\\n\[Service\]\\nExecStartPre=%s verify\\n/, "the same lines as the shell's helper");
 });

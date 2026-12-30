@@ -60,9 +60,12 @@ test("installer drives: moving a drive's mount point moves the folders picked on
 
 test("auto drives: labels that clash with a numbered one still get mount points of their own, the same in the module (B15)", () => {
     const fs = require("node:fs"), path = require("node:path"), { spawnSync } = require("node:child_process");
-    const drives = [{ uuid: "A1", label: "Data", fstype: "ext4" }, { uuid: "B2", label: "Data", fstype: "ext4" }, { uuid: "C3", label: "Data_2", fstype: "ext4" }, { uuid: "D4", label: "Data", fstype: "ext4" }];
+    const drives = [{ uuid: "A1", label: "Data", fstype: "ext4" }, { uuid: "B2", label: "Data", fstype: "ext4" }, { uuid: "C3", label: "Data_2", fstype: "ext4" }, { uuid: "D4", label: "Data", fstype: "ext4" },
+        { uuid: "E5", label: "constructor", fstype: "ext4" }, { uuid: "F6", label: "toString", fstype: "ext4" }, { uuid: "G7", label: "__proto__", fstype: "ext4" }];
     const js = D.autoMounts(drives);
-    assert.equal(new Set(Object.values(js)).size, 4, JSON.stringify(js));
+    assert.equal(new Set(Object.values(js)).size, 7, JSON.stringify(js));
+    assert.equal(js.E5, "/mnt/constructor");
+    assert.equal(js.F6, "/mnt/toString");
     const src = fs.readFileSync(path.join(__dirname, "..", "modules/72-drives.sh"), "utf8");
     const awk = /mapfile -t list < <\(awk -F'\\t' ('[\s\S]*?') <<< "\$det"\)/.exec(src);
     assert.ok(awk, "the module's naming awk");

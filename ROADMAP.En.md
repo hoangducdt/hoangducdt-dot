@@ -33,7 +33,7 @@
 
 ## 4. Audit fixes
 
-- *(nothing open; audits 3–14 are all fixed, latest 2026-12-25: audit 14 `4.40` → `docs/DONE.En.md`)*
+- [ ] `4.43` `HIGH` Four-party review before v1.0.5 — installer part (wallpapers, copied home files) → `docs/4.43-review-v105.En.md`
 
 ## 5. Optimization & pre-release verification
 

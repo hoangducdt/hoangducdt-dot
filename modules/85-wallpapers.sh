@@ -15,7 +15,25 @@ wp_note() {
     mkdir -p "$WP_STATE" &&
         ugit -C "$1" rev-parse HEAD > "$WP_STATE/wallpapers.rev" &&
         ugit -C "$1" ls-files -z > "$WP_STATE/wallpapers.files" &&
-        rm -rf "$1/.git"
+        rm -rf "$1/.git" &&
+        wp_stamp "$1" "$WP_STATE/wallpapers.files" > "$WP_STATE/wallpapers.stamp"
+}
+wp_stamp() {
+    local f
+    while IFS= read -r -d '' f; do
+        [ -f "$1/$f" ] && ! [ -L "$1/$f" ] && printf '%s\0%s\0' "$f" "$(stat -c '%i %s %Y' -- "$1/$f")"
+    done < "$2"
+    return 0
+}
+wp_untouched() {
+    [ -f "$1/$2" ] && ! [ -L "$1/$2" ] || return 1
+    [ -n "${WP_STAMPS[$2]+x}" ] && [ "${WP_STAMPS[$2]}" = "$(stat -c '%i %s %Y' -- "$1/$2")" ]
+}
+wp_load_stamps() {
+    local f v
+    WP_STAMPS=()
+    [ -f "$1" ] || return 1
+    while IFS= read -r -d '' f && IFS= read -r -d '' v; do WP_STAMPS[$f]=$v; done < "$1"
 }
 wp_media_only() {
     local dir="$1" list="$2" keep="$2.keep" f
@@ -80,15 +98,29 @@ wp_sync() {
             rm -rf "$part" "$new"; soft_fail "Không cập nhật được hình nền"; return 0
         fi
         rm -rf "$part/.git"
-        if ! cp -al --remove-destination -- "$part/." "$dir/"; then
-            rm -rf "$part" "$new"; soft_fail "Không chép được hình nền mới vào %1 — lần cập nhật sau sẽ thử lại" "$dir"; return 0
-        fi
+        local -A WP_STAMPS=()
+        local kept=0 ours="$list.ours"
+        : > "$ours"
+        wp_load_stamps "$WP_STATE/wallpapers.stamp" || true
+        while IFS= read -r -d '' f; do
+            [ -f "$part/$f" ] && ! [ -L "$part/$f" ] || continue
+            if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
+                wp_untouched "$dir" "$f" || cmp -s -- "$dir/$f" "$part/$f" || { kept=$((kept + 1)); continue; }
+            fi
+            if ! mkdir -p -- "$(dirname -- "$dir/$f")" || ! cp -al --remove-destination -- "$part/$f" "$dir/$f"; then
+                rm -rf "$part" "$new" "$ours"; soft_fail "Không chép được hình nền mới vào %1 — lần cập nhật sau sẽ thử lại" "$dir"; return 0
+            fi
+            printf '%s\0' "$f" >> "$ours"
+        done < "$new"
         rm -rf "$part"
         [ -f "$list" ] || : > "$list"
         while IFS= read -r -d '' f; do
-            rm -f -- "$dir/$f" && rmdir --ignore-fail-on-non-empty -- "$(dirname -- "$dir/$f")" 2>/dev/null
+            if wp_untouched "$dir" "$f"; then
+                rm -f -- "$dir/$f" && rmdir --ignore-fail-on-non-empty -- "$(dirname -- "$dir/$f")" 2>/dev/null
+            elif [ -e "$dir/$f" ]; then kept=$((kept + 1)); fi
         done < <(comm -z -23 <(sort -z "$list") <(sort -z "$new"))
-        mv -f "$new" "$list" && printf '%s\n' "$commit" > "$rev"
+        [ "$kept" = 0 ] || info "Giữ %1 tệp trong %2 mà bạn đã sửa hoặc tự thêm (không ghi đè, không xoá)" "$kept" "$dir"
+        mv -f "$new" "$list" && printf '%s\n' "$commit" > "$rev" && wp_stamp "$dir" "$ours" > "$WP_STATE/wallpapers.stamp"; rm -f -- "$ours"
     elif [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
         info "Tải hình nền (%1) — repo lớn, có thể lâu" "$WALLPAPER_REPO"
         dry || wp_room "$dir" || return 0

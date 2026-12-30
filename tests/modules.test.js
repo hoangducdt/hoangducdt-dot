@@ -1382,6 +1382,41 @@ test("next_step: the id once in the state folder; not in a dry run", () => {
     } finally { fs.rmSync(d, { recursive: true }); }
 });
 
+test("wallpapers: an update never overwrites or deletes a picture the user changed or added; untouched ones follow the repo (B1)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wpb1-"));
+    try {
+        const repo = path.join(d, "repo"), home = path.join(d, "home"), pic = path.join(home, "Pictures"), state = path.join(d, "state");
+        fs.mkdirSync(path.join(repo, "W"), { recursive: true }); fs.mkdirSync(home);
+        const git = (...a) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
+        const put = (f, v) => fs.writeFileSync(path.join(repo, f), v);
+        const read = f => fs.readFileSync(path.join(pic, f), "utf8");
+        git("init", "-q", "-b", "main");
+        for (const f of ["a", "b", "d", "e"]) put(`W/${f}.jpg`, f + "1");
+        git("add", "-A"); git("commit", "-qm", "1");
+        const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: state, WALLPAPER_NEED_GB: "0" } });
+        let r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        fs.writeFileSync(path.join(pic, "W/a.jpg"), "mine-a"); fs.writeFileSync(path.join(pic, "W/b.jpg"), "mine-b"); fs.writeFileSync(path.join(pic, "W/c.jpg"), "mine-c");
+        put("W/a.jpg", "a2"); put("W/c.jpg", "c2"); put("W/d.jpg", "d2"); fs.rmSync(path.join(repo, "W/b.jpg")); fs.rmSync(path.join(repo, "W/e.jpg"));
+        git("add", "-A"); git("commit", "-qm", "2");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/a.jpg"), "mine-a", "changed by the user: kept");
+        assert.equal(read("W/b.jpg"), "mine-b", "changed by the user, gone upstream: kept");
+        assert.equal(read("W/c.jpg"), "mine-c", "the user's own with a name the repo now uses: kept");
+        assert.equal(read("W/d.jpg"), "d2", "untouched: follows the repo");
+        assert.ok(!fs.existsSync(path.join(pic, "W/e.jpg")), "untouched, gone upstream: removed");
+        put("W/d.jpg", "d3"); git("add", "-A"); git("commit", "-qm", "3");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/d.jpg"), "d3", "untouched since the last update: follows the repo again");
+        assert.equal(read("W/a.jpg"), "mine-a", "still the user's");
+        fs.rmSync(path.join(state, "wallpapers.stamp"), { force: true });
+        put("W/d.jpg", "d4"); put("W/f.jpg", "f3"); git("add", "-A"); git("commit", "-qm", "4");
+        r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(read("W/d.jpg"), "d3", "an install from before the stamps: a file that differs from the repo is not proven untouched, kept");
+        assert.equal(read("W/f.jpg"), "f3", "a new file of the repo arrives");
+        assert.equal(read("W/a.jpg"), "mine-a");
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test("wallpapers: an update whose copy fails is tried again next time (the new commit noted only once in), the download removed, a warning kept (audit 3 R1#3)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wp3-"));
     try {

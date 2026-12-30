@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit
 
-- *(chưa có mục mở; audit lần 3–14 đã sửa hết, gần nhất 2026-12-25: lần 14 `4.40` → `docs/DONE.md`)*
+- [ ] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5 — phần bộ cài (hình nền, tệp home chép) → `docs/4.43-review-v105.md`
 
 ## 5. Tối ưu & Kiểm định trước Release
 

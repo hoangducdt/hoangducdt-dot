@@ -2725,3 +2725,20 @@ test("docker: the preview lists everything when the drive is mounted by the same
     assert.doesNotMatch(out, /@module docker fail/);
     assert.match(fs.readFileSync(path.join(root, "packages/dev.txt"), "utf8"), /^docker-buildx$/m);
 });
+
+test("docker: the units ask the shell's helper to check the data folder before Docker starts, only when that helper can (F1′)", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-verify-"));
+    try {
+        const h = path.join(d, "docker-dir");
+        const units = () => spawnSync("bash", ["-c", 'root_write() { echo "== $1"; cat; }; as_root() { :; }; . "$T_ROOT/modules/73-docker.sh"; docker_units /mnt/Data/Docker'],
+            { encoding: "utf8", env: { ...process.env, T_ROOT: root, NODE_TEST_CONTEXT: "1", DOCKER_HELPER: h } }).stdout;
+        assert.doesNotMatch(units(), /ExecStartPre/, "no helper: no check that could never pass");
+        fs.writeFileSync(h, "#!/bin/bash\n  docker-dir.sh clean\n", { mode: 0o755 });
+        assert.doesNotMatch(units(), /ExecStartPre/, "an older helper without verify");
+        fs.writeFileSync(h, "#!/bin/bash\n  docker-dir.sh verify           (root)\n", { mode: 0o755 });
+        const out = units();
+        for (const n of ["docker", "containerd"]) assert.match(out, new RegExp("== /etc/systemd/system/" + n + "\\.service\\.d/zz-hoangducdt-data\\.conf\\n(?:(?!== )[\\s\\S])*?\\[Service\\]\\nExecStartPre=/usr/lib/hoangducdt/docker-dir verify\\n"));
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    const helper = path.join(root, "..", "hoangducdt-sell", "scripts/docker-dir.sh");
+    if (fs.existsSync(helper)) assert.match(fs.readFileSync(helper, "utf8"), /\\n\\n\[Service\]\\nExecStartPre=%s verify\\n/, "the same lines as the shell's helper");
+});

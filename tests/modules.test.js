@@ -1408,13 +1408,42 @@ test("wallpapers: an update never overwrites or deletes a picture the user chang
         r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(read("W/d.jpg"), "d3", "untouched since the last update: follows the repo again");
         assert.equal(read("W/a.jpg"), "mine-a", "still the user's");
-        fs.rmSync(path.join(state, "wallpapers.stamp"), { force: true });
+        for (const f of ["wallpapers.stamp", "wallpapers.blobs"]) fs.rmSync(path.join(state, f), { force: true });
         put("W/d.jpg", "d4"); put("W/f.jpg", "f3"); git("add", "-A"); git("commit", "-qm", "4");
         r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.equal(read("W/d.jpg"), "d3", "an install from before the stamps: a file that differs from the repo is not proven untouched, kept");
         assert.equal(read("W/f.jpg"), "f3", "a new file of the repo arrives");
         assert.equal(read("W/a.jpg"), "mine-a");
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+function wpSameSize(t, change) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wpss-"));
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const repo = path.join(d, "repo"), home = path.join(d, "home"), pic = path.join(home, "Pictures");
+    fs.mkdirSync(path.join(repo, "W"), { recursive: true }); fs.mkdirSync(home);
+    const git = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+    const go = () => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; WALLPAPER_REPO="file://$T_REPO"; . "$T_ROOT/modules/85-wallpapers.sh"; main`], { encoding: "utf8", env: { ...process.env, T_REPO: repo, HOME: home, DOT_DRY: "0", DOT_STATE: path.join(d, "state"), WALLPAPER_NEED_GB: "0" } });
+    git("init", "-q", "-b", "main");
+    fs.writeFileSync(path.join(repo, "W/a.jpg"), "a1");
+    git("add", "-A"); git("commit", "-qm", "1");
+    let r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+    const f = path.join(pic, "W/a.jpg"), st = fs.statSync(f);
+    fs.writeFileSync(f, "A!");
+    fs.utimesSync(f, st.atime, st.mtime);
+    change(repo);
+    git("add", "-A"); git("commit", "-qm", "2");
+    r = go(); assert.equal(r.status, 0, r.stdout + r.stderr);
+    return f;
+}
+test("wallpapers: a picture the user changed to the same size within the same second is not overwritten by an update (B1, Codex)", t => {
+    const f = wpSameSize(t, repo => fs.writeFileSync(path.join(repo, "W/a.jpg"), "a2"));
+    assert.equal(fs.readFileSync(f, "utf8"), "A!");
+});
+test("wallpapers: a picture the user changed to the same size within the same second is not deleted when the repo drops it (B1, Codex)", t => {
+    const f = wpSameSize(t, repo => { fs.rmSync(path.join(repo, "W/a.jpg")); fs.writeFileSync(path.join(repo, "W/z.jpg"), "z"); });
+    assert.ok(fs.existsSync(f), "deleted");
+    assert.equal(fs.readFileSync(f, "utf8"), "A!");
 });
 
 test("wallpapers: an update whose copy fails is tried again next time (the new commit noted only once in), the download removed, a warning kept (audit 3 R1#3)", () => {

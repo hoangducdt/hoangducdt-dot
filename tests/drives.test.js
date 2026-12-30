@@ -57,3 +57,28 @@ test("installer drives: moving a drive's mount point moves the folders picked on
     assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, { u1: "/mnt/Data" }), null);
     assert.equal(D.remap(v, opts, { u1: "/mnt/Data" }, {}), null);
 });
+
+test("auto drives: labels that clash with a numbered one still get mount points of their own, the same in the module (B15)", () => {
+    const fs = require("node:fs"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const drives = [{ uuid: "A1", label: "Data", fstype: "ext4" }, { uuid: "B2", label: "Data", fstype: "ext4" }, { uuid: "C3", label: "Data_2", fstype: "ext4" }, { uuid: "D4", label: "Data", fstype: "ext4" }];
+    const js = D.autoMounts(drives);
+    assert.equal(new Set(Object.values(js)).size, 4, JSON.stringify(js));
+    const src = fs.readFileSync(path.join(__dirname, "..", "modules/72-drives.sh"), "utf8");
+    const awk = /mapfile -t list < <\(awk -F'\\t' ('[\s\S]*?') <<< "\$det"\)/.exec(src);
+    assert.ok(awk, "the module's naming awk");
+    const det = drives.map(d => ["drive", d.uuid, d.label, d.fstype].join("\t")).join("\n") + "\n";
+    const out = spawnSync("bash", ["-c", "awk -F'\\t' " + awk[1]], { input: det, encoding: "utf8" }).stdout.trim().split("\n");
+    assert.deepEqual(Object.fromEntries(out.map(l => l.split("=/mnt/").map((x, i) => i ? "/mnt/" + x : x))), js);
+});
+
+test("fstab: a commented-out line for the drive is not taken as the drive being there (B6)", () => {
+    const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-fstab-")), f = path.join(d, "fstab");
+    try {
+        const has = uuid => spawnSync("bash", ["-c", '. "$1/lib/common.sh"; . "$1/modules/72-drives.sh"; fstab_has "$2" "$3"', "x", path.join(__dirname, ".."), uuid, f], { encoding: "utf8" }).status;
+        fs.writeFileSync(f, "#UUID=ABCD-1234 /mnt/Old auto defaults 0 0\n  # UUID=EEEE /mnt/E auto defaults 0 0\n\tUUID=FFFF /mnt/F auto defaults 0 0\nUUID=ABCD-12345 /mnt/X auto defaults 0 0\n");
+        assert.equal(has("ABCD-1234"), 1);
+        assert.equal(has("EEEE"), 1);
+        assert.equal(has("FFFF"), 0);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});

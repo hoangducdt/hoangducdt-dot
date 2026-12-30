@@ -6,12 +6,13 @@ function mountName(d) {
 }
 
 function autoMounts(drives) {
-    const m = {}, seen = {};
+    const m = {}, taken = {};
     for (const d of drives || []) {
         if (isWindows(d)) continue;
-        let n = mountName(d);
-        const k = (seen[n] = (seen[n] || 0) + 1);
-        if (k > 1) n += "_" + k;
+        const b = mountName(d);
+        let n = b, k = 1;
+        while (taken[n]) n = b + "_" + (++k);
+        taken[n] = true;
         m[d.uuid] = "/mnt/" + n;
     }
     return m;

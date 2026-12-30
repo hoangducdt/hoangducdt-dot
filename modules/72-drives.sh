@@ -19,6 +19,7 @@
 # hint: DRIVES | Các ổ/phân vùng dữ liệu tự gắn mỗi lần mở máy, và nơi gắn chúng (vd /mnt/Data).
 # hint[en]: DRIVES | The data drives/partitions mounted at every start, and where (e.g. /mnt/Data).
 # hint[zh]: DRIVES | 每次开机自动挂载的数据盘/分区及挂载位置（如 /mnt/Data）。
+fstab_has() { grep -qsE "^[[:space:]]*UUID=$1[[:space:]]" -- "${2:-/etc/fstab}"; }
 drive_writable() {
     local mp="$1" e
     [ -d "$mp" ] && ! [ -w "$mp" ] || return 0
@@ -40,7 +41,7 @@ main() {
         fi
         mapfile -t list < <(awk -F'\t' '$1 == "drive" && tolower($4) !~ /^(ntfs|ntfs3|bitlocker)$/ {
             n = $3; gsub(/[^A-Za-z0-9._-]/, "_", n); if (n == "" || n ~ /^\./) n = $2
-            k = ++seen[n]; if (k > 1) n = n "_" k
+            b = n; k = 1; while (n in taken) n = b "_" (++k); taken[n] = 1
             print $2 "=/mnt/" n }' <<< "$det")
     else
         local rest="${DRIVES:-}"; list=()
@@ -57,7 +58,7 @@ main() {
         fi
         local f="${mp//\\/\\134}"; f="${f// /\\040}"; f="${f//$'\t'/\\011}"
         line="UUID=$uuid $f auto nosuid,nodev,nofail,x-gvfs-show,x-systemd.device-timeout=10s 0 0"
-        if findmnt --fstab -n -S "UUID=$uuid" >/dev/null 2>&1 || grep -qs "UUID=$uuid " /etc/fstab; then
+        if findmnt --fstab -n -S "UUID=$uuid" >/dev/null 2>&1 || fstab_has "$uuid"; then
             info "Đã có trong fstab: %1" "$mp"; continue
         fi
         if findmnt --fstab -n --mountpoint "$mp" >/dev/null 2>&1 || [[ "$used" == *" $mp "* ]]; then

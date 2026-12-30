@@ -2726,6 +2726,13 @@ test("docker: the preview lists everything when the drive is mounted by the same
     assert.match(fs.readFileSync(path.join(root, "packages/dev.txt"), "utf8"), /^docker-buildx$/m);
 });
 
+test("docker: new units drop the shell's old record of where Docker's data was, so a reinstall onto another folder still starts (F1″)", () => {
+    const out = runMod("drives,docker", { DRIVES: "DDDD=/mnt/OMoi", DOCKER_DIR: "/mnt/OMoi/Docker" }, { lsblk: LSBLK, findmnt: "echo /" }, { DOCKER_LIB: "/nonexistent" });
+    const drop = out.indexOf("rm -f -- /etc/hoangducdt/docker-dir.conf"), unit = out.indexOf("var-lib-docker.mount");
+    assert.ok(drop >= 0, out);
+    assert.ok(unit > drop, "the record goes before the units are written");
+});
+
 test("docker: the units ask the shell's helper to check the data folder before Docker starts, only when that helper can (F1′)", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-docker-verify-"));
     try {

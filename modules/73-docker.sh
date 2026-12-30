@@ -93,6 +93,7 @@ docker_dir() {
         case "$fs" in ext4|xfs|btrfs|f2fs|bcachefs|"") ;; *) warn "Ổ chứa %1 có định dạng %2: không giữ được dữ liệu Docker (cần ext4, btrfs, xfs, f2fs hoặc bcachefs)" "$dir" "$fs"; return 1 ;; esac
     fi
     docker_store "$dir" || { warn "Không chuẩn bị được thư mục dữ liệu Docker: %1 (có tệp lạ, liên kết, hoặc dữ liệu không thuộc root)" "$dir"; return 1; }
+    as_root rm -f -- "$DOCKER_ETC/hoangducdt/docker-dir.conf" || return 1
     docker_units "$dir"
 }
 

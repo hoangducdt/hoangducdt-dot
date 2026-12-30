@@ -78,7 +78,7 @@ test("fstab: a commented-out line for the drive is not taken as the drive being 
     const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-fstab-")), f = path.join(d, "fstab");
     try {
-        const has = uuid => spawnSync("bash", ["-c", '. "$1/lib/common.sh"; . "$1/modules/72-drives.sh"; fstab_has "$2" "$3"', "x", path.join(__dirname, ".."), uuid, f], { encoding: "utf8" }).status;
+        const has = uuid => spawnSync("bash", ["-c", '. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/72-drives.sh"; fstab_has "$1" "$2"', "x", uuid, f], { encoding: "utf8", env: { ...process.env, T_ROOT: path.join(__dirname, "..") } }).status;
         fs.writeFileSync(f, "#UUID=ABCD-1234 /mnt/Old auto defaults 0 0\n  # UUID=EEEE /mnt/E auto defaults 0 0\n\tUUID=FFFF /mnt/F auto defaults 0 0\nUUID=ABCD-12345 /mnt/X auto defaults 0 0\n");
         assert.equal(has("ABCD-1234"), 1);
         assert.equal(has("EEEE"), 1);

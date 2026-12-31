@@ -13,6 +13,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 - Quản lý ổ đĩa của Sell có mục và icon trong launcher; v1.0.6 chỉ mở được từ thanh bên trình quản lý tệp và bảng Ổ đĩa.
 - Đổi cỡ phân vùng NTFS mà kiểm lại còn lỗi thì không còn báo nhầm là "chưa đổi cỡ gì".
 - Ổ có tên kết thúc bằng dấu chấm mở đúng thư mục sau khi gắn.
+- Cờ "Khởi động được từ phân vùng này" đặt đúng trên ổ MBR; trên ổ GPT không còn làm sai các cờ khác của phân vùng.
+- Đặt giới hạn tốc độ tải rất chậm không còn làm lượt tải bị ngắt; đổi giới hạn có tác dụng ngay.
 
 ## v1.0.6 — 2026-12-31
 

@@ -8,6 +8,12 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Sửa
+
+- Quản lý ổ đĩa của Sell có mục và icon trong launcher; v1.0.6 chỉ mở được từ thanh bên trình quản lý tệp và bảng Ổ đĩa.
+- Đổi cỡ phân vùng NTFS mà kiểm lại còn lỗi thì không còn báo nhầm là "chưa đổi cỡ gì".
+- Ổ có tên kết thúc bằng dấu chấm mở đúng thư mục sau khi gắn.
+
 ## v1.0.6 — 2026-12-31
 
 ### Thêm

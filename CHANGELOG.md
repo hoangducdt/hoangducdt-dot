@@ -8,6 +8,35 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.7 — 2026-12-31
+
+### Thêm
+
+- Tải xuống: biểu tượng ở khay hệ thống, đóng cửa sổ vẫn còn; menu có tạm dừng, tiếp tục, mở thư mục, thoát.
+- Nút "Tải phương tiện này" trên video cho chọn chất lượng và định dạng.
+
+### Sửa
+
+- Firefox dùng từ trước không hiện nút tải trên trang web. Sau khi cập nhật, đóng hẳn Firefox rồi mở lại.
+- Quản lý ổ đĩa của Sell có mục và icon trong launcher; v1.0.6 chỉ mở được từ thanh bên trình quản lý tệp và bảng Ổ đĩa.
+- Đổi cỡ phân vùng NTFS mà kiểm lại còn lỗi thì không còn báo nhầm là "chưa đổi cỡ gì".
+- Ổ có tên kết thúc bằng dấu chấm mở đúng thư mục sau khi gắn.
+- Cờ "Khởi động được từ phân vùng này" đặt đúng trên ổ MBR; trên ổ GPT không còn làm sai các cờ khác của phân vùng.
+- Trình tải xuống: liên kết mở từ ứng dụng khác không còn mang theo cookie, tên và tài khoản đang gõ dở ở ô Thêm.
+- Trình soạn thảo: "Mở bằng ứng dụng khác…" dùng được; tên tệp có ký tự lạ không bị chạy như lệnh trong lệnh tự đặt; mở hai tệp cùng lúc vào chung một cửa sổ.
+- Trình quản lý tệp: "Mở bằng" có cả app ảnh của Sell; `Ctrl+1` và `Ctrl+2` chuyển tab (đổi kiểu xem: `Ctrl+Shift+1…6`); đóng cửa sổ ngay sau khi đổi thư mục vẫn nhớ chỗ; chữ xem trước theo cỡ chữ đã chọn.
+- "Mở bằng" không mở được thì có thông báo. Quản lý ổ đĩa có nút thử lại khi chương trình nền dừng.
+- Ảnh JPEG, WebP, AVIF, GIF, SVG… mặc định mở bằng trình xem ảnh của Sell như PNG (bản cài mới).
+- Đặt giới hạn tốc độ tải rất chậm không còn làm lượt tải bị ngắt; đổi giới hạn có tác dụng ngay.
+
+### Chưa kiểm trên máy thật
+
+- Cài sạch từ đầu; định dạng và chia USB hay ổ thật: **không dùng với ổ có dữ liệu cần giữ**; sửa gắn ổ lúc khởi động, SMART, ngủ ổ,
+  tắt nguồn, xoá an toàn.
+- Nút tải trên YouTube khi đã đăng nhập và trên trang giới hạn tuổi.
+- Blu-ray, CD nhạc, TV / Chromecast, HDR, eD2k công cộng, máy in thật, trình đăng nhập của Sell, GPU AMD / Intel.
+- Lưu lượng UDP theo từng tiến trình vẫn chưa có vì cần quyền root.
+
 ## v1.0.6 — 2026-12-31
 
 ### Thêm

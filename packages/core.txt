@@ -4,7 +4,6 @@ adw-gtk-theme
 capitaine-cursors
 gnome-keyring
 wl-clipboard
-xdg-desktop-portal-gnome
 xdg-desktop-portal-gtk
 xwayland-satellite
 # Ứng dụng

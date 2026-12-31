@@ -11,6 +11,7 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Đổi
 
 - Bản cài mới không còn chọn cài Nautilus, GNOME Disks và micro cùng các tiện ích của chúng, vì Sell đã có app thay. Máy đang dùng không bị gỡ gì.
+- Bản cài mới không còn cài cổng màn hình của GNOME (`xdg-desktop-portal-gnome`), vì gói đó kéo Nautilus vào máy. Chia sẻ màn hình và cửa sổ dùng cổng của Sell.
 
 ### Sửa
 

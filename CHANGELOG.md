@@ -8,6 +8,31 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.9 — 2027-01-01
+
+### Thêm
+
+- Quản lý tệp: menu chuột phải ở vùng trống của thư mục và ở thanh bên.
+- Game HUD tự hiện FPS với game Vulkan, Proton và OpenGL, không cần tuỳ chọn khởi chạy; thêm công suất CPU trên máy có bộ đếm RAPL.
+- Hồ sơ game hiện tên và ảnh của game thay cho mã số.
+- Nhóm Lập trình cài thêm Orca (khoảng 920 MB).
+- Hộp mật khẩu nói rõ khi tài khoản đang bị khoá tạm và còn mấy phút.
+
+### Đổi
+
+- Mở game Steam từ Sell: trang của game trong Steam hiện trước, rồi game mới mở, chậm hơn khoảng 2 giây.
+- Trang phòng thảo luận đòi mã cả khi mở trên chính máy đó; `serve` in ra địa chỉ có sẵn mã.
+- Gỡ Sell thì gỡ luôn bộ đo FPS và dịch vụ đo công suất CPU.
+
+### Sửa
+
+- Onimusha: Way of the Sword mở từ Sell không còn đen màn hình trong 15 lần thử. Đây là cách tránh: mở game từ nơi khác vẫn có thể bị.
+- Gõ dấu bằng bộ gõ không còn làm nhảy thông báo "Bàn phím".
+- Định dạng USB không còn hỏi mật khẩu vô cớ.
+- Bấm "Dừng chia sẻ" rồi thì ứng dụng muốn chia sẻ lại phải hỏi. Trình duyệt không còn hỏi hai lần cho một lần chia sẻ.
+- Ghi ảnh đĩa: ổ bị đổi trong lúc hỏi mật khẩu thì dừng, không ghi lên ổ khác.
+- Thư mục có `%` trong tên mở đúng chỗ từ thanh bên của Quản lý tệp.
+
 ## v1.0.8 — 2026-12-31
 
 ### Thêm

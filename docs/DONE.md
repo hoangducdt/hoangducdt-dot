@@ -64,6 +64,7 @@
 - [x] `5.10` Phần bộ cài cho đợt tính năng shell 2026-12-14: CSDL plocate + `plocate-updatedb.timer` (tìm tệp `@`), module vân tay cài `fprintd` khi có đầu đọc (2026-12-14, chưa kiểm chứng trên máy thật) → `docs/5.10-sell-batch-support.md`
 - [x] `5.11` OneDrive: chỉ còn OneDrive của shell — module OneDrive cài nhóm `onedrive` của shell, bỏ client cũ / OneDriveGUI / rclone, tắt chúng trên máy cũ (2026-12-19, chưa kiểm chứng bằng một lần cài thật) → `docs/5.11-sell-onedrive.md`
 - [x] `5.12` Phần Docker trong bộ cài: chọn thư mục dữ liệu, chạy sau khi gắn ổ (2026-12-25; mã + test, chưa cài thật) → `docs/5.12-docker-part.md`
+- [x] `5.13` Bộ cài theo kịp các app riêng của shell: bỏ gói đã có app thay, PNG mở bằng shell, `sell-drive` (2026-12-31; cài sạch trên máy thật) → `docs/5.13-follow-sell-apps.md`
 - [x] `4.17` Rule ngôn ngữ + tài liệu ba bản đồng bộ — việc chung, nhật ký ở repo shell (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` Kiểm tra máy trước khi cài: báo đủ thứ thiếu (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), không cài dở (2026-12-06) → `docs/4.18-preflight-system.md`
 - [x] `4.19` Gỡ terminal/zsh/yay và đổi shell đăng nhập thành tuỳ chọn, mặc định giữ nguyên (2026-12-06) → `docs/4.19-optional-removals.md`
@@ -84,6 +85,7 @@
 - [x] `4.36` Sửa lỗi audit lần 10 — bộ cài: HIGH 3, MEDIUM 5, LOW 4 (hook Qt, Vulkan khi không nhận ra GPU, .NET, preflight, tự chạy lần đầu, LocalSend ufw, `untrusted` bị ngắt, `dot_seal`) (2026-12-17, test fail trước; CI đủ trên máy) → `docs/4.36-audit10-fixes.md`
 - [x] `4.37` Sửa lỗi audit lần 11 — bộ cài: HIGH, MEDIUM, LOW (DNS qua systemd-resolved, git-guard, CI npm, quyền I2C của RGB, bước đăng nhập OneDrive…) (2026-12-20, test fail trước; CI đủ trên máy) → `docs/4.37-audit11-fixes.md`
 - [x] `4.38` Sửa lỗi audit lần 12 — bộ cài: HIGH 2, MEDIUM 8, LOW 10 (root không chạy tệp của thư mục nhà, SDK .NET, gói mới của shell khi cập nhật, `--repair --set`…) (2026-12-22) → `docs/4.38-audit12-fixes.md`
+- [x] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5 — phần bộ cài (hình nền, tệp home chép) (2026-12-31; cài sạch trên máy thật, cập nhật thật chưa kiểm chứng) → `docs/4.43-review-v105.md`
 - [x] `4.42` `HIGH` Sửa lỗi công cụ của repo: `comments.js` treo và làm hỏng mã, git-guard bật hook của repo khác, clone trên Windows hỏng hook (2026-12-27, có test) → `docs/4.42-repo-tool-fixes.md`
 - [x] `4.41` Phòng thảo luận nhiều agent (`scripts/agent-room`) và quy tắc nhiều phiên cùng làm một việc (2026-12-27, có test) → `docs/4.41-agent-room.md`
 - [x] `4.40` Sửa lỗi audit lần 14 — phần Docker của bộ cài: HIGH 1, MEDIUM 6, LOW 3 (`--restore` gỡ được unit Docker và nói dữ liệu ở đâu, tệp đánh dấu là liên kết, chạy lại không báo sai, `docker-buildx`…) (2026-12-25, có test) → `docs/4.40-audit14-fixes.md`

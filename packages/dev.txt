@@ -1,6 +1,7 @@
 # Lập trình
 visual-studio-code-bin
 rider
+stably-orca-bin # Orca (stablyai): chạy nhiều agent viết code, mỗi agent một worktree
 github-cli
 # .NET 11 / 10 (Arch) và 9 (AUR, bản Microsoft) — modules/60-dev.sh thêm SDK 10.0.4xx của Microsoft
 dotnet-sdk

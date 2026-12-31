@@ -10,6 +10,7 @@ const MAP = {
     "krita": { theme: ["krita", "org.kde.krita"], sym: "brush" },
     "krita-plugin-gmic": { theme: ["krita"], sym: "extension" },
     "visual-studio-code-bin": { theme: ["visual-studio-code", "vscode", "code"], sym: "code" },
+    "stably-orca-bin": { theme: ["stably-orca"], sym: "code" },
     "rider": { theme: ["rider", "jetbrains-rider"], sym: "code_blocks" },
     "github-cli": { theme: [], sym: "terminal" },
     "dotnet-sdk": { theme: [], sym: "data_object" },

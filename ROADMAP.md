@@ -21,7 +21,7 @@
 
 ## 1. Kiến trúc lõi & Cài đặt hệ thống (Shell / Installer)
 
-- [ ] `5.13` `MEDIUM` Bộ cài theo kịp các app riêng của shell: bỏ gói đã có app thay, PNG mở bằng shell, `sell-drive`, không tự bật nhóm `cliphist` / `loginmanager` (gộp sau PR app của shell) → `docs/5.13-follow-sell-apps.md`
+- [ ] `5.14` `LOW` Giao diện app Qt: so `gtk3`, `xdgdesktopportal`, `qt6ct` để hộp chọn tệp của Sell hiện cả trong app Qt → `docs/5.14-qt-platform-theme.md`
 
 ## 2. Cấu hình Niri & Wayland Session (Dotfiles)
 
@@ -33,7 +33,7 @@
 
 ## 4. Sửa lỗi audit
 
-- [ ] `4.43` `HIGH` Rà soát 4 bên trước v1.0.5 — phần bộ cài (hình nền, tệp home chép) → `docs/4.43-review-v105.md`
+- *(không có việc đang mở — đã xong: `docs/DONE.md`)*
 
 ## 5. Tối ưu & Kiểm định trước Release
 

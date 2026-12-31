@@ -21,7 +21,7 @@
 
 ## 1. 核心架构与系统安装（Shell / Installer）
 
-- [ ] `5.13` `MEDIUM` 安装程序跟上 shell 自带的应用：移除已有应用取代的软件包、PNG 用 shell 打开、`sell-drive`、不自动开启 `cliphist` / `loginmanager` 组（在 shell 应用 PR 之后合并）→ `docs/5.13-follow-sell-apps.Zh.md`
+- [ ] `5.14` `LOW` Qt 应用外观：比较 `gtk3`、`xdgdesktopportal`、`qt6ct`，让 Sell 的文件选择器也出现在 Qt 应用中 → `docs/5.14-qt-platform-theme.Zh.md`
 
 ## 2. Niri 配置与 Wayland 会话（Dotfiles）
 
@@ -33,7 +33,7 @@
 
 ## 4. 审计修复
 
-- [ ] `4.43` `HIGH` v1.0.5 之前的四方审查 — 安装器部分（壁纸、复制型 home 文件）→ `docs/4.43-review-v105.Zh.md`
+- *（无进行中的工作——已完成：`docs/DONE.md`）*
 
 ## 5. 优化与发布前审核
 

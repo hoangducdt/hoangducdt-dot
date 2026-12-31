@@ -189,7 +189,7 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 
 | Phần | Gói AUR |
 | --- | --- |
-| Hệ thống lõi | `nautilus-open-any-terminal`, `fcitx5-lotus-bin` |
+| Hệ thống lõi | `fcitx5-lotus-bin` |
 | Bộ gõ Lotus | `fcitx5-lotus-bin` |
 | Ứng dụng | `microsoft-edge-stable-bin` |
 | Game | `proton-ge-custom-bin` |
@@ -257,7 +257,7 @@ hoặc `Mod+Shift+Esc`.
 | Phím | Việc |
 | --- | --- |
 | Mod+Return | kitty |
-| Mod+B / Mod+E | Firefox / Nautilus |
+| Mod+B / Mod+E | Firefox / Trình quản lý tệp của Sell |
 | Mod+Space (hoặc Mod+Ctrl+Return) | Launcher |
 | Mod+Shift+S | Settings của shell (`Mod+,` ở đây là gộp cửa sổ vào cột) |
 | Mod+Alt+L | Khoá màn hình |

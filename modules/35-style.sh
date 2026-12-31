@@ -3,11 +3,11 @@
 # desc: Giao diện tối cho ứng dụng, con trỏ chuột và phông chữ; plugin fish, tuỳ chọn dùng fish làm shell đăng nhập.
 # desc[en]: Dark look for apps, mouse cursor and fonts; fish plugins, optionally fish as the login shell.
 # desc[zh]: 应用深色外观、鼠标指针与字体；fish 插件，可选将 fish 设为登录 shell。
-# detail: GTK tối (adw-gtk3-dark), con trỏ capitaine, phông mono; Nautilus mở thư mục + ghim Tải về/Tài liệu/Nhạc/Ảnh/Video; Nautilus mở terminal bằng kitty; tuỳ chọn: fish làm shell đăng nhập (+ fisher)
+# detail: GTK tối (adw-gtk3-dark), con trỏ capitaine, phông mono; ghim Tải về/Tài liệu/Nhạc/Ảnh/Video trong hộp chọn tệp GTK; tuỳ chọn: fish làm shell đăng nhập (+ fisher)
 # title[en]: Look & fish shell
-# detail[en]: Dark GTK (adw-gtk3-dark), capitaine cursors, mono font; Nautilus opens kitty as its terminal; optional: fish as the login shell (+ fisher)
+# detail[en]: Dark GTK (adw-gtk3-dark), capitaine cursors, mono font; Downloads/Documents/Music/Pictures/Videos pinned in GTK file dialogs; optional: fish as the login shell (+ fisher)
 # title[zh]: 外观与 fish shell
-# detail[zh]: 深色 GTK（adw-gtk3-dark）、capitaine 光标、等宽字体；Nautilus 使用 kitty 作为终端；可选：fish 为登录 shell（+ fisher）
+# detail[zh]: 深色 GTK（adw-gtk3-dark）、capitaine 光标、等宽字体；在 GTK 文件对话框中固定下载/文档/音乐/图片/视频；可选：fish 为登录 shell（+ fisher）
 # option: LOGIN_SHELL | choice:keep,fish | keep | Shell đăng nhập
 # label[en]: LOGIN_SHELL | Login shell
 # label[zh]: LOGIN_SHELL | 登录 shell
@@ -38,11 +38,10 @@ main() {
         look_set $i cursor-theme capitaine-cursors || bad+=(cursor-theme)
         look_set $i cursor-size 24 || bad+=(cursor-size)
         look_set $i monospace-font-name 'JetBrainsMono Nerd Font 11' || bad+=(monospace-font-name)
-        look_set com.github.stunkymonkey.nautilus-open-any-terminal terminal kitty || true
         [ ${#bad[@]} = 0 ] || soft_fail "Không đặt được giao diện ứng dụng: %1" "${bad[*]}"
     fi
     command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
-    run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh" "${DOT_REPO:-$DOT}"
+    run bash "$DOT/scripts/gtk-bookmarks.sh" || warn "Không ghim được thư mục trong hộp chọn tệp — chạy: %1/scripts/gtk-bookmarks.sh" "${DOT_REPO:-$DOT}"
     local fish
     fish="$(command -v fish || true)"
     if [ "${LOGIN_SHELL:-keep}" = fish ] && [ -n "$fish" ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then

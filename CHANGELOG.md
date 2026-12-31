@@ -8,6 +8,14 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Đổi
+
+- Bản cài mới không còn chọn cài Nautilus, GNOME Disks và micro cùng các tiện ích của chúng, vì Sell đã có app thay. Máy đang dùng không bị gỡ gì.
+
+### Sửa
+
+- Thư mục, tệp nén, ISO, ảnh đĩa, tệp chữ và mã nguồn, PDF, video, nhạc, torrent mặc định mở bằng app của Sell. Trước đây thư mục mở bằng Nautilus, ISO bằng GNOME Disks, còn tệp chữ được gán cho micro.
+
 ## v1.0.7 — 2026-12-31
 
 ### Thêm

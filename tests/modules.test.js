@@ -2565,7 +2565,7 @@ test("onedrive: the shell's group installed and built, its service on; the older
     try {
         const sell = path.join(d, "sell"), log = path.join(d, "log"), bin = path.join(d, "bin");
         fs.mkdirSync(path.join(sell, "scripts"), { recursive: true }); fs.mkdirSync(bin);
-        fs.writeFileSync(path.join(sell, "scripts/install.sh"), `[ "$*" = "--list onedrive" ] && printf 'go\\nfuse3\\nnautilus-python\\n'\n`);
+        fs.writeFileSync(path.join(sell, "scripts/install.sh"), `[ "$*" = "--list onedrive" ] && printf 'go\\nfuse3\\n'\n`);
         fs.writeFileSync(path.join(sell, "scripts/onedrive-build.sh"), `echo build >> "${log}"\n`);
         fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/sh\necho "systemctl $*" >> "${log}"\ncase "$*" in *is-enabled*rclone-onedrive*) exit 0;; *is-enabled*|*is-active*) exit 1;; esac\n`, { mode: 0o755 });
         const as = path.join(d, ".config/niri/cfg/autostart.local.kdl");
@@ -2575,8 +2575,8 @@ test("onedrive: the shell's group installed and built, its service on; the older
             { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: d, SELL_DIR: sell, DOT_DRY: "0" } });
         assert.equal(r.status, 0, r.stdout + r.stderr);
         const calls = fs.readFileSync(log, "utf8").trim().split("\n");
-        assert.ok(calls.includes("pkg go fuse3 nautilus-python"), calls.join("\n"));
-        assert.ok(calls.indexOf("build") > calls.indexOf("pkg go fuse3 nautilus-python"));
+        assert.ok(calls.includes("pkg go fuse3"), calls.join("\n"));
+        assert.ok(calls.indexOf("build") > calls.indexOf("pkg go fuse3"));
         assert.ok(calls.includes("systemctl --user enable sell-onedrive.service"));
         assert.ok(calls.includes("systemctl --user disable --now rclone-onedrive.service"));
         assert.ok(!calls.includes("systemctl --user disable --now onedrive.service"), "not on: left alone");

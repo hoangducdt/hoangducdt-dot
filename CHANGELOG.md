@@ -8,6 +8,38 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.6 — 2026-12-31
+
+### Thêm
+
+- Quản lý ổ đĩa trong Sell: định dạng cả ổ hoặc từng phân vùng (ext4, btrfs, XFS, FAT32, exFAT, NTFS, F2FS, swap), tạo, xoá, đổi cỡ,
+  mã hoá LUKS, lưu và phục hồi ảnh đĩa, đo tốc độ. Mở từ thanh bên trình quản lý tệp.
+- Trình tải xuống: torrent và magnet, video từ trang web, FTP, liên kết eD2k (cần nhóm gói `ed2k`), chuyển tiếp từ trình duyệt.
+- Trình phát, âm lượng, giải nén, so sánh tệp và màn hiệu năng có thêm các tính năng còn thiếu so với VLC, pavucontrol, Ark, Meld
+  và Mission Center.
+
+### Đổi
+
+- Tên các ứng dụng của Sell không còn đuôi "(Sell)".
+
+### Sửa
+
+- Ổ USB vừa cắm hiện ở thanh bên trình quản lý tệp, bấm vào là gắn và mở.
+- Phím mở terminal, trình duyệt và trình quản lý tệp theo Ứng dụng mặc định, không còn gọi cứng Kitty, Firefox, Nautilus.
+- Thư mục đám mây mở danh sách nhanh hơn.
+
+### Chưa kiểm trên máy thật
+
+- Định dạng và chia ổ mới chạy trên ổ ảo, chưa chạy trên USB hay ổ thật: **không dùng với ổ có dữ liệu cần giữ**. Chưa thử sửa gắn ổ lúc
+  khởi động, SMART, ngủ ổ, tắt nguồn, xoá an toàn. GNOME Disks vẫn được cài.
+- Blu-ray, CD nhạc, phát lên TV / Chromecast, HDR, mạng eD2k công cộng, tải bằng đăng nhập của trình duyệt, màn hiệu năng với GPU AMD / Intel.
+- Lưu lượng UDP theo từng tiến trình chưa có vì cần quyền root.
+
+### Đính chính v1.0.5
+
+- v1.0.5 bỏ khỏi bộ cài Ghost Downloader, VLC, pavucontrol, Ark, Meld và Mission Center khi app riêng của Sell chưa đủ tính
+  năng của chúng, và ghi chú phát hành không nêu tên các app đã bỏ. v1.0.6 bổ sung các phần còn thiếu đó.
+
 ## v1.0.5 — 2026-12-30
 
 ### Thêm

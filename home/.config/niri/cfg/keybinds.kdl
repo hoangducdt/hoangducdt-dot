@@ -11,9 +11,9 @@ binds {
     Mod+Shift+ESCAPE                     { show-hotkey-overlay; }
 
     // ─── Applications ───
-    Mod+Return                          hotkey-overlay-title="Open Terminal: Kitty" { spawn "kitty"; }
-    Mod+B                               hotkey-overlay-title="Open Browser: firefox" { spawn "firefox"; }
-    Mod+E                               hotkey-overlay-title="File Manager: Nautilus" { spawn "nautilus"; }
+    Mod+Return                          hotkey-overlay-title="Open Terminal" { spawn "xdg-terminal-exec"; }
+    Mod+B                               hotkey-overlay-title="Open Browser" { spawn-sh "exec gtk-launch \"$(xdg-settings get default-web-browser)\""; }
+    Mod+E                               hotkey-overlay-title="File Manager" { spawn-sh "exec xdg-open \"$HOME\""; }
 
     // ─── Shell ───
     Mod+Shift+S                         hotkey-overlay-title="Shell Settings" { spawn "qs" "-c" "hoangducdt" "ipc" "call" "shell" "settings"; }

@@ -3,7 +3,7 @@ set -uo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/common.sh
 . "$DOT/lib/common.sh"
-pkg="${1:-nautilus-open-any-terminal}"
+pkg="${1:-fcitx5-lotus-bin}"
 [ "$(id -u)" -ne 0 ] || { echo "as the user, not root" >&2; exit 2; }
 sudo -v || exit 1
 if sudo -n true 2>/dev/null; then echo "sudo ticket: valid in this shell"; else echo "no sudo ticket" >&2; exit 1; fi

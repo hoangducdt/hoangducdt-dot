@@ -180,7 +180,7 @@ sudo 凭据：`paru -G` 只下载 PKGBUILD，依赖从仓库安装（读取 `.SR
 
 | 部分 | AUR 软件包 |
 | --- | --- |
-| 核心系统 | `nautilus-open-any-terminal`、`fcitx5-lotus-bin` |
+| 核心系统 | `fcitx5-lotus-bin` |
 | Lotus 输入法 | `fcitx5-lotus-bin` |
 | 应用程序 | `microsoft-edge-stable-bin` |
 | 游戏 | `proton-ge-custom-bin` |
@@ -244,7 +244,7 @@ Qt 变化后机器不会自行重新构建（无人在场时不运行 AUR 的 PK
 | 按键 | 作用 |
 | --- | --- |
 | Mod+Return | kitty |
-| Mod+B / Mod+E | Firefox / Nautilus |
+| Mod+B / Mod+E | Firefox / Sell 文件管理器 |
 | Mod+Space（或 Mod+Ctrl+Return） | 启动器 |
 | Mod+Shift+S | 外壳的 Settings（这里 `Mod+,` 用于把窗口并入列） |
 | Mod+Alt+L | 锁屏 |

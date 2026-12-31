@@ -197,7 +197,7 @@ repos, the packages that come from the AUR are:
 
 | Part | AUR packages |
 | --- | --- |
-| Core system | `nautilus-open-any-terminal`, `fcitx5-lotus-bin` |
+| Core system | `fcitx5-lotus-bin` |
 | Lotus input method | `fcitx5-lotus-bin` |
 | Apps | `microsoft-edge-stable-bin` |
 | Games | `proton-ge-custom-bin` |
@@ -265,7 +265,7 @@ Settings → Shortcuts, or `Mod+Shift+Esc`.
 | Key | Action |
 | --- | --- |
 | Mod+Return | kitty |
-| Mod+B / Mod+E | Firefox / Nautilus |
+| Mod+B / Mod+E | Firefox / Sell's file manager |
 | Mod+Space (or Mod+Ctrl+Return) | Launcher |
 | Mod+Shift+S | Shell Settings (`Mod+,` here moves a window into the column) |
 | Mod+Alt+L | Lock the screen |

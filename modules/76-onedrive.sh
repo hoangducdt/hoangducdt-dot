@@ -3,11 +3,11 @@
 # desc: Toàn bộ OneDrive trong một thư mục: tệp chỉ tải khi mở, giữ trên máy khi cần (đăng nhập trong Cài đặt).
 # desc[en]: All of OneDrive in a folder: files download only when opened, kept on this computer when you want (sign in from Settings).
 # desc[zh]: 整个 OneDrive 位于一个文件夹中：文件仅在打开时下载，需要时可保留在本机（在“设置”中登录）。
-# detail: OneDrive của shell: thư mục ~/OneDrive hoặc nơi bạn chọn, biểu tượng trên khay, menu trong Nautilus; đăng nhập tài khoản Microsoft trong Cài đặt
+# detail: OneDrive của shell: thư mục ~/OneDrive hoặc nơi bạn chọn, biểu tượng trên khay; đăng nhập tài khoản Microsoft trong Cài đặt
 # title[en]: OneDrive
-# detail[en]: The shell's OneDrive: the ~/OneDrive folder or one you pick, a tray icon, a menu in Nautilus; sign in to your Microsoft account in Settings
+# detail[en]: The shell's OneDrive: the ~/OneDrive folder or one you pick, a tray icon; sign in to your Microsoft account in Settings
 # title[zh]: OneDrive
-# detail[zh]: 桌面外壳自带的 OneDrive：~/OneDrive 或你选择的文件夹、托盘图标、Nautilus 菜单；在“设置”中登录 Microsoft 账户
+# detail[zh]: 桌面外壳自带的 OneDrive：~/OneDrive 或你选择的文件夹、托盘图标；在“设置”中登录 Microsoft 账户
 # option: ONEDRIVE_DIR | dir | | Thư mục OneDrive (trống = ~/OneDrive)
 # label[en]: ONEDRIVE_DIR | OneDrive folder (empty = ~/OneDrive)
 # label[zh]: ONEDRIVE_DIR | OneDrive 文件夹（留空 = ~/OneDrive）

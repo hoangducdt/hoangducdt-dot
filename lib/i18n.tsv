@@ -358,7 +358,7 @@ Quickshell được build trên bản Qt khác — build lại cho khớp Qt c�
 Liên kết cấu hình (bản cũ → %1)	Linking config (old version → %1)	链接配置（旧版本 → %1）
 %1 không phải JSON hợp lệ — bỏ qua	%1 is not valid JSON — skipped	%1 不是有效的 JSON — 已跳过
 Không tạo được %1	Could not create %1	无法创建 %1
-Không ghim được thư mục trong Nautilus — chạy: %1/scripts/gtk-bookmarks.sh	Could not pin the folder in Nautilus — run: %1/scripts/gtk-bookmarks.sh	无法在 Nautilus 中固定该目录 — 请运行：%1/scripts/gtk-bookmarks.sh
+Không ghim được thư mục trong hộp chọn tệp — chạy: %1/scripts/gtk-bookmarks.sh	Could not pin the folders in file dialogs — run: %1/scripts/gtk-bookmarks.sh	无法在文件对话框中固定这些目录 — 请运行：%1/scripts/gtk-bookmarks.sh
 fish làm shell mặc định	fish as the default shell	将 fish 设为默认 shell
 Không đổi được shell — chạy: chsh -s %1	Could not change the shell — run: chsh -s %1	无法更改 shell — 请运行：chsh -s %1
 Không cài được plugin fish (cần mạng) — chạy lại: fisher update	Could not install fish plugins (network needed) — run again: fisher update	无法安装 fish 插件（需要网络）— 请重新运行：fisher update

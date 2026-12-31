@@ -11,9 +11,10 @@
 # default: off
 # group: Ứng dụng
 WP_STATE="${DOT_STATE:-$HOME/.local/state/hoangducdt-dot}"
+wp_mark() { printf '%s\n' "$1" > "$WP_STATE/wallpapers.rev.new" && mv -f -- "$WP_STATE/wallpapers.rev.new" "$WP_STATE/wallpapers.rev"; }
 wp_note() {
-    mkdir -p "$WP_STATE" &&
-        ugit -C "$1" rev-parse HEAD > "$WP_STATE/wallpapers.rev" &&
+    local head
+    mkdir -p "$WP_STATE" && head="$(ugit -C "$1" rev-parse HEAD)" && wp_mark "$head" &&
         ugit -C "$1" ls-files -z > "$WP_STATE/wallpapers.files" &&
         wp_blobs "$1" > "$WP_STATE/wallpapers.blobs" &&
         rm -rf "$1/.git" && rm -f -- "$WP_STATE/wallpapers.stamp"
@@ -121,7 +122,7 @@ wp_sync() {
             else kept=$((kept + 1)); fi
         done < <(comm -z -23 <(sort -z "$list") <(sort -z "$new"))
         [ "$kept" = 0 ] || info "Giữ %1 tệp trong %2 mà bạn đã sửa hoặc tự thêm (không ghi đè, không xoá)" "$kept" "$dir"
-        mv -f "$new" "$list" && mv -f "$blobs" "$WP_STATE/wallpapers.blobs" && printf '%s\n' "$commit" > "$rev" && rm -f -- "$WP_STATE/wallpapers.stamp"
+        mv -f "$new" "$list" && mv -f "$blobs" "$WP_STATE/wallpapers.blobs" && wp_mark "$commit" && rm -f -- "$WP_STATE/wallpapers.stamp"
     elif [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
         info "Tải hình nền (%1) — repo lớn, có thể lâu" "$WALLPAPER_REPO"
         dry || wp_room "$dir" || return 0

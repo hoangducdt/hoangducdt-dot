@@ -1417,6 +1417,13 @@ test("wallpapers: an update never overwrites or deletes a picture the user chang
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+test("wallpapers: the version mark is swapped in whole, so a power cut never leaves an empty one that stops updates for good", () => {
+    const m = fs.readFileSync(path.join(root, "modules/85-wallpapers.sh"), "utf8");
+    assert.doesNotMatch(m, /> "(\$rev|\$WP_STATE\/wallpapers\.rev)"/);
+    assert.equal(m.match(/wp_mark "/g).length, 2);
+    assert.match(m, /^wp_mark\(\) \{ .*> "\$WP_STATE\/wallpapers\.rev\.new" && mv -f -- "\$WP_STATE\/wallpapers\.rev\.new" "\$WP_STATE\/wallpapers\.rev"; \}$/m);
+});
+
 function wpSameSize(t, change) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-wpss-"));
     t.after(() => fs.rmSync(d, { recursive: true, force: true }));

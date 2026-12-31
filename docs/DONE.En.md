@@ -64,6 +64,7 @@
 - [x] `5.10` Installer part for the shell feature round of 2026-12-14: plocate database + `plocate-updatedb.timer` (`@` file search), fingerprint module installs `fprintd` when a reader is present (2026-12-14, not verified on a real machine) → `docs/5.10-sell-batch-support.md`
 - [x] `5.11` Only the shell’s OneDrive remains — the OneDrive module installs the shell’s `onedrive` group, drops the old client, OneDriveGUI and rclone, and disables them on existing installations (2026-12-19, not yet verified with a real installation) → `docs/5.11-sell-onedrive.md`
 - [x] `5.12` Docker part in the installer: choose the data folder, run after the drives are mounted (2026-12-25; code + tests, no real install yet) → `docs/5.12-docker-part.En.md`
+- [x] `5.13` The installer keeps up with the shell's own apps: drop packages an app replaces, PNG opens in the shell, `sell-drive` (2026-12-31; clean install on a real machine) → `docs/5.13-follow-sell-apps.En.md`
 - [x] `4.17` Language rule + three synchronized documentation versions — shared work, log in the shell repo (2026-12-06) → `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` Pre-install system check: reports everything missing (CachyOS, kernel, limine, btrfs, snapper, niri ≥ 26.04), never half-installs (2026-12-06) → `docs/4.18-preflight-system.md`
 - [x] `4.19` Removing terminals/zsh/yay and changing the login shell become options, default: leave as is (2026-12-06) → `docs/4.19-optional-removals.md`
@@ -84,6 +85,7 @@
 - [x] `4.36` Audit 10 fixes — installer: HIGH 3, MEDIUM 5, LOW 4 (Qt hook, Vulkan when the GPU is not recognised, .NET, preflight, first-login autostart, LocalSend ufw, interrupted `untrusted`, `dot_seal`) (2026-12-17, tests failed first, full CI run locally) → `docs/4.36-audit10-fixes.En.md`
 - [x] `4.37` Audit round 11 fixes — installer: HIGH, MEDIUM, LOW (DNS through systemd-resolved, git-guard, CI npm, RGB's I2C access, the OneDrive sign-in step…) (2026-12-20, tests failed first, full CI run locally) → `docs/4.37-audit11-fixes.En.md`
 - [x] `4.38` Audit 12 fixes — installer: HIGH 2, MEDIUM 8, LOW 10 (root runs no file from the home, .NET SDK, the shell's new packages on update, `--repair --set`…) (2026-12-22) → `docs/4.38-audit12-fixes.En.md`
+- [x] `4.43` `HIGH` Four-party review before v1.0.5 — installer part (wallpapers, copied home files) (2026-12-31; clean install on a real machine, a real update not verified) → `docs/4.43-review-v105.En.md`
 - [x] `4.42` `HIGH` Repo tool fixes: `comments.js` hung and corrupted code, git-guard switched on another repo's hooks, hooks broken in a Windows clone (2026-12-27, with tests) → `docs/4.42-repo-tool-fixes.En.md`
 - [x] `4.41` Discussion room for several agents (`scripts/agent-room`) and rules for several sessions on one job (2026-12-27, with tests) → `docs/4.41-agent-room.En.md`
 - [x] `4.40` Audit 14 fixes — the installer's Docker part: HIGH 1, MEDIUM 6, LOW 3 (`--restore` removes the Docker units and says where the data is, a marker file that is a link, no false warning on a second run, `docker-buildx`…) (2026-12-25, with tests) → `docs/4.40-audit14-fixes.En.md`

@@ -64,6 +64,7 @@
 - [x] `5.10` 面向 2026-12-14 shell 功能批次的安装器部分：plocate 数据库 + `plocate-updatedb.timer`（`@` 文件搜索），检测到读取器时指纹模块安装 `fprintd`（2026-12-14，未在真机验证）→ `docs/5.10-sell-batch-support.md`
 - [x] `5.11` OneDrive：仅保留 shell 内置的 OneDrive — OneDrive 模块安装 shell 的 `onedrive` 组，移除对旧客户端、OneDriveGUI 和 rclone 的支持，并在已安装旧版的机器上禁用它们（2026-12-19，尚未通过实际安装验证）→ `docs/5.11-sell-onedrive.md`
 - [x] `5.12` 安装程序中的 Docker 部分：选择数据文件夹，在挂载磁盘后运行（2026-12-25；代码 + 测试，尚未真实安装）→ `docs/5.12-docker-part.Zh.md`
+- [x] `5.13` 安装程序跟上 shell 自带的应用：移除已有应用取代的软件包、PNG 用 shell 打开、`sell-drive`（2026-12-31；真机全新安装） → `docs/5.13-follow-sell-apps.Zh.md`
 - [x] `4.17` 语言规则 + 三个版本同步的文档 — 共同工作，日志在 shell 仓库（2026-12-06）→ `../hoangducdt-sell/docs/4.23-three-languages.md`
 - [x] `4.18` 安装前检查系统：报告所有缺失项（CachyOS、内核、limine、btrfs、snapper、niri ≥ 26.04），不半途安装（2026-12-06）→ `docs/4.18-preflight-system.md`
 - [x] `4.19` 移除终端/zsh/yay 与更改登录 shell 变为可选项，默认保持不变（2026-12-06）→ `docs/4.19-optional-removals.md`
@@ -84,6 +85,7 @@
 - [x] `4.36` 第 10 次审核修复 — 安装器：HIGH 3、MEDIUM 5、LOW 4（Qt 钩子、未识别 GPU 时的 Vulkan、.NET、预检、首次登录自启动、LocalSend ufw、`untrusted` 中断、`dot_seal`）（2026-12-17，测试先失败；本机跑完全部 CI 检查） → `docs/4.36-audit10-fixes.Zh.md`
 - [x] `4.37` 第 11 轮审计修复——安装程序：HIGH、MEDIUM、LOW（经 systemd-resolved 的 DNS、git-guard、CI npm、RGB 的 I2C 访问、OneDrive 登录步骤…）（2026-12-20，测试先失败；本机跑完全部 CI 检查） → `docs/4.37-audit11-fixes.Zh.md`
 - [x] `4.38` 第 12 次审计修复——安装器：HIGH 2、MEDIUM 8、LOW 10（root 不运行主文件夹中的文件、.NET SDK、更新时外壳的新软件包、`--repair --set`…）（2026-12-22） → `docs/4.38-audit12-fixes.Zh.md`
+- [x] `4.43` `HIGH` v1.0.5 之前的四方审查 — 安装器部分（壁纸、复制型 home 文件）（2026-12-31；真机全新安装，真实更新未验证） → `docs/4.43-review-v105.Zh.md`
 - [x] `4.42` `HIGH` 修复仓库工具：`comments.js` 卡死并破坏代码、git-guard 启用其他仓库的 hook、Windows clone 中 hook 损坏（2026-12-27，有测试）→ `docs/4.42-repo-tool-fixes.Zh.md`
 - [x] `4.41` 多 agent 讨论室（`scripts/agent-room`）与多个会话协作的规则（2026-12-27，有测试）→ `docs/4.41-agent-room.Zh.md`
 - [x] `4.40` 第 14 次审计修复——安装器的 Docker 部分：HIGH 1、MEDIUM 6、LOW 3（`--restore` 可移除 Docker unit 并说明数据位置、标记文件为链接、再次运行不再误报、`docker-buildx`…）（2026-12-25，有测试） → `docs/4.40-audit14-fixes.Zh.md`

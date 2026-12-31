@@ -201,7 +201,7 @@ repos, the packages that come from the AUR are:
 | Lotus input method | `fcitx5-lotus-bin` |
 | Apps | `microsoft-edge-stable-bin` |
 | Games | `proton-ge-custom-bin` |
-| Development | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
+| Development | `visual-studio-code-bin`, `rider`, `stably-orca-bin`, `playwright-cli`, `powershell-bin` |
 | Codex | `chatgpt-desktop` |
 | Antigravity | `antigravity`, `antigravity-cli` |
 

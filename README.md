@@ -193,7 +193,7 @@ TTY (không dùng được vé, không `--syncdeps`), rồi chính bộ cài `pa
 | Bộ gõ Lotus | `fcitx5-lotus-bin` |
 | Ứng dụng | `microsoft-edge-stable-bin` |
 | Game | `proton-ge-custom-bin` |
-| Lập trình | `visual-studio-code-bin`, `rider`, `playwright-cli`, `powershell-bin` |
+| Lập trình | `visual-studio-code-bin`, `rider`, `stably-orca-bin`, `playwright-cli`, `powershell-bin` |
 | Codex | `chatgpt-desktop` |
 | Antigravity | `antigravity`, `antigravity-cli` |
 

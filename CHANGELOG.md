@@ -8,14 +8,27 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.8 — 2026-12-31
+
+### Thêm
+
+- Sell có cổng riêng để chia sẻ màn hình, chụp màn hình, đặt hình nền và dùng USB từ ứng dụng khác, với hộp chọn màn hình hoặc từng cửa sổ của Sell.
+- "Hiện trong thư mục" ở trình duyệt mở trình quản lý tệp của Sell và chọn đúng tệp.
+- Bấm đúp tệp ảnh đĩa mở Quản lý ổ đĩa của Sell.
+
 ### Đổi
 
-- Bản cài mới không còn chọn cài Nautilus, GNOME Disks và micro cùng các tiện ích của chúng, vì Sell đã có app thay. Máy đang dùng không bị gỡ gì.
-- Bản cài mới không còn cài cổng màn hình của GNOME (`xdg-desktop-portal-gnome`), vì gói đó kéo Nautilus vào máy. Chia sẻ màn hình và cửa sổ dùng cổng của Sell.
+- Bản cài mới không còn cài Nautilus, GNOME Disks và micro cùng các tiện ích của chúng, vì Sell đã có app thay. Máy đang dùng không bị gỡ gì.
+- Bản cài mới không còn cài cổng màn hình của GNOME (`xdg-desktop-portal-gnome`), vì gói đó kéo Nautilus vào máy.
+- Dock ghim sẵn trình quản lý tệp của Sell. Hộp chọn tệp của Sell bật sẵn.
 
 ### Sửa
 
 - Thư mục, tệp nén, ISO, ảnh đĩa, tệp chữ và mã nguồn, PDF, video, nhạc, torrent mặc định mở bằng app của Sell. Trước đây thư mục mở bằng Nautilus, ISO bằng GNOME Disks, còn tệp chữ được gán cho micro.
+
+### Chưa kiểm trên máy thật
+
+- Chia sẻ màn hình do người bấm từ trình duyệt hoặc OBS; máy cài sạch không có Nautilus; đăng xuất rồi vào lại ngay.
 
 ## v1.0.7 — 2026-12-31
 

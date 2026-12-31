@@ -8,6 +8,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.9 — 2027-01-01
+
 ### Thêm
 
 - Quản lý tệp: menu chuột phải ở vùng trống của thư mục và ở thanh bên.

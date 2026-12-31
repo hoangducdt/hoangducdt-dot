@@ -19,7 +19,7 @@
 # hint: DOCKER_DIR | Nơi giữ image, container và volume — dễ lên tới vài chục GB, nên chọn ổ dữ liệu (ext4, btrfs, xfs, f2fs, bcachefs). Đổi lại được trong Cài đặt.
 # hint[en]: DOCKER_DIR | Where images, containers and volumes are kept — easily tens of GB, so pick a data drive (ext4, btrfs, xfs, f2fs, bcachefs). Settings can change it later.
 # hint[zh]: DOCKER_DIR | 存放镜像、容器和卷的位置——很容易达到几十 GB，建议选择数据盘（ext4、btrfs、xfs、f2fs、bcachefs）。之后可在“设置”中更改。
-if [ -n "${NODE_TEST_CONTEXT:-}" ]; then DOCKER_LIB="${DOCKER_LIB:-/var/lib}" DOCKER_ETC="${DOCKER_ETC:-/etc}" DOCKER_HELPER="${DOCKER_HELPER:-/usr/lib/hoangducdt/docker-dir}"; else DOCKER_LIB=/var/lib DOCKER_ETC=/etc DOCKER_HELPER=/usr/lib/hoangducdt/docker-dir; fi
+if [ -n "${NODE_TEST_CONTEXT:-}" ]; then DOCKER_LIB="${DOCKER_LIB:-/var/lib}" DOCKER_ETC="${DOCKER_ETC:-/etc}" DOCKER_UNITS_SEEN="${DOCKER_UNITS_SEEN:-/etc/systemd/system}" DOCKER_HELPER="${DOCKER_HELPER:-/usr/lib/hoangducdt/docker-dir}"; else DOCKER_LIB=/var/lib DOCKER_ETC=/etc DOCKER_UNITS_SEEN=/etc/systemd/system DOCKER_HELPER=/usr/lib/hoangducdt/docker-dir; fi
 DOCKER_UNITS=/etc/systemd/system
 DOCKER_HEAD="# hoangducdt: Docker's data folder (Settings → Docker / hoangducdt-dot)."
 
@@ -66,11 +66,11 @@ docker_dir() {
     dir="$(realpath -m -- "$dir")"
     docker_path_ok "$dir" || { warn "Thư mục dữ liệu Docker không hợp lệ: %1" "$dir"; return 1; }
     data_dir_safe "$dir" || { warn "Thư mục dữ liệu Docker không an toàn: %1 (chọn một thư mục con trên ổ dữ liệu, vd /mnt/Data/Docker)" "$dir"; return 1; }
-    if grep -qsxF -e "What=$dir/docker" -e "What=$dir/Docker/docker" "$DOCKER_UNITS/var-lib-docker.mount"; then info "Docker đã giữ dữ liệu ở %1" "$dir"; return 0; fi
+    if grep -qsxF -e "What=$dir/docker" -e "What=$dir/Docker/docker" "$DOCKER_UNITS_SEEN/var-lib-docker.mount"; then info "Docker đã giữ dữ liệu ở %1" "$dir"; return 0; fi
     if grep -qsE '"(data-root|graph)"[[:space:]]*:' "$DOCKER_ETC/docker/daemon.json" || grep -qsE '^[[:space:]]*root[[:space:]]*=' "$DOCKER_ETC/containerd/config.toml"; then
         soft_fail "Docker trên máy đã đặt thư mục dữ liệu riêng (daemon.json / config.toml) — giữ nguyên, không dùng %1" "$dir"; return 0
     fi
-    if [ -e "$DOCKER_UNITS/var-lib-docker.mount" ] || docker_has "$DOCKER_LIB/docker" || docker_has "$DOCKER_LIB/containerd"; then
+    if [ -e "$DOCKER_UNITS_SEEN/var-lib-docker.mount" ] || docker_has "$DOCKER_LIB/docker" || docker_has "$DOCKER_LIB/containerd"; then
         if [ "$(cat "$told" 2>/dev/null)" = "$dir" ]; then
             info "Docker đã có dữ liệu trên máy — đổi sang %1 trong Cài đặt → Docker của shell (dữ liệu được chép theo)" "$dir"; return 0
         fi

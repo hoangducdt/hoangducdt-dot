@@ -68,7 +68,7 @@ function runMod(id, sets, fakes, extraEnv) {
     const args = [path.join(root, "engine/run.sh"), "--run", id];
     for (const [k, v] of Object.entries(sets || {})) args.push("--set", k + "=" + v);
     args.push("--dry-run");
-    const r = spawnSync("bash", args, { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_LOGS: path.join(d, "logs"), SELL_DIR: path.join(d, "sell"), ...(extraEnv || {}) } });
+    const r = spawnSync("bash", args, { encoding: "utf8", env: { ...process.env, PATH: bin + ":" + process.env.PATH, HOME: home, USER: "u", DOT_LOGS: path.join(d, "logs"), SELL_DIR: path.join(d, "sell"), DOCKER_UNITS_SEEN: path.join(d, "no-units"), ...(extraEnv || {}) } });
     fs.rmSync(d, { recursive: true });
     return r.stdout + r.stderr;
 }

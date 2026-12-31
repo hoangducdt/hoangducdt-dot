@@ -39,7 +39,7 @@ function docker(t, tag) {
     s.fake("findmnt", `case "$*" in *FSTYPE*) echo ext4;; *) echo "${path.dirname(data)}";; esac`);
     s.fake("usermod", `echo "usermod $*" >> "${s.d}/calls"`);
     s.fake("id", 'case "$*" in -nG) echo u;; *) exec /usr/bin/id "$@";; esac');
-    const main = (extra = {}, dir = data) => s.sh(DOCKER.replace("__UNITS__", `DOCKER_UNITS="${extra.units || "/etc/systemd/system"}"; DOCKER_DIR="${dir}";`), { DOCKER_LIB: lib, DOCKER_ETC: path.join(s.d, "etc"), ...extra });
+    const main = (extra = {}, dir = data) => s.sh(DOCKER.replace("__UNITS__", `DOCKER_UNITS_SEEN="${extra.units || path.join(s.d, "no-units")}"; DOCKER_DIR="${dir}";`), { DOCKER_LIB: lib, DOCKER_ETC: path.join(s.d, "etc"), ...extra });
     return { ...s, data, lib, main, calls: () => fs.existsSync(s.d + "/calls") ? read(s.d + "/calls") : "" };
 }
 const manifest = s => read(path.join(s.B, "manifest.tsv")).split("\n").filter(Boolean).map(l => l.split("\t"));

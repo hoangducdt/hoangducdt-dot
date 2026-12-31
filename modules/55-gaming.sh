@@ -33,7 +33,7 @@ main() {
         if out="$(run untrusted "$sell/scripts/fps-layer-build.sh" 2>&1)"; then [ -n "$out" ] && printf '%s\n' "$out"
         else soft_fail "Không build được Vulkan layer đo FPS của Game HUD: %1" "$out"; fi
     fi
-    [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): đo FPS game nào thì thêm launch option Steam %1, hoặc Cài đặt → Gaming → Game HUD → Đo cho → Mọi game" "SELL_FPS=1 %command%"
+    [ ${#list[@]} -gt 0 ] && info "Game HUD (Mod+Shift+F12): FPS tự hiện với game Vulkan và Proton, không cần launch option"
     if dry || command -v steam >/dev/null; then autostart_add steam "[ -s ~/.local/share/Steam/config/loginusers.vdf ] && exec steam -silent"; fi
     if command -v ufw >/dev/null; then
         local net

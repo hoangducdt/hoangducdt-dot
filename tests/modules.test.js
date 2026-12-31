@@ -1193,10 +1193,11 @@ test("codex: on a card not recognised a vulkan-driver (lavapipe) comes before ch
     assert.match(runMod("codex", { GPU: "nvidia" }, { codex: "exit 1" }), /pkg_install chatgpt-desktop/);
 });
 
-test("gaming: says how to turn on the Game HUD's FPS for a game (launch option / every game)", () => {
+test("gaming: says how to open the Game HUD; games need no launch option for FPS", () => {
     const out = runMod("gaming", { GPU: "none" }, { ufw: "exit 0" });
-    assert.match(out, /SELL_FPS=1 %command%/);
-    assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /SELL_FPS/);
+    assert.match(out, /Game HUD \(Mod\+Shift\+F12\)/);
+    assert.doesNotMatch(out, /SELL_FPS/);
+    assert.doesNotMatch(runMod("gaming", { GPU: "none", PKGS_GAMING: "" }, { ufw: "exit 0" }), /Game HUD/);
 });
 
 test("gpu: the VRAM profile leaves out what the driver's own profiles already cover (niri in nvidia-utils)", () => {

@@ -16,8 +16,8 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ### Đổi
 
-- Màn hình đăng nhập: màn riêng của shell Hoàng Đức Sell thay SDDM; máy đang dùng SDDM với theme cũ được chuyển khi `--update`. Hỏng bước nào thì giữ màn đang dùng. Gói `sddm`, `weston` không còn được cài, cũng không bị gỡ.
-- `--restore` tắt màn đăng nhập của shell và trả lại màn trước đó; `--doctor` nói máy đang dùng màn đăng nhập nào.
+- Màn hình đăng nhập: màn riêng của shell Hoàng Đức Sell thay SDDM; máy đang dùng SDDM với theme cũ được chuyển khi `--update`. Hỏng bước nào thì giữ màn đang dùng. Đăng nhập được bằng màn mới rồi thì máy tự gỡ gói `sddm` cùng cấu hình của nó, và `weston` nếu bộ cài đã dùng nó cho SDDM.
+- `--restore` tắt màn đăng nhập của shell và trả lại màn trước đó (cài lại SDDM nếu đã gỡ, cần mạng); `--doctor` nói máy đang dùng màn đăng nhập nào.
 - Tải xuống: mỗi đoạn có kết nối riêng (1 tới 32, mặc định 8); kết nối rảnh tải đỡ phần của kết nối chậm.
 
 ### Sửa

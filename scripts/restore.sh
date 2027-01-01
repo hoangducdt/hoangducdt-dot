@@ -22,6 +22,18 @@ if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwst
     trap 'sudo -k 2>/dev/null' EXIT
 fi
 fail=0 nm=0
+gone=()
+sddm_back() {
+    local pk=()
+    mapfile -t pk < <(sudo cat -- /var/lib/sell-login-gone 2>/dev/null | grep -xE 'sddm|weston')
+    gone=("${pk[@]}")
+    [ "${#pk[@]}" = 0 ] || sudo pacman -S --needed --noconfirm -- "${pk[@]}"
+}
+sddm_front() {
+    [[ " ${gone[*]} " == *" sddm "* ]] || return 0
+    [ -L /etc/systemd/system/display-manager.service ] || sudo systemctl enable sddm.service || return 1
+    sudo rm -f -- /var/lib/sell-login-gone
+}
 original_back() { grep -qxF "home"$'\t'"$1" "$B/manifest.tsv" && ! [ -e "$B/${1#"$HOME"/}" ] && ! [ -L "$B/${1#"$HOME"/}" ]; }
 refuse() { say "Bỏ qua dòng lạ trong danh sách thay đổi: %1 %2" "$1" "$2" >&2; fail=1; }
 ledger=""; [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != . && "$run" != .. ]] && ledger="$(root_ledger "$run")"
@@ -109,7 +121,9 @@ while IFS=$'\t' read -r kind path how; do
                if [ "$path$how" != screennew ] || { [ $dry = 0 ] && [ "$(root_rec login "$path")" != new ]; }; then refuse "$kind" "$path"
                elif [ $dry = 1 ]; then echo "[dry-run] sudo $ctl off"
                elif ! sudo test -x "$ctl"; then say "Không còn %1 — màn hình đăng nhập giữ nguyên" "$ctl" >&2; fail=1
+               elif ! sddm_back; then say "Chưa cài lại được SDDM (cần mạng) — giữ màn hình đăng nhập của shell, chạy lại --restore khi có mạng" >&2; fail=1
                elif [[ $'\n'"$(sudo "$ctl" status)"$'\n' == *$'\non=1\n'* ]] && ! sudo "$ctl" off; then fail=1
+               elif ! sddm_front; then fail=1
                elif systemctl -q is-active sell-login.service; then say "Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1" "sudo $ctl remove"
                else sudo "$ctl" remove || fail=1; fi ;;
         group) if [[ "$path" =~ ^[a-z_][a-z0-9_-]*$ ]] && ! [[ "$path" =~ ^(wheel|root|sudo|adm)$ ]]; then do_ sudo gpasswd -d "$USER" "$path" || fail=1

@@ -605,4 +605,5 @@ Chưa đổi được màn hình đăng nhập: %1 — máy giữ cách đăng n
 Không bật được getty@tty1 (đăng nhập chữ dự phòng)	Could not enable getty@tty1 (the spare text login)	无法启用 getty@tty1（备用文本登录）
 biên dịch, cài và bật màn hình đăng nhập của shell (%1)	build, install and turn on the shell's login screen (%1)	编译、安装并启用外壳的登录界面（%1）
 Không còn %1 — màn hình đăng nhập giữ nguyên	%1 is gone — the login screen stays as it is	%1 已不存在——登录界面保持不变
+Chưa cài lại được SDDM (cần mạng) — giữ màn hình đăng nhập của shell, chạy lại --restore khi có mạng	Could not install SDDM again (a network is needed) — the shell's login screen stays; run --restore again when online	未能重新安装 SDDM（需要网络）——保留外壳的登录界面，联网后重新运行 --restore
 Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1	The shell's login screen is off. Restart, then remove it for good: %1	外壳的登录界面已关闭。重启后彻底移除：%1

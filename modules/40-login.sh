@@ -8,9 +8,9 @@
 # detail[en]: The Hoàng Đức Sell shell's own login screen, built on this computer (video background, widget layout shared with the lock screen; edit it in Settings → Login); a rescue screen takes over if it fails
 # title[zh]: 登录界面
 # detail[zh]: Hoàng Đức Sell 外壳自己的登录界面，在本机编译（视频背景，与锁屏共用小组件布局；在 设置 → 登录 中修改）；出现故障时由救援界面接替
-# warn: Thay màn hình đăng nhập hiện tại (SDDM, GDM, LightDM…) từ lần khởi động sau; gói cũ không bị gỡ.
-# warn[en]: Replaces the current login screen (SDDM, GDM, LightDM…) from the next start; its package is not removed.
-# warn[zh]: 从下次启动起替换当前的登录界面（SDDM、GDM、LightDM 等）；不会卸载原来的软件包。
+# warn: Thay màn hình đăng nhập hiện tại (SDDM, GDM, LightDM…) từ lần khởi động sau. Đăng nhập được bằng màn mới rồi thì gói SDDM được gỡ; GDM, LightDM giữ gói.
+# warn[en]: Replaces the current login screen (SDDM, GDM, LightDM…) from the next start. Once a sign-in through the new screen works, the SDDM package is removed; GDM and LightDM keep theirs.
+# warn[zh]: 从下次启动起替换当前的登录界面（SDDM、GDM、LightDM 等）。通过新界面成功登录后会移除 SDDM 软件包；GDM、LightDM 的软件包保留。
 # default: on
 # group: Hệ thống
 # shellcheck source=../lib/loginscreen.sh

@@ -82,7 +82,7 @@ flowchart TD
     PK["packages/*.txt"] --> COM
     REV["install.sh --aur-review / Summary page: aur-approved.tsv"] -->|"AUR_REVIEW=yes: build only reviewed packages"| COM
     COM -->|"--dry-run: print only"| LOG
-    COM --> SYS["System: pacman/paru packages, systemd services, SDDM, fstab, DNS"]
+    COM --> SYS["System: pacman/paru packages, systemd services, Sell's login screen, fstab, DNS"]
     COM --> HOME["~ : symlinks from home/ (home.copy: copied), old versions backed up"]
     COM --> MAN["$BACKUP/manifest.tsv"]
     MAN -->|"install.sh --restore / --uninstall"| RST["scripts/restore.sh: undo"]

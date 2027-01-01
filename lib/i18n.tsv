@@ -98,7 +98,7 @@ Phân vùng Windows — chỉ gắn khi đã tắt Fast Startup của Windows	Wi
 Đang dừng cài đặt…	Stopping the install…	正在停止安装…
 Chưa có mạng (không tới được máy chủ gói). Wi-Fi: chạy nmtui (hoặc iwctl), rồi chạy lại install.sh.	No network (the package servers can't be reached). Wi-Fi: run nmtui (or iwctl), then run install.sh again.	没有网络（无法连接软件包服务器）。Wi-Fi：运行 nmtui（或 iwctl），然后重新运行 install.sh。
 Máy này đã có giao diện khác: %1	This machine already has another desktop: %1	本机已有其他桌面环境：%1
-Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop.	Going on replaces the login screen with SDDM (other terminals and shells are kept unless you choose to remove them). The installer is made for CachyOS No Desktop.	继续安装将用 SDDM 替换登录界面（其他终端和 shell 会保留，除非你选择移除）。本安装器专为 CachyOS No Desktop 版设计。
+Cài tiếp sẽ thay màn hình đăng nhập bằng màn của shell Hoàng Đức Sell (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop.	Going on replaces the login screen with the Hoàng Đức Sell shell's own (other terminals and shells are kept unless you choose to remove them). The installer is made for CachyOS No Desktop.	继续安装将用 Hoàng Đức Sell 外壳自己的登录界面 替换登录界面（其他终端和 shell 会保留，除非你选择移除）。本安装器专为 CachyOS No Desktop 版设计。
 Vẫn cài? [y/N] 	Install anyway? [y/N] 	仍要安装？[y/N] 
 Không cài được gói cho giao diện (xem lỗi pacman ở trên) — dùng giao diện chữ.	Couldn't install the packages for the window (see pacman's error above) — using the text installer.	无法安装界面所需的软件包（见上方 pacman 错误）——改用文本安装程序。
 Lưu ý trước khi cài:	Before installing:	安装前请注意：
@@ -137,7 +137,7 @@ Khôi phục lần cài %1	Restoring install run %1	正在还原安装批次 %1
 Lần cài %1 đã được khôi phục (%2) — không làm lại.	Install run %1 was already restored (%2) — not doing it again.	安装批次 %1 已经还原过（%2）— 不再重复。
 Đã sửa sau khi cài, giữ lại: %1	Changed after the install, kept as: %1	安装后已修改，保留为：%1
 Bỏ qua (đã có file khác): %1	Skipped (another file is there now): %1	已跳过（该处已有其他文件）：%1
-Xong. Chạy: sudo systemctl daemon-reload; khởi động lại để áp dụng fstab/SDDM/mạng. Gói đã cài vẫn giữ nguyên.	Done. Run: sudo systemctl daemon-reload; restart to apply fstab/SDDM/network. Installed packages stay installed.	完成。请运行：sudo systemctl daemon-reload；重启以应用 fstab/SDDM/网络。已安装的软件包保持不变。
+Xong. Chạy: sudo systemctl daemon-reload; khởi động lại để áp dụng fstab/màn hình đăng nhập/mạng. Gói đã cài vẫn giữ nguyên.	Done. Run: sudo systemctl daemon-reload; restart to apply fstab/login screen/network. Installed packages stay installed.	完成。请运行：sudo systemctl daemon-reload；重启以应用 fstab/登录界面/网络。已安装的软件包保持不变。
 %1: repo có bản mới (bản của bạn giữ nguyên). Xem thay đổi: %2	%1: the repo has a new version (yours is kept as it is). What changed: %2	%1：仓库有新版本（你的文件保持不变）。查看更改：%2
 %1: khác bản trong repo (bản của bạn giữ nguyên). So sánh: %2	%1: differs from the repo's version (yours is kept as it is). Compare: %2	%1：与仓库版本不同（你的文件保持不变）。比较：%2
 Đã cập nhật. Để shell dùng bản mới: Cài đặt → Giới thiệu → Khởi động lại (hoặc: qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh).	Updated. For the shell to use the new version: Settings → About → Restart (or: qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh).	已更新。要让外壳使用新版本：设置 → 关于 → 重启（或：qs -c hoangducdt kill; niri msg action spawn -- ~/.config/quickshell/hoangducdt/scripts/run.sh）。
@@ -183,8 +183,8 @@ chạy tiếp các phần chưa xong của lần cài gần nhất (lỗi / bị
 Chưa có lần cài nào để tiếp tục.	There is no install to continue yet.	还没有可以继续的安装。
 Lần cài gần nhất đã xong hết — không còn phần nào để tiếp tục.	The last install finished — nothing left to continue.	上次安装已全部完成——没有需要继续的部分。
 Tiếp tục lần cài gần nhất: %1	Continuing the last install: %1	继续上次安装：%1
-SDDM bật	SDDM enabled	SDDM 已启用
-SDDM chưa bật (màn hình đăng nhập): sudo systemctl enable sddm	SDDM not enabled (the login screen): sudo systemctl enable sddm	SDDM 未启用（登录界面）：sudo systemctl enable sddm
+Màn hình đăng nhập: %1	Login screen: %1	登录界面：%1
+Không có màn hình đăng nhập nào bật: %1	No login screen is enabled: %1	没有启用任何登录界面：%1
 Mạng: %1 bật	Network: %1 enabled	网络：%1 已启用
 Không dịch vụ mạng nào bật: sudo systemctl enable --now NetworkManager	No network service enabled: sudo systemctl enable --now NetworkManager	没有启用任何网络服务：sudo systemctl enable --now NetworkManager
 Không unit hệ thống nào lỗi	No failed system unit	没有失败的系统单元
@@ -242,7 +242,6 @@ Cần một terminal (TTY) để đọc và duyệt PKGBUILD.	A terminal (TTY) i
 Không còn gói AUR nào cần build.	No AUR package left to build.	没有需要构建的 AUR 软件包。
 Gói AUR bộ cài sẽ build: %1	AUR packages the installer will build: %1	安装器将构建的 AUR 软件包：%1
 Đã duyệt %1, không duyệt %2. Cài với AUR_REVIEW=yes (tuỳ chọn của phần Hệ thống lõi): gói chưa duyệt sẽ không được build.	Approved %1, not approved %2. Install with AUR_REVIEW=yes (an option of the Core system part): packages not approved will not be built.	已批准 %1，未批准 %2。使用 AUR_REVIEW=yes 安装（“核心系统”部分的选项）：未批准的软件包不会被构建。
-Màn hình đăng nhập dùng theme của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua	The login screen uses the Hoàng Đức Sell shell's theme — the shell is not installed (%1), skipped	登录界面使用 Hoàng Đức Sell 外壳的主题——外壳未安装（%1），已跳过
 Đã cập nhật (không có shell Hoàng Đức Sell — chỉ cấu hình).	Updated (no Hoàng Đức Sell shell — the configuration only).	已更新（未安装 Hoàng Đức Sell 外壳——仅更新配置）。
 Không cài shell Hoàng Đức Sell (dùng shell khác) — bỏ qua phần kiểm shell	The Hoàng Đức Sell shell is not installed (another shell in use) — shell checks skipped	未安装 Hoàng Đức Sell 外壳（使用其他外壳）——跳过外壳检查
 tạo thư mục %1	create the folder %1	创建文件夹 %1
@@ -362,10 +361,7 @@ Không ghim được thư mục trong hộp chọn tệp — chạy: %1/scripts/
 fish làm shell mặc định	fish as the default shell	将 fish 设为默认 shell
 Không đổi được shell — chạy: chsh -s %1	Could not change the shell — run: chsh -s %1	无法更改 shell — 请运行：chsh -s %1
 Không cài được plugin fish (cần mạng) — chạy lại: fisher update	Could not install fish plugins (network needed) — run again: fisher update	无法安装 fish 插件（需要网络）— 请重新运行：fisher update
-Theme đăng nhập (mặc định của theme)	Login theme (theme default)	登录主题（主题默认）
-SDDM vẫn chạy %1 (DisplayServer trong %2) — sửa file đó thành DisplayServer=wayland	SDDM is still running %1 (DisplayServer in %2) — change that file to DisplayServer=wayland	SDDM 仍在运行 %1（%2 中的 DisplayServer）— 请将该文件改为 DisplayServer=wayland
 Tắt %1	Disable %1	禁用 %1
-Không bật được sddm.service	Could not enable sddm.service	无法启用 sddm.service
 Máy đang có IBus — nên gỡ để khỏi xung đột với Fcitx5: paru -Rns ibus	IBus is installed — remove it to avoid conflicts with Fcitx5: paru -Rns ibus	系统中已有 IBus — 建议移除以免与 Fcitx5 冲突：paru -Rns ibus
 ufw: không mở được cổng Steam cho %1	ufw: could not open the Steam ports for %1	ufw：无法为 %1 开放 Steam 端口
 Không cài được Rust stable (cần mạng) — chạy: rustup default stable	Could not install Rust stable (network needed) — run: rustup default stable	无法安装 Rust stable（需要网络）— 请运行：rustup default stable
@@ -546,7 +542,6 @@ Không gỡ được runtime .NET cũ trong %1	Could not remove the old .NET run
 DNS đã chọn chưa áp dụng (systemd-resolved không có máy chủ): sudo systemctl restart systemd-resolved	The DNS picked is not applied (systemd-resolved has no server): sudo systemctl restart systemd-resolved	所选 DNS 未生效（systemd-resolved 没有服务器）：sudo systemctl restart systemd-resolved
 Bỏ qua %1 trong %2: tuỳ chọn không còn dùng	Skipped %1 in %2: an option no longer used	已跳过 %2 中的 %1：该选项已不再使用
 Tuỳ chọn lạ %1 trong %2	Unknown option %1 in %2	%2 中有未知选项 %1
-Không lấy được bản shell đang có (%1) từ %2 — chưa đặt theme đăng nhập (có mạng thì chạy lại: install.sh --repair login)	Could not get the shell version in use (%1) from %2: login theme not installed (once online, run again: install.sh --repair login)	无法从 %2 获取当前外壳版本（%1）——未安装登录主题（联网后重新运行：install.sh --repair login）
 %1: còn thiếu gói, mà không lấy được danh sách từ %2 (cần mạng; bản shell đang có phải nằm trong một nhánh hoặc thẻ ở đó) — bỏ qua	%1: packages are missing and their list could not be read from %2 (needs a network; the shell version in use must be on a branch or tag there): skipped	%1：缺少软件包，且无法从 %2 获取列表（需要网络；当前外壳版本必须位于那里的某个分支或标签上）——已跳过
 Card mạng không hợp lệ: '%1'	Not a valid network card: '%1'	无效的网卡：'%1'
 DNS IPv4 không hợp lệ: '%1' (vd 1.1.1.1#cloudflare-dns.com,9.9.9.9)	Not a valid IPv4 DNS: '%1' (e.g. 1.1.1.1#cloudflare-dns.com,9.9.9.9)	无效的 IPv4 DNS：'%1'（如 1.1.1.1#cloudflare-dns.com,9.9.9.9）
@@ -597,3 +592,18 @@ Không chuẩn bị được thư mục dữ liệu Docker: %1 (có tệp lạ, 
 Dữ liệu Docker vẫn còn nguyên ở %1. Docker bật lại sẽ dùng /var/lib/docker trống; muốn dùng tiếp dữ liệu đó thì chọn lại đúng thư mục này ở phần Docker của bộ cài hoặc trong Cài đặt → Docker của shell.	Docker's data is still whole in %1. Docker started again uses an empty /var/lib/docker; to go on with that data, pick this same folder in the installer's Docker part or in the shell's Settings → Docker.	Docker 数据仍完整保留在 %1。再次启动 Docker 时会使用空的 /var/lib/docker；若要继续使用这些数据，请在安装器的 Docker 部分或外壳的 设置 → Docker 中重新选择此文件夹。
 Giữ %1 tệp trong %2 mà bạn đã sửa hoặc tự thêm (không ghi đè, không xoá)	Kept %1 files in %2 that you changed or added yourself (not overwritten, not deleted)	保留了 %2 中你修改或自行添加的 %1 个文件（不覆盖、不删除）
 %1: bạn chưa sửa, cập nhật theo bản mới trong repo (bản cũ: %2)	%1: unchanged by you, updated to the repo's new version (old one: %2)	%1：你未修改，已更新为仓库中的新版本（旧版：%2）
+Màn hình đăng nhập là của shell Hoàng Đức Sell — chưa cài shell (%1), bỏ qua	The login screen belongs to the Hoàng Đức Sell shell — the shell is not installed (%1), skipped	登录界面属于 Hoàng Đức Sell 外壳——尚未安装外壳（%1），跳过
+Không lấy được bản shell đang có (%1) từ %2 — chưa đổi màn hình đăng nhập (có mạng thì chạy lại: install.sh --repair login)	Could not get the shell version in use (%1) from %2: the login screen was not changed (with a network, run again: install.sh --repair login)	无法从 %2 获取当前使用的外壳版本（%1）——未更换登录界面（有网络后重新运行：install.sh --repair login）
+Bản shell đang có chưa kèm màn hình đăng nhập riêng — cập nhật shell rồi chạy lại: install.sh --repair login	The shell version in use has no login screen of its own yet — update the shell, then run: install.sh --repair login	当前外壳版本还没有自带登录界面——请更新外壳后运行：install.sh --repair login
+Màn hình đăng nhập: biên dịch và cài	Login screen: building and installing	登录界面：编译并安装
+Màn hình đăng nhập: bản mới	Login screen: new version	登录界面：新版本
+Màn hình đăng nhập: chuyển từ SDDM sang màn của shell	Login screen: moving from SDDM to the shell's own	登录界面：从 SDDM 迁移到外壳自己的登录界面
+Chưa chuyển được khỏi SDDM — thử lại: install.sh --repair login	Could not move away from SDDM — try again: install.sh --repair login	未能从 SDDM 迁移——重试：install.sh --repair login
+Chưa cập nhật được màn hình đăng nhập, máy vẫn dùng bản đang có: %1 (thử lại: install.sh --repair login)	The login screen was not updated, the one in use stays: %1 (try again: install.sh --repair login)	登录界面未更新，仍使用当前版本：%1（重试：install.sh --repair login）
+Chưa cài đủ gói của màn hình đăng nhập: %1	Some packages of the login screen are not installed: %1	登录界面的部分软件包未安装：%1
+Chưa đổi được màn hình đăng nhập: %1 — máy giữ cách đăng nhập đang có. Sửa rồi chạy lại: install.sh --repair login	The login screen was not changed: %1 — the computer keeps the sign-in it has. Fix it, then run: install.sh --repair login	未能更换登录界面：%1——电脑保留现有的登录方式。修复后运行：install.sh --repair login
+Không bật được getty@tty1 (đăng nhập chữ dự phòng)	Could not enable getty@tty1 (the spare text login)	无法启用 getty@tty1（备用文本登录）
+biên dịch, cài và bật màn hình đăng nhập của shell (%1)	build, install and turn on the shell's login screen (%1)	编译、安装并启用外壳的登录界面（%1）
+Không còn %1 — màn hình đăng nhập giữ nguyên	%1 is gone — the login screen stays as it is	%1 已不存在——登录界面保持不变
+Chưa cài lại được SDDM — giữ màn hình đăng nhập của shell. Kiểm tra mạng, chạy sudo pacman -Syu rồi chạy lại --restore	Could not install SDDM again — the shell's login screen stays. Check the network, run sudo pacman -Syu, then run --restore again	未能重新安装 SDDM——保留外壳的登录界面。请检查网络，运行 sudo pacman -Syu，然后重新运行 --restore
+Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1	The shell's login screen is off. Restart, then remove it for good: %1	外壳的登录界面已关闭。重启后彻底移除：%1

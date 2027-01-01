@@ -710,35 +710,12 @@ test("gpu: a laptop with two GPUs gets both drivers (+ nvidia-prime) and the NVI
     assert.doesNotMatch(runMod("gpu", {}, { lspci: "echo 'VGA compatible controller: Advanced Micro Devices [AMD/ATI]'" }), /libva-mesa-driver/);
 });
 
-test("login: the greeter runs on Wayland (weston kiosk) and the warning says the login screen is replaced (audit R3#12, R4#3)", () => {
+test("login: a dry run says what it would do; the warning says the login screen is replaced (audit R4#3)", () => {
     const out = runMod("login", {}, {}, {});
-    assert.match(out, /zz-hoangducdt-wayland\.conf: DisplayServer=wayland/);
-    const list = spawnSync("bash", [path.join(root, "engine/run.sh"), "--list"], { encoding: "utf8" }).stdout;
-    assert.ok(fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8").includes("# warn:"));
-    assert.ok(list.includes("login"));
-});
-
-test("login: root runs the root-owned sddm helper, never a script in the user's shell folder", () => {
-    const out = runMod("login", {}, {}, {});
-    assert.doesNotMatch(out, /sudo bash \S*sddm-install\.sh/, out);
-    assert.match(out, /ghi \/usr\/lib\/hoangducdt\/sddm-install/);
-    assert.match(out, /sudo chmod 755 \/usr\/lib\/hoangducdt\/sddm-install/);
-    assert.match(out, /sudo \/usr\/lib\/hoangducdt\/sddm-install install /);
-    assert.match(out, /sao lưu \/usr\/lib\/hoangducdt\/sddm-install/, "noted for --restore");
-});
-
-test("login: SDDM failing for good falls back to a text login on tty1 (drop-in, in the manifest)", () => {
-    const out = runMod("login", {}, {}, {});
-    const f = "/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf";
-    assert.match(out, new RegExp("sao lưu " + escRe(f)), out);
-    assert.match(out, new RegExp("ghi " + escRe(f)));
-    assert.match(out, /OnFailure=getty@tty1\.service/);
-    assert.match(out, /sudo systemctl daemon-reload/);
-});
-
-test("login: the sddm helper is written (and noted) only when it differs from the copy already there", () => {
-    const src = fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8");
-    assert.match(src, /elif ! cmp -s "\$sell\/scripts\/sddm-install\.sh" "\$helper"; then/);
+    assert.match(out, /\[dry-run\] biên dịch, cài và bật màn hình đăng nhập của shell \(\S+\/scripts\/login-setup\.sh\)/, out);
+    assert.doesNotMatch(out, /sddm|weston/i);
+    assert.match(fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8"), /^# warn: Thay màn hình đăng nhập/m);
+    assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /QT_SCALE_FACTOR="\$\(ui_scale\)" (?:\w+=\S+ )*cage/);
 });
 
 test("sell: pinned to SELL_REF; a half-done clone is moved aside and cloned again (audit R2#8, R1#10)", () => {
@@ -1092,19 +1069,6 @@ test("package lists: one package name per line, every file ends with a newline (
         for (const l of s.replace(/#.*/g, "").split("\n").map(l => l.trim()).filter(Boolean))
             assert.match(l, /^[a-z0-9@._+-]+$/, f + ": " + l);
     }
-});
-
-test("login: zz-… comes last; the effective DisplayServer is the last one SDDM reads (R3#8)", () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-sddm-"));
-    try {
-        const w = (n, t) => { fs.writeFileSync(path.join(d, n), t); return path.join(d, n); };
-        const a = w("a.conf", "[General]\nDisplayServer=x11\n"), b = w("b.conf", "[Theme]\nDisplayServer=x11\n[General]\nDisplayServer = wayland\n");
-        const c = w("c.conf", "[Users]\nMaximumUid=6000\n"), e = w("e.conf", "[General]\nDisplayServer=x11\n");
-        const ds = (...f) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/common.sh"; . "$T_ROOT/modules/40-login.sh"; sddm_display_server "$@"`, "x", ...f], { encoding: "utf8" });
-        assert.equal(ds(a, b, c).stdout.trim(), "wayland");
-        assert.equal(ds(a, b, c, e).stdout.trim(), "x11 " + e);
-        assert.equal(ds(c).stdout.trim(), "");
-    } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
 test("services: pkgfile's database is kept fresh (pkgfile-update.timer), not only filled once", () => {
@@ -1654,18 +1618,6 @@ test("ui_scale: the installer window and the login screen follow the screen's pi
         con("card1-HDMI-A-1", "connected", "3840x2160", 0, 0);
         fs.rmSync(path.join(d, "card1-DP-1"), { recursive: true });
         assert.equal(scale(), "1");
-    } finally { fs.rmSync(d, { recursive: true, force: true }); }
-});
-
-test("login: on a HiDPI panel the greeter gets Qt's scale (weston kiosk scales nothing) (audit 3 R3#9)", () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), "hd-dpi2-"));
-    try {
-        const c = path.join(d, "card1-eDP-1"); fs.mkdirSync(c);
-        fs.writeFileSync(path.join(c, "status"), "connected\n"); fs.writeFileSync(path.join(c, "modes"), "2880x1800\n");
-        const e = Buffer.alloc(128); e[21] = 30; e[22] = 19; fs.writeFileSync(path.join(c, "edid"), e);
-        const out = runMod("login", {}, {}, { DOT_DRM_SYS: d });
-        assert.match(out, /zz-hoangducdt-wayland\.conf: .*QT_SCALE_FACTOR=2/);
-        assert.match(fs.readFileSync(path.join(root, "install.sh"), "utf8"), /QT_SCALE_FACTOR="\$\(ui_scale\)" (?:\w+=\S+ )*cage/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

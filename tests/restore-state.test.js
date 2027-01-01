@@ -251,6 +251,52 @@ exec "$@"`, { mode: 0o755 });
     return { d, B, L, run, env, save, restore, calls };
 }
 
+test("restore: the SDDM the shell's screen removed is installed again before that screen is turned off; when it cannot be, the screen stays", () => {
+    const go = (gone, pacman, unread = 0) => {
+        const s = sandbox();
+        try {
+            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\n[ "$2" != status ] || { printf 'version=4\\non=1\\noff=0\\n'; exit 0; }\ncase "$*" in "sh -c"*sell-login-gone*) printf '${gone}'; exit ${unread};; esac\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; pacman*) exit ${pacman};; esac\nexit 0\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(s.d, "bin/systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+            assert.equal(s.sh("ledger_note login new screen; manifest login screen new").status, 0);
+            const x = s.restore();
+            return { status: x.status, out: x.stdout + x.stderr, did: s.calls().split("\n").filter(l => /^sudo (pacman|\/usr\/lib\/hoangducdt\/login-ctl|rm -f -- \/var\/lib\/sell)/.test(l)) };
+        } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+    };
+    const ctl = "sudo /usr/lib/hoangducdt/login-ctl ";
+    let r = go("sddm\\nweston\\n", 0);
+    assert.deepEqual([r.status, r.did], [0, ["sudo pacman -S --needed --noconfirm -- sddm weston", ctl + "off", "sudo rm -f -- /var/lib/sell-login-gone"]], r.out);
+    r = go("sddm\\n", 1);
+    assert.deepEqual([r.status, r.did], [1, ["sudo pacman -S --needed --noconfirm -- sddm"]], r.out);
+    assert.match(r.out, /Chưa cài lại được SDDM/);
+    r = go("", 0, 1);
+    assert.deepEqual([r.status, r.did], [1, []], "a record that cannot be read is not an empty one: " + r.out);
+    r = go("evil;rm\\n", 0);
+    assert.deepEqual(r.did, [ctl + "off"]);
+});
+
+test("restore: the shell's login screen is turned off, and removed once no session runs from it; a line root did not record is refused", () => {
+    const go = (note, active, on = 1) => {
+        const s = sandbox();
+        try {
+            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\n[ "$2" != status ] || { printf 'version=3\\non=${on}\\noff=0\\n'; exit 0; }\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac\nexit 0\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(s.d, "bin/systemctl"), `#!/bin/sh\nexit ${active ? 0 : 3}\n`, { mode: 0o755 });
+            const r = s.sh(`${note}; manifest login screen new`);
+            assert.equal(r.status, 0, r.stderr);
+            const x = s.restore();
+            return { status: x.status, out: x.stdout + x.stderr, ctl: s.calls().split("\n").filter(l => /^sudo \/usr\/lib\/hoangducdt\/login-ctl/.test(l)).map(l => l.split(" ")[2]) };
+        } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+    };
+    let r = go("ledger_note login new screen", false);
+    assert.deepEqual([r.status, r.ctl], [0, ["off", "remove"]], r.out);
+    r = go("ledger_note login new screen", true);
+    assert.deepEqual([r.status, r.ctl], [0, ["off"]], r.out);
+    assert.match(r.out, /login-ctl remove/);
+    r = go("ledger_note login new screen", false, 0);
+    assert.deepEqual([r.status, r.ctl], [0, ["remove"]], "another login manager chosen since is left alone: " + r.out);
+    r = go(":", false);
+    assert.deepEqual([r.status, r.ctl], [1, []], r.out);
+});
+
 test("restore: a saved system file comes back only as root recorded it — never setuid, never a copy the user changed (audit 5 R2#2)", () => {
     const s = rootSandbox();
     try {

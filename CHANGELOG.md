@@ -8,6 +8,27 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.10 — 2027-01-01
+
+### Thêm
+
+- Tải xuống: bấm vào một tệp đang tải để xem từng đoạn, với ba kiểu hiển thị.
+- Quản lý tệp: khi chép có thẻ tốc độ, thời gian còn lại, biểu đồ và nút tạm dừng; hỏi trước khi nơi đến thiếu chỗ; báo khi việc dài xong.
+- Quản lý tệp: hộp trùng tên hiện cỡ và ngày của hai bản, thêm "Thay nếu mới hơn"; tuỳ chọn đọc lại để kiểm sau khi chép.
+
+### Đổi
+
+- Màn hình đăng nhập: màn riêng của shell Hoàng Đức Sell thay SDDM; máy đang dùng SDDM với theme cũ được chuyển khi `--update`. Hỏng bước nào thì giữ màn đang dùng. Đăng nhập được bằng màn mới rồi thì máy tự gỡ gói `sddm` cùng cấu hình của nó, và `weston` nếu bộ cài đã dùng nó cho SDDM.
+- `--restore` tắt màn đăng nhập của shell và trả lại màn trước đó (cài lại SDDM nếu đã gỡ, cần mạng); `--doctor` nói máy đang dùng màn đăng nhập nào.
+- Quản lý tệp: chép nhiều tệp nhỏ giữa hai ổ SSD nhanh hơn, tới 8 tệp cùng lúc.
+- Tải xuống: mỗi đoạn có kết nối riêng (1 tới 32, mặc định 8); kết nối rảnh tải đỡ phần của kết nối chậm.
+
+### Sửa
+
+- Tải xuống: máy chủ từ chối bớt kết nối thì tệp vẫn tải tiếp, không báo hỏng.
+- Trình phát: mục gửi HDR ra màn hình nói rõ khi niri chưa hỗ trợ.
+- Build lại Quickshell hỏng vì hết chỗ trên máy ít RAM: giờ build trên đĩa (`/var/tmp`), không trong `/tmp`.
+
 ## v1.0.9 — 2027-01-01
 
 ### Thêm

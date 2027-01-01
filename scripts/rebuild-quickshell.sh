@@ -80,11 +80,11 @@ cleanup() {
 trap cleanup EXIT
 base=""
 if [ $isroot = 1 ]; then
-    base="$(mktemp -d)"; chmod 711 "$base"
+    base="$(mktemp -d -p "${TMPDIR:-/var/tmp}")"; chmod 711 "$base"
     d="$(mktemp -d "$base/b.XXXXXXXXXX")"; chown "$nb_u:$nb_g" "$d"
     as_user mkdir -p "$d/home"
 elif [ -n "$keep" ]; then d="$keep"; mkdir -p "$d"
-else base="$(mktemp -d)"; d="$base"
+else base="$(mktemp -d -p "${TMPDIR:-/var/tmp}")"; d="$base"
 fi
 inst="$(pacman -Q quickshell 2>/dev/null | awk '{ print $2 }')" tag=""
 if [ -n "$inst" ]; then

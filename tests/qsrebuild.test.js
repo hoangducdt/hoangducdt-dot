@@ -45,7 +45,7 @@ case "$1" in
 esac; true`);
     if (opts.orphanLock) fs.writeFileSync(lock, "");
     const r = spawnSync("bash", [path.join(root, "scripts/rebuild-quickshell.sh"), "--auto", "--user", "tester"], {
-        encoding: "utf8", timeout: 60000, env: { ...process.env, PATH: bin + ":/usr/bin:/bin", QS_BIN: qs, QS_PACMAN_LOCK: lock, QS_LOCK_POLL: opts.poll ?? "0.1", TMPDIR: d } });
+        encoding: "utf8", timeout: 60000, env: { ...process.env, PATH: bin + ":/usr/bin:/bin", QS_BIN: qs, QS_PACMAN_LOCK: lock, QS_LOCK_POLL: opts.poll ?? "0.1", TMPDIR: opts.ownTmp ? undefined : d } });
     const calls = fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
     const built = path.join(d, "built.PKGBUILD"), pkgbuild = fs.existsSync(built) ? fs.readFileSync(built, "utf8") : "";
     fs.rmSync(d, { recursive: true, force: true });
@@ -60,6 +60,12 @@ test("rebuild --auto: git and makepkg run as nobody in a fresh HOME — never as
     for (const l of calls.split("\n").filter(l => /^(git|makepkg) /.test(l))) assert.doesNotMatch(l, /HOME=$/, l);
     assert.match(calls, /^setpriv .*--reuid[= ]\S+/m);
     assert.match(calls, /^pacman -U --noconfirm .*quickshell-0\.3\.2-1\.3/m);
+});
+
+test("rebuild --auto: it is built on the disk, not in /tmp, which is memory and too small on a computer with little of it", () => {
+    const { r, calls } = harness({ ownTmp: true });
+    assert.equal(r.status, 0, r.stderr + calls);
+    assert.match(calls, /^git clone .* \/var\/tmp\/\S+\/quickshell HOME=/m);
 });
 
 test("rebuild --auto: a PKGBUILD dependency never becomes a pacman option", () => {

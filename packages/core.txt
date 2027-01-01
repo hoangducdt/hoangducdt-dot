@@ -9,9 +9,6 @@ xwayland-satellite
 # Ứng dụng
 kitty
 xdg-terminal-exec
-sddm
-# greeter SDDM chạy Wayland trên weston; theme đăng nhập là theme của shell (sddm/hoangducdt)
-weston
 qt6-svg
 # Bộ gõ tiếng Việt: bản -bin theo khuyến nghị của Lotus cho Arch (kéo theo fcitx5, -gtk, -qt, -configtool)
 fcitx5-lotus-bin

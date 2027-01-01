@@ -631,7 +631,7 @@ test("another shell: the shell part can be left out — --update then never inst
         assert.match(doc.stdout, /Không cài shell Hoàng Đức Sell/);
         assert.doesNotMatch(doc.stdout, /Shell không chạy/);
         const mod = fs.readFileSync(path.join(root, "modules/40-login.sh"), "utf8");
-        assert.match(mod, /soft_fail "\$\(t "Màn hình đăng nhập dùng theme của shell/);
+        assert.match(mod, /soft_fail "Màn hình đăng nhập là của shell/);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 

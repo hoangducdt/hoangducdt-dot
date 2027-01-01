@@ -185,7 +185,7 @@ if [ -z "$DRY" ]; then
     have="$(existing_desktop)"
     if [ -n "$have" ]; then
         say "Máy này đã có giao diện khác: %1" "$have"
-        say "Cài tiếp sẽ thay màn hình đăng nhập bằng SDDM (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop."
+        say "Cài tiếp sẽ thay màn hình đăng nhập bằng màn của shell Hoàng Đức Sell (terminal và shell khác được giữ, trừ khi bạn chọn gỡ). Bộ cài dành cho CachyOS bản No Desktop."
         if [ -r /dev/tty ]; then
             t "Vẫn cài? [y/N] "; read -r ans </dev/tty || ans=""
             [[ "$ans" =~ ^[yYcC] ]] || { say "Đã huỷ."; exit 0; }

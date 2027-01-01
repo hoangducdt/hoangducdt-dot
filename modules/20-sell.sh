@@ -44,12 +44,10 @@ ignorepkg_del() {
             sub(/[[:space:]]+$/, "", k); print k " = " out; next }
         { print }' "$1"
 }
-SELL_SYSTEM_FILES="/usr/lib/hoangducdt/sddm-install
-/usr/lib/hoangducdt/plymouth-video
+SELL_SYSTEM_FILES="/usr/lib/hoangducdt/plymouth-video
 /usr/lib/hoangducdt/nm-dns
 /usr/lib/hoangducdt/lan-name
 /usr/lib/hoangducdt/firewall
-/usr/lib/hoangducdt/autologin
 /usr/lib/hoangducdt/lid
 /usr/lib/hoangducdt/drives
 /usr/lib/hoangducdt/docker-dir
@@ -210,10 +208,16 @@ main() {
     if dry && [ ! -x "$dir/scripts/install.sh" ]; then echo "[dry-run] $dir/scripts/install.sh ${args[*]}"
     elif [ -z "$src" ]; then untrusted bash "$dir/scripts/link.sh" || return 1
     else
-        SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$src/scripts/install.sh" "${args[@]}" | progress_tr
+        SELL_LOGIN_SCREEN=skip SELL_AUR_CMD="bash $DOT/scripts/aur-build.sh" bash "$src/scripts/install.sh" "${args[@]}" | progress_tr
         local rc=${PIPESTATUS[0]}
         # shellcheck disable=SC2086
         pknow="$(sell_group_pkgs "$src" $now)"
+        if ! dry && [ "$rc" = 0 ] && [ "$src" != "$dir" ]; then
+            case "$(login_screen_state "$src")" in
+                stale) info "Màn hình đăng nhập: bản mới"; login_screen_update "$src" ;;
+                move) info "Màn hình đăng nhập: chuyển từ SDDM sang màn của shell"; login_screen "$src" || soft_fail "Chưa chuyển được khỏi SDDM — thử lại: install.sh --repair login" ;;
+            esac
+        fi
         if [ "$src" != "$dir" ]; then untrusted bash "$dir/scripts/link.sh" || rc=1; sell_unseal; fi
         [ "$rc" = 0 ] || return 1
         dry || [ -z "$now" ] || { mkdir -p "$(dirname "$known")" && printf '%s\n' "$now" > "$known"; }
@@ -239,6 +243,8 @@ main() {
     return 0
 }
 
+# shellcheck source=../lib/loginscreen.sh
+. "$DOT/lib/loginscreen.sh"
 # shellcheck source=../lib/qshook.sh
 . "$DOT/lib/qshook.sh"
 qs_rebuild_now() { run as_root systemctl start hoangducdt-quickshell-rebuild.service; }

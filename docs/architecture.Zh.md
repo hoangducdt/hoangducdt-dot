@@ -82,7 +82,7 @@ flowchart TD
     PK["packages/*.txt"] --> COM
     REV["install.sh --aur-review / “摘要”页：aur-approved.tsv"] -->|"AUR_REVIEW=yes：只构建已审阅的软件包"| COM
     COM -->|"--dry-run：只打印"| LOG
-    COM --> SYS["系统：pacman/paru 软件包、systemd 服务、SDDM、fstab、DNS"]
+    COM --> SYS["系统：pacman/paru 软件包、systemd 服务、Sell 登录界面、fstab、DNS"]
     COM --> HOME["~ ：来自 home/ 的符号链接（home.copy：复制），旧版本已备份"]
     COM --> MAN["$BACKUP/manifest.tsv"]
     MAN -->|"install.sh --restore / --uninstall"| RST["scripts/restore.sh：撤销"]

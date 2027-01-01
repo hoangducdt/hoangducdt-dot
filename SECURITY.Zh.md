@@ -29,14 +29,14 @@
 
 - **安装程序如何使用 root 权限**：`install.sh`（一次 `sudo -v`、保持会话、结束时 `sudo -k`）、`modules/*.sh` 中的
   每条 `as_root` 命令、为浏览文件夹而临时以只读方式挂载的磁盘、安装程序与界面之间的运行目录和 FIFO。
-- **写入系统文件和配置的脚本**：`/etc/pacman.conf`、`/etc/fstab`、SDDM 配置、网络（`/etc/systemd/network`、
+- **写入系统文件和配置的脚本**：`/etc/pacman.conf`、`/etc/fstab`、登录界面、网络（`/etc/systemd/network`、
   NetworkManager）、防火墙、systemd 服务、`lib/common.sh`（`link_home`、`backup`、`root_write`）、
   `scripts/restore.sh`、`scripts/steam-libraries.sh`。
 - **下载的代码和软件包**：AUR 软件包（不带 sudo 凭据构建，不显示 PKGBUILD）、fisher、Claude Code 安装程序、外壳的克隆
   （`SELL_REPO`/`SELL_REF`）以及壁纸仓库。
 - **私人数据**：`~/.local/state/hoangducdt-dot/logs/` 中的日志、`~/.dotfiles-backup/` 中的备份。
 
-不属于范围：CachyOS、niri、Quickshell、SDDM 或 AUR 软件包中的问题（请向相应项目报告）；本文档和各部分警告中已写明的
+不属于范围：CachyOS、niri、Quickshell 或 AUR 软件包中的问题（请向相应项目报告）；本文档和各部分警告中已写明的
 风险（例如 `docker` 组等同于 root、安装时不显示 AUR 的 PKGBUILD）。
 
 ## 响应

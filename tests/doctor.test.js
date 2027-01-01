@@ -92,7 +92,7 @@ test("--doctor: the shell left out (another shell) — no shell / SDDM rows, not
         fs.writeFileSync(path.join(s.d, "bin/systemctl"), "#!/bin/sh\ncase \"$*\" in *NetworkManager*) exit 0 ;; *is-enabled*) exit 1 ;; esac\nexit 0\n", { mode: 0o755 });
         const r = s.call("doctor_main");
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        assert.doesNotMatch(r.stdout, /không có qs|SDDM/);
+        assert.doesNotMatch(r.stdout, /không có qs|àn hình đăng nhập/);
         assert.match(r.stdout, /Không cài shell Hoàng Đức Sell/);
     } finally { s.done(); }
 });
@@ -101,15 +101,16 @@ test("--doctor: the system rows — login screen, network, failed units, fstab (
     const s = sandbox({ qs: true, niri: true });
     try {
         const bin = path.join(s.d, "bin");
-        fs.writeFileSync(path.join(bin, "systemctl"), '#!/bin/sh\ncase "$*" in "is-enabled sddm.service") exit 1 ;; "is-enabled NetworkManager.service") exit 0 ;; *--user*--failed*) echo "broken.service loaded failed failed X" ;; *--failed*) ;; *) exit 1 ;; esac\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(bin, "systemctl"), '#!/bin/sh\ncase "$*" in "is-enabled NetworkManager.service") exit 0 ;; *--user*--failed*) echo "broken.service loaded failed failed X" ;; *--failed*) ;; *) exit 1 ;; esac\n', { mode: 0o755 });
         fs.writeFileSync(path.join(bin, "findmnt"), '#!/bin/sh\necho "2 parse errors, 0 errors, 0 warnings"\n', { mode: 0o755 });
         for (const c of ["paste"]) { const p = spawnSync("bash", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim(); if (p) fs.symlinkSync(p, path.join(bin, c)); }
         fs.writeFileSync(path.join(s.d, "fstab"), "x\n");
         fs.mkdirSync(path.join(s.d, "etc/pacman.d"), { recursive: true }); fs.writeFileSync(path.join(s.d, "etc/pacman.d/mirrorlist.pacnew"), "");
         for (const c of ["find"]) { const p = spawnSync("bash", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim(); if (p && !fs.existsSync(path.join(bin, c))) fs.symlinkSync(p, path.join(bin, c)); }
-        const r = spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOCTOR_FSTAB: path.join(s.d, "fstab"), DOCTOR_ETC: path.join(s.d, "etc") } });
+        fs.symlinkSync("/usr/lib/systemd/system/removed-manager.service", path.join(s.d, "dm"));
+        const r = spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOT_DM_LINK: path.join(s.d, "dm"), DOCTOR_FSTAB: path.join(s.d, "fstab"), DOCTOR_ETC: path.join(s.d, "etc") } });
         const out = r.stdout;
-        assert.match(out, /^no SDDM chưa bật/m);
+        assert.match(out, /^no Không có màn hình đăng nhập nào bật: install\.sh --repair login/m);
         assert.match(out, /^ok Mạng: NetworkManager bật/m);
         assert.match(out, /^ok Không unit hệ thống nào lỗi/m);
         assert.match(out, /^no Unit người dùng lỗi: broken\.service/m);

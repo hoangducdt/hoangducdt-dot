@@ -69,6 +69,14 @@ test("preflight: no network is said plainly; a desktop already installed is foun
         fs.symlinkSync("/usr/lib/systemd/system/gdm.service", path.join(d, "dm"));
         const run = (cmd, env) => spawnSync("bash", ["-c", `. "$T_ROOT/lib/preflight.sh"; ${cmd}`], { encoding: "utf8", env: { ...process.env, PATH: d + ":" + process.env.PATH, ...env } });
         assert.equal(run("existing_desktop", { DOT_DM_LINK: path.join(d, "dm") }).stdout.trim(), "gdm.service · gnome-shell");
+        fs.writeFileSync(path.join(d, "pacman"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+        const front = (unit, conf) => {
+            fs.rmSync(path.join(d, "dm")); fs.symlinkSync("/usr/lib/systemd/system/" + unit, path.join(d, "dm"));
+            return run("existing_desktop", { DOT_DM_LINK: path.join(d, "dm"), DOT_SDDM_CONF: path.join(d, conf) }).stdout.trim();
+        };
+        assert.equal(front("sell-login.service", "none"), "");
+        assert.equal(front("sddm.service", "pacman"), "", "SDDM with the shell's own theme: an earlier install");
+        assert.equal(front("sddm.service", "none"), "sddm.service");
         assert.equal(run("net_ok && echo up || echo down", { DOT_NET_HOSTS: "http://127.0.0.1:9" }).stdout.trim(), "down");
         const src = fs.readFileSync(path.join(root, "install.sh"), "utf8");
         assert.match(src, /net_ok \|\|/);

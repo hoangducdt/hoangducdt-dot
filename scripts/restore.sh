@@ -17,11 +17,25 @@ B="$base/$run"
 do_() { if [ $dry = 1 ]; then echo "[dry-run] $*"; else "$@"; fi; }
 if [ -f "$B/restored" ]; then say "Lần cài %1 đã được khôi phục (%2) — không làm lại." "$run" "$(cat "$B/restored")"; exit 0; fi
 say "Khôi phục lần cài %1" "$run"
-if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwstate|nm|mkdir|dotnetdir)'$'\t' "$B/manifest.tsv"; then
+if [ $dry = 0 ] && grep -qE '^(root|rootdir|rootnewdir|svc|group|shell|ufw|ufwstate|nm|mkdir|dotnetdir|login)'$'\t' "$B/manifest.tsv"; then
     say "Khôi phục cần quyền quản trị (sudo) — nhập mật khẩu một lần:"; sudo -v || exit 1
     trap 'sudo -k 2>/dev/null' EXIT
 fi
 fail=0 nm=0
+gone=()
+sddm_back() {
+    local pk=() list
+    # shellcheck disable=SC2016
+    list=$(sudo sh -c '[ ! -e "$1" ] || cat -- "$1"' sh /var/lib/sell-login-gone) || return 1
+    mapfile -t pk < <(grep -xE 'sddm|weston' <<< "$list")
+    gone=("${pk[@]}")
+    [ "${#pk[@]}" = 0 ] || sudo pacman -S --needed --noconfirm -- "${pk[@]}"
+}
+sddm_front() {
+    [[ " ${gone[*]} " == *" sddm "* ]] || return 0
+    [ -L /etc/systemd/system/display-manager.service ] || sudo systemctl enable sddm.service || return 1
+    sudo rm -f -- /var/lib/sell-login-gone
+}
 original_back() { grep -qxF "home"$'\t'"$1" "$B/manifest.tsv" && ! [ -e "$B/${1#"$HOME"/}" ] && ! [ -L "$B/${1#"$HOME"/}" ]; }
 refuse() { say "Bỏ qua dòng lạ trong danh sách thay đổi: %1 %2" "$1" "$2" >&2; fail=1; }
 ledger=""; [[ "$run" =~ ^[A-Za-z0-9._-]+$ && "$run" != . && "$run" != .. ]] && ledger="$(root_ledger "$run")"
@@ -105,6 +119,15 @@ while IFS=$'\t' read -r kind path how; do
         svc)  if ! [[ "$path" =~ ^[A-Za-z0-9@._-]+$ ]] || { [ $dry = 0 ] && [ "$(root_rec svc "$path")" != "$how" ]; }; then refuse "$kind" "$path"
               elif [ "$how" = enabled ]; then do_ sudo systemctl enable "$path" || fail=1
               elif [[ "$how" =~ ^(disabled|not-found)$ ]]; then do_ sudo systemctl disable "$path" || fail=1; fi ;;
+        login) ctl=/usr/lib/hoangducdt/login-ctl
+               if [ "$path$how" != screennew ] || { [ $dry = 0 ] && [ "$(root_rec login "$path")" != new ]; }; then refuse "$kind" "$path"
+               elif [ $dry = 1 ]; then echo "[dry-run] sudo $ctl off"
+               elif ! sudo test -x "$ctl"; then say "Không còn %1 — màn hình đăng nhập giữ nguyên" "$ctl" >&2; fail=1
+               elif ! sddm_back; then say "Chưa cài lại được SDDM — giữ màn hình đăng nhập của shell. Kiểm tra mạng, chạy sudo pacman -Syu rồi chạy lại --restore" >&2; fail=1
+               elif [[ $'\n'"$(sudo "$ctl" status)"$'\n' == *$'\non=1\n'* ]] && ! sudo "$ctl" off; then fail=1
+               elif ! sddm_front; then fail=1
+               elif systemctl -q is-active sell-login.service; then say "Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1" "sudo $ctl remove"
+               else sudo "$ctl" remove || fail=1; fi ;;
         group) if [[ "$path" =~ ^[a-z_][a-z0-9_-]*$ ]] && ! [[ "$path" =~ ^(wheel|root|sudo|adm)$ ]]; then do_ sudo gpasswd -d "$USER" "$path" || fail=1
                else refuse "$kind" "$path"; fi ;;
         shell) if grep -qxF -- "$path" /etc/shells 2>/dev/null && [ -x "$path" ]; then do_ sudo chsh -s "$path" "$USER" || fail=1
@@ -161,5 +184,5 @@ while IFS=$'\t' read -r kind path how; do
 done < <(tac "$B/manifest.tsv")
 [ $nm = 1 ] && { do_ sudo nmcli con reload || fail=1; }
 [ $dry = 1 ] || [ $fail != 0 ] || date '+%F %T' > "$B/restored"
-[ -n "${DOT_ROLLBACK:-}" ] || say "Xong. Chạy: sudo systemctl daemon-reload; khởi động lại để áp dụng fstab/SDDM/mạng. Gói đã cài vẫn giữ nguyên."
+[ -n "${DOT_ROLLBACK:-}" ] || say "Xong. Chạy: sudo systemctl daemon-reload; khởi động lại để áp dụng fstab/màn hình đăng nhập/mạng. Gói đã cài vẫn giữ nguyên."
 exit $fail

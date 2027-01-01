@@ -107,6 +107,7 @@ test("--doctor: the system rows — login screen, network, failed units, fstab (
         fs.writeFileSync(path.join(s.d, "fstab"), "x\n");
         fs.mkdirSync(path.join(s.d, "etc/pacman.d"), { recursive: true }); fs.writeFileSync(path.join(s.d, "etc/pacman.d/mirrorlist.pacnew"), "");
         for (const c of ["find"]) { const p = spawnSync("bash", ["-c", "command -v " + c], { encoding: "utf8" }).stdout.trim(); if (p && !fs.existsSync(path.join(bin, c))) fs.symlinkSync(p, path.join(bin, c)); }
+        fs.symlinkSync("/usr/lib/systemd/system/removed-manager.service", path.join(s.d, "dm"));
         const r = spawnSync(path.join(bin, "bash"), ["-c", `. "$T_ROOT/lib/i18n.sh"; . "$T_ROOT/lib/doctor.sh"; row() { printf '%s %s\\n' "$1" "$2"; }; doctor_system`], { encoding: "utf8", env: { PATH: bin, HOME: s.d, DOT: root, T_ROOT: root, DOT_LANG: "vi", DOT_DM_LINK: path.join(s.d, "dm"), DOCTOR_FSTAB: path.join(s.d, "fstab"), DOCTOR_ETC: path.join(s.d, "etc") } });
         const out = r.stdout;
         assert.match(out, /^no Không có màn hình đăng nhập nào bật: install\.sh --repair login/m);

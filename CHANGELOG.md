@@ -8,6 +8,20 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.11 — 2027-01-01
+
+### Đổi
+
+- Hình nền video và sóng nhạc trên desktop chỉ dừng khi cửa sổ che từ 80 % màn hình, không còn dừng ngay khi có một cửa sổ.
+- Ô tìm trong Cài đặt nhận cả từ tiếng Anh khi giao diện là tiếng Việt hoặc tiếng Trung.
+
+### Sửa
+
+- Biểu tượng micro không còn hiện mãi sau khi mở Cài đặt → Âm thanh → Đầu vào.
+- Bảng "Num Lock" không còn tự bật khi gõ tiếng Việt. Đèn trên bàn phím vẫn chớp, đó là lỗi của niri.
+- Bảng "Bộ gõ" không còn tự nhảy khi con trỏ vào hoặc ra ô mật khẩu.
+- Cửa sổ không khai tên ứng dụng hiện biểu tượng dự phòng thay vì ô trống.
+
 ## v1.0.10 — 2027-01-01
 
 ### Thêm

@@ -8,6 +8,24 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.12 — 2027-01-01
+
+### Thêm
+
+- Thùng rác nằm ngay trong ứng dụng Tệp: xem, tìm, khôi phục, xoá hẳn từng mục, đổ hết; gộp thùng rác của mọi ổ trong máy.
+- Kéo tệp trong ứng dụng Tệp: hình, tên và số lượng đi theo con trỏ; thả được lên tab khác và vào Thùng rác.
+
+### Đổi
+
+- "Tự xoá hẳn sau" và "Đổ thùng rác" nay áp dụng cho thùng rác của mọi ổ trong máy, không chỉ thư mục nhà.
+
+### Sửa
+
+- Bấm Thùng rác ở dock hoặc thanh trạng thái không còn mở nhầm cửa sổ terminal báo lỗi.
+- Ứng dụng Tệp không còn đứng khoảng một giây ở lần bấm nút đầu tiên.
+- Số mục trong Thùng rác đúng cả trên máy mới cài; mục không xoá được vẫn khôi phục được.
+- Bộ đo mức âm của micro không còn có thể kẹt lại khi được lệnh dừng.
+
 ## v1.0.11 — 2027-01-01
 
 ### Đổi

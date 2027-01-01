@@ -12,7 +12,7 @@ doctor_digest() {
 doctor_system() {
     local n u
     if command -v systemctl >/dev/null; then
-        doctor_sell && { systemctl is-enabled sddm.service >/dev/null 2>&1 && row ok "$(t "SDDM bật")" || row no "$(t "SDDM chưa bật (màn hình đăng nhập): sudo systemctl enable sddm")"; }
+        doctor_sell && { n="$(basename -- "$(readlink -- "${DOT_DM_LINK:-/etc/systemd/system/display-manager.service}" 2>/dev/null)" .service)"; [ -n "$n" ] && row ok "$(t "Màn hình đăng nhập: %1" "$n")" || row no "$(t "Không có màn hình đăng nhập nào bật: %1" "install.sh --repair login")"; }
         n=""; for u in NetworkManager iwd systemd-networkd; do systemctl is-enabled "$u.service" >/dev/null 2>&1 && { n=$u; break; }; done
         [ -n "$n" ] && row ok "$(t "Mạng: %1 bật" "$n")" || row no "$(t "Không dịch vụ mạng nào bật: sudo systemctl enable --now NetworkManager")"
         n=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }' | tr '\n' ' ' | sed 's/ $//')

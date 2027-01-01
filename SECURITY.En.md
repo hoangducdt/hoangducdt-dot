@@ -33,14 +33,14 @@ In scope:
 - **How the installer uses root**: `install.sh` (`sudo -v` once, keep-alive, `sudo -k` at the end),
   every `as_root` command in `modules/*.sh`, the temporary read-only drive mounts for browsing
   folders, the run directory and FIFOs between the installer and its interface.
-- **Scripts that write system files and configs**: `/etc/pacman.conf`, `/etc/fstab`, the SDDM config,
+- **Scripts that write system files and configs**: `/etc/pacman.conf`, `/etc/fstab`, the login screen,
   networking (`/etc/systemd/network`, NetworkManager), the firewall, systemd services, `lib/common.sh`
   (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/steam-libraries.sh`.
 - **Downloaded code and packages**: AUR packages (built without the sudo ticket, PKGBUILD not shown), fisher, the Claude
   Code installer, the shell clone (`SELL_REPO`/`SELL_REF`) and the wallpaper repo.
 - **Private data**: the logs in `~/.local/state/hoangducdt-dot/logs/`, the backups in `~/.dotfiles-backup/`.
 
-Out of scope: bugs in CachyOS, niri, Quickshell, SDDM or AUR packages (report them to that project);
+Out of scope: bugs in CachyOS, niri, Quickshell or AUR packages (report them to that project);
 risks already documented here and in each part's warning (for example the `docker` group being the
 same as root, AUR PKGBUILDs not being shown during the install).
 

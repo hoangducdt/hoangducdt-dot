@@ -108,11 +108,11 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | --- | --- | --- |
 | 核心系统 | 始终 | 启用 multilib、`pacman -Syu`、核心软件包（`packages/core.txt`）、paru；选项（默认保持不变）：移除其他终端、zsh、yay（`packages/remove.txt`），构建 AUR 软件包前审阅 PKGBUILD（`AUR_REVIEW`） |
 | GPU 驱动 | 开 | 自动识别 NVIDIA / AMD / Intel（`packages/nvidia.txt`、`amd.txt`、`intel.txt`） |
-| 语言、时间和键盘 | 关 | 系统语言、时区（网络时间）、niri / SDDM / 控制台的键盘布局；留空 = 保持 |
+| 语言、时间和键盘 | 关 | 系统语言、时区（网络时间）、niri / 登录界面 / 控制台的键盘布局；留空 = 保持 |
 | Hoàng Đức Sell 外壳 | 开 | 克隆外壳并运行其 `scripts/install.sh`（所有软件包组）；可选固定 Quickshell（`QS_PIN`） |
 | 用户配置 | 始终 | 把 `home/` 放入 `$HOME`（旧文件 → `~/.dotfiles-backup/`），外壳的 niri 片段 |
 | 外观与 fish | 开 | 深色 GTK、光标、等宽字体；fish 插件（fisher）；选项（默认保持不变）：fish 作为登录 shell（`LOGIN_SHELL`） |
-| 登录界面 | 开 | 使用外壳主题的 SDDM（未安装外壳时跳过） |
+| 登录界面 | 开 | 外壳自己的登录界面，在本机编译，带救援界面（未安装外壳时跳过） |
 | Lotus 输入法 | 开 | fcitx5 + Lotus |
 | 应用程序 / 游戏 / 编程 | 开 / 关 / 关 | 整组安装或逐个选择软件 |
 | 壁纸 | 关 | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) 下载到 `~/Pictures` |
@@ -141,7 +141,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 > 更新和 `--doctor` 都与它配合。使用其他外壳也可以，但会失去上述部分。
 
 **Hoàng Đức Sell 外壳**部分可以取消勾选：安装程序仍会安装 niri、kitty、fish、字体、输入法、应用和配置，但不克隆外壳，
-也不安装外壳的 SDDM 主题（登录界面部分自动跳过并显示 ⚠），`--update` 只更新配置，`--doctor` 跳过外壳检查。
+也不安装外壳的登录界面（登录界面部分自动跳过并显示 ⚠），`--update` 只更新配置，`--doctor` 跳过外壳检查。
 你选择的外壳自行负责状态栏、通知、锁屏和 polkit 代理：让它从 `~/.config/niri/cfg/autostart.local.kdl`
 启动（每台机器独有的文件，不在仓库中）。此时 `config.kdl` include 的 `sell-*.kdl` 文件保持为空；少数快捷键调用
 `qs -c hoangducdt ipc …`（Mod+Shift+S、Mod+Ctrl+Return、Mod+Alt+L、媒体键），不会有任何作用——请在
@@ -162,7 +162,7 @@ VMware SVGA — niri 需要 OpenGL ES；虚拟机没有 3D 加速时 niri 可能
 | Hoàng Đức Sell 外壳 | 仅当你选择与现有版本不同的 `QS_BUILD=git` / `release`：在 `quickshell` 与 `quickshell-git` 软件包之间切换 | 软件包不会切换回去（下次用 `QS_BUILD`） |
 | Hoàng Đức Sell 外壳 | 仅当你选择 `QS_PIN=yes`：把 `quickshell` 加入 `/etc/pacman.conf` 的 `IgnorePkg` | 恢复旧文件 |
 | 用户配置 | `$HOME` 中同名文件移到 `~/.dotfiles-backup/<时间>/` | 放回 |
-| 登录界面 | 外壳的 SDDM 主题（`/usr/share/sddm/themes/hoangducdt`、`/etc/sddm.conf.d/hoangducdt.conf`）、`/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`、`/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf`（SDDM 彻底失败 → tty1 上的文字登录）、root 辅助程序 `/usr/lib/hoangducdt/sddm-install`；停用其他显示管理器（GDM、LightDM…），启用 `sddm.service` | 全部恢复（主题、conf、`zz-hoangducdt-wayland.conf`、drop-in、辅助程序、服务） |
+| 登录界面 | 外壳的登录界面（`/usr/lib/hoangducdt/login`、`sell-login` 服务、其 PAM、D-Bus、polkit 文件和系统账户）、root 辅助程序 `/usr/lib/hoangducdt/login-ctl`；从下次启动起取代当前登录界面（SDDM、GDM、LightDM…），启用 `getty@tty1` | 关闭外壳的登录界面，恢复之前的登录界面；若仍有从它打开的会话，则显示重启后彻底移除的命令 |
 | Lotus 输入法 | 服务 `fcitx5-lotus-server@<用户>` 读取键盘并通过 `/dev/uinput` 发送按键 | 服务重新关闭 |
 | 编程 | 启用 Docker，把你加入 `docker` 组（等同于 root 权限）；选择 `dotnet-sdk` 时：.NET SDK 11、10 为 Arch 软件包，9 为 AUR 软件包（微软构建）；另把微软 SDK 10.0.4xx（由 root 下载并校验 sha512）装到 `/usr/share/dotnet`，与 Arch 的 SDK 并存——只装 `sdk/` 和 `sdk-manifests/`，运行时用 Arch 的（Arch 软件包只有 1xx 版本段——项目固定 SDK 10.0.4xx，C# Dev Kit 需要 10.0.400 或更高）；清单在 `/usr/share/dotnet/.hoangducdt-dot-sdk10`，`--restore` / `--uninstall` 会移除；移除旧版本写入的 `~/.dotnet` 环境文件 | docker 服务和用户组恢复原状；移除微软 SDK 10.0.4xx，保留 Arch / AUR 软件包的 SDK |
 | 有线网络 | `/etc/systemd/network/10-lan.link`（重命名网卡）、启用 `systemd-resolved`、修改或创建 NetworkManager 配置 `Wired`、全局 DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` 和 `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf`（所有域名都经过所选 DNS，除你选择的提供商外没有备用 DNS） | `10-lan.link`、resolved、`Wired` 配置恢复原状、移除全局 DNS |
@@ -298,12 +298,12 @@ paru -Syu                        # 软件包
 ```
 
 `--restore` 从最新的改动开始倒序执行：放回 `$HOME` 中的旧文件，删除指向仓库的链接，删除未修改过的副本（修改过的
-副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的 SDDM/网络文件；若你在安装后
+副本保留为 `<文件>.da-sua`），放回或删除系统文件（`pacman.conf`、`fstab`、安装程序创建的网络文件；若你在安装后
 改过某个文件，其当前版本保留在 `/var/lib/hoangducdt-dot/backups/<安装记录>.da-sua/`）。它也会撤销非文件的改动：服务恢复到
-之前的启用/停用状态（sddm 和原显示管理器、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
+之前的启用/停用状态（原登录界面、ufw、docker、systemd-resolved、ollama、NetworkManager、bluetooth、
 power-profiles-daemon、pkgfile-update.timer、plocate-updatedb.timer、`fcitx5-lotus-server@<用户>`），把你从 `docker` 组移出（仅当该次安装
 添加过），删除该次安装添加的防火墙规则（ssh、Steam 局域网、KDE Connect、LocalSend；若 ufw 原本关闭则重新关闭），删除该次安装添加到 `~/.config/niri/cfg/autostart.local.kdl` 的自启动行（KDE Connect…），删除该次安装创建的 `Wired`
-配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的 SDDM 主题恢复原状，登录 shell 在旧 shell 仍存在时改回
+配置或放回被修改前的旧文件（随后 `nmcli con reload`），外壳的登录界面被关闭，登录 shell 在旧 shell 仍存在时改回
 （通常已不存在：zsh 已被移除，此时保留当前 shell）。然后运行 `sudo systemctl daemon-reload` 并重启。以下内容**不会**撤销
 （如有需要请手动处理）：
 
@@ -330,9 +330,9 @@ sudo rm -r /usr/lib/hoangducdt /usr/share/polkit-1/actions/org.hoangducdt.sell.p
   Qt 构建的版本）。在 kitty 中手动运行 `qs -n -c hoangducdt` 可立即看到错误。
 - **niri 无法启动 / 报告配置错误**：`niri validate -c ~/.config/niri/config.kdl`；外壳每次修改 `config.kdl` 都会在
   `~/.local/state/hoangducdt/niri-backups/` 中留下备份。
-- **SDDM 起不来（黑屏）**：SDDM 在 30 秒内崩溃超过 2 次时，tty1 会自动打开文字登录；否则按 Ctrl+Alt+F2。
-  登录后查看 `journalctl -b -u sddm`；暂时不用 SDDM：`sudo systemctl disable sddm`（下次启动进入 TTY，输入
-  `niri-session` 进入桌面），修好后 `sudo systemctl enable sddm`。
+- **登录界面出现故障**：它会自动以简化版重新打开，再不行则显示文字救援界面；新版本连续失败两次时，电脑自动回到上一版本。
+  仍然黑屏：按 Ctrl+Alt+F3 登录，查看 `journalctl -b -u sell-login`；恢复之前的登录界面：
+  `sudo /usr/lib/hoangducdt/login-ctl off` 后重启；重新安装：`install.sh --repair login`。
 - **完全进不了图形界面**：在 TTY（Ctrl+Alt+F2）登录并阅读 `~/.local/state/hoangducdt-dot/logs/install-latest.log`。
 
 ## 结构

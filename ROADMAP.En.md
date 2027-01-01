@@ -21,6 +21,7 @@
 
 ## 1. Core architecture & system installation (Shell / Installer)
 
+- [ ] `5.15` `HIGH` Sell's login screen replaces SDDM (code done, virtual machine trial left) → `docs/5.15-sell-login-screen.En.md`
 - [ ] `5.14` `LOW` Qt app look: compare `gtk3`, `xdgdesktopportal`, `qt6ct` so that Sell's file chooser also shows in Qt apps → `docs/5.14-qt-platform-theme.En.md`
 
 ## 2. Niri config & Wayland session (Dotfiles)

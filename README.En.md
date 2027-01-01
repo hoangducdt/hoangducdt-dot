@@ -118,11 +118,11 @@ VirtualBox — niri needs OpenGL ES; without 3D acceleration in the virtual mach
 | --- | --- | --- |
 | Core system | always | enables multilib, `pacman -Syu`, core packages (`packages/core.txt`), paru; options (default: leave as is): remove other terminals, zsh, yay (`packages/remove.txt`), review the PKGBUILD before building AUR packages (`AUR_REVIEW`) |
 | GPU driver | on | detects NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
-| Language, time & keyboard | off | system language, time zone (network time), keyboard layout for niri / SDDM / the console; empty = keep |
+| Language, time & keyboard | off | system language, time zone (network time), keyboard layout for niri / the login screen / the console; empty = keep |
 | Hoàng Đức Sell shell | on | clones the shell and runs its `scripts/install.sh` (every package group); option to pin Quickshell (`QS_PIN`) |
 | User config | always | puts `home/` into `$HOME` (old files → `~/.dotfiles-backup/`), the shell's niri fragments |
 | Look & fish | on | dark GTK, cursor, mono font; fish plugins (fisher); option (default: leave as is): fish as the login shell (`LOGIN_SHELL`) |
-| Login screen | on | SDDM with the shell's theme (skipped when the shell is not installed) |
+| Login screen | on | the shell's own login screen, built on the computer, with a rescue screen (skipped when the shell is not installed) |
 | Lotus input method | on | fcitx5 + Lotus |
 | Apps / Games / Development | on / off / off | the whole group or pick each program |
 | Wallpapers | off | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) into `~/Pictures` |
@@ -153,7 +153,7 @@ anything is installed.
 > parts.
 
 The **Hoàng Đức Sell shell** part can be unchecked: the installer still installs niri, kitty, fish, fonts, the
-input method, apps and configuration, but does not clone the shell and does not install the shell's SDDM theme
+input method, apps and configuration, but does not clone the shell and does not install the shell's login screen
 (the Login screen part skips itself and shows ⚠), `--update` only updates the configuration, and `--doctor`
 skips the shell check. The shell you choose takes care of the bar, notifications, screen lock and polkit agent
 itself: start it from `~/.config/niri/cfg/autostart.local.kdl` (a per-machine file, not in the repo). The
@@ -177,7 +177,7 @@ install → undo round trip); installed packages are only listed with the comman
 | Hoàng Đức Sell shell | only when you choose `QS_BUILD=git` / `release` different from the installed one: switches between the `quickshell` and `quickshell-git` packages | packages not switched back (`QS_BUILD` next time) |
 | Hoàng Đức Sell shell | only when you choose `QS_PIN=yes`: adds `quickshell` to `IgnorePkg` in `/etc/pacman.conf` | puts the old file back |
 | User config | same-named files in `$HOME` moved to `~/.dotfiles-backup/<time>/` | puts them back |
-| Login screen | the shell's SDDM theme (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, `/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf` (SDDM failing for good → a text login on tty1), the root helper `/usr/lib/hoangducdt/sddm-install`; other display managers (GDM, LightDM…) disabled, `sddm.service` enabled | everything put back (theme, conf, `zz-hoangducdt-wayland.conf`, drop-in, helper, services) |
+| Login screen | the shell's login screen (`/usr/lib/hoangducdt/login`, the `sell-login` service, its PAM, D-Bus and polkit files and system accounts), the root helper `/usr/lib/hoangducdt/login-ctl`; takes the place of the login screen in use (SDDM, GDM, LightDM…) from the next start, `getty@tty1` enabled | the shell's screen is turned off and the one before comes back; while a session opened from it is running, the command that removes it for good after a restart is printed |
 | Lotus input method | the `fcitx5-lotus-server@<user>` service reads the keyboard and sends keys through `/dev/uinput` | service switched off again |
 | Development | enables Docker, adds you to the `docker` group (the same as root); with `dotnet-sdk` picked: .NET SDKs 11 and 10 as Arch packages, 9 as an AUR package (Microsoft's build); plus Microsoft's SDK 10.0.4xx (downloaded and sha512-checked by root) in `/usr/share/dotnet` next to Arch's — `sdk/` and `sdk-manifests/` only, on Arch's runtimes (Arch's packages have only the 1xx band — projects pin SDK 10.0.4xx, C# Dev Kit needs 10.0.400 or later); listed in `/usr/share/dotnet/.hoangducdt-dot-sdk10`, removed again by `--restore` / `--uninstall`; the `~/.dotnet` environment files an older version wrote are removed | docker service and group back as before; Microsoft's SDK 10.0.4xx removed, the SDKs of Arch / AUR packages kept |
 | Wired network | `/etc/systemd/network/10-lan.link` (renames the card), enables `systemd-resolved`, changes or creates the NetworkManager profile `Wired`, global DNS `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` and `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf` (every name goes through the DNS picked, with no fallback besides the providers you pick) | `10-lan.link`, resolved, the `Wired` profile back as before, the global DNS removed |
@@ -323,15 +323,15 @@ installer's "Retry" button and `install.sh --update`) is its own install run wit
 
 `--restore` goes back from the newest change: it puts old files in `$HOME` back, removes the links
 into the repo, deletes unchanged copies (a copy you edited is kept as `<file>.da-sua`), and puts back
-or deletes system files (`pacman.conf`, `fstab`, the SDDM/network files the installer created; when you changed one
+or deletes system files (`pacman.conf`, `fstab`, the network files the installer created; when you changed one
 after the install, its current version is kept in `/var/lib/hoangducdt-dot/backups/<run>.da-sua/`). It also
-undoes the non-file changes: services go back to their previous state (sddm and the old display manager,
+undoes the non-file changes: services go back to their previous state (the old login screen,
 ufw, docker, systemd-resolved, ollama, NetworkManager, bluetooth, power-profiles-daemon,
 pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), you are removed from the `docker` group (only if this
 run added you), the firewall rules the run added (ssh, Steam LAN, KDE Connect, LocalSend) are deleted (ufw is switched off if it
 was off before), the autostart line the run added to `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…) is removed,
 a `Wired` profile the run created is deleted and one it modified gets its old file back
-(then `nmcli con reload`), the shell's SDDM theme is put back as before, and the login shell goes back to
+(then `nmcli con reload`), the shell's login screen is turned off, and the login shell goes back to
 the old one if it still exists (it usually doesn't: zsh was removed, so the current shell is kept). Then
 run `sudo systemctl daemon-reload` and reboot. It does **not** undo (do it by hand if needed):
 
@@ -363,9 +363,9 @@ added: `comm -13 packages-before.txt packages-after.txt`.
   right away.
 - **niri does not start / reports a config error**: `niri validate -c ~/.config/niri/config.kdl`; each
   time the shell edits `config.kdl` a backup goes to `~/.local/state/hoangducdt/niri-backups/`.
-- **SDDM does not come up (black screen)**: when SDDM dies more than twice in 30 seconds, tty1 opens a text login by
-  itself; otherwise press Ctrl+Alt+F2. Log in and read `journalctl -b -u sddm`; to leave SDDM out for now:
-  `sudo systemctl disable sddm` (the next boot gives a TTY, type `niri-session` to start), then `sudo systemctl enable sddm` once fixed.
+- **The login screen fails**: it opens again in a simple version, then a text rescue screen; when a new version fails twice in a row the
+  computer goes back to the one before. Still black: press Ctrl+Alt+F3, log in and read `journalctl -b -u sell-login`; back to the login
+  screen from before: `sudo /usr/lib/hoangducdt/login-ctl off`, then restart; install it again: `install.sh --repair login`.
 - **No graphical session at all**: log in on a TTY (Ctrl+Alt+F2) and read
   `~/.local/state/hoangducdt-dot/logs/install-latest.log`.
 

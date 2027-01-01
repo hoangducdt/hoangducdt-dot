@@ -251,6 +251,27 @@ exec "$@"`, { mode: 0o755 });
     return { d, B, L, run, env, save, restore, calls };
 }
 
+test("restore: the shell's login screen is turned off, and removed once no session runs from it; a line root did not record is refused", () => {
+    const go = (note, active) => {
+        const s = sandbox();
+        try {
+            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac\nexit 0\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(s.d, "bin/systemctl"), `#!/bin/sh\nexit ${active ? 0 : 3}\n`, { mode: 0o755 });
+            const r = s.sh(`${note}; manifest login screen new`);
+            assert.equal(r.status, 0, r.stderr);
+            const x = s.restore();
+            return { status: x.status, out: x.stdout + x.stderr, ctl: s.calls().split("\n").filter(l => /^sudo \/usr\/lib\/hoangducdt\/login-ctl/.test(l)).map(l => l.split(" ")[2]) };
+        } finally { fs.rmSync(s.d, { recursive: true, force: true }); }
+    };
+    let r = go("ledger_note login new screen", false);
+    assert.deepEqual([r.status, r.ctl], [0, ["off", "remove"]], r.out);
+    r = go("ledger_note login new screen", true);
+    assert.deepEqual([r.status, r.ctl], [0, ["off"]], r.out);
+    assert.match(r.out, /login-ctl remove/);
+    r = go(":", false);
+    assert.deepEqual([r.status, r.ctl], [1, []], r.out);
+});
+
 test("restore: a saved system file comes back only as root recorded it — never setuid, never a copy the user changed (audit 5 R2#2)", () => {
     const s = rootSandbox();
     try {

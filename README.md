@@ -113,11 +113,11 @@ VirtualBox — niri cần OpenGL ES; máy ảo không có tăng tốc 3D thì ni
 | --- | --- | --- |
 | Hệ thống lõi | luôn | bật multilib, `pacman -Syu`, gói lõi (`packages/core.txt`), paru; tuỳ chọn (mặc định giữ nguyên): gỡ terminal khác, zsh, yay (`packages/remove.txt`), duyệt PKGBUILD trước khi build gói AUR (`AUR_REVIEW`) |
 | Driver GPU | bật | tự nhận NVIDIA / AMD / Intel (`packages/nvidia.txt`, `amd.txt`, `intel.txt`) |
-| Ngôn ngữ, giờ & bàn phím | tắt | ngôn ngữ hệ thống, múi giờ (giờ qua mạng), bố cục bàn phím cho niri / SDDM / console; trống = giữ |
+| Ngôn ngữ, giờ & bàn phím | tắt | ngôn ngữ hệ thống, múi giờ (giờ qua mạng), bố cục bàn phím cho niri / màn hình đăng nhập / console; trống = giữ |
 | Shell Hoàng Đức Sell | bật | clone rồi chạy `scripts/install.sh` của shell (mọi nhóm gói); tuỳ chọn ghim Quickshell (`QS_PIN`) |
 | Cấu hình người dùng | luôn | đặt `home/` vào `$HOME` (bản cũ → `~/.dotfiles-backup/`), fragment niri của shell |
 | Giao diện & fish | bật | GTK tối, con trỏ, phông mono; plugin fish (fisher); tuỳ chọn (mặc định giữ nguyên): fish làm shell đăng nhập (`LOGIN_SHELL`) |
-| Màn hình đăng nhập | bật | SDDM với theme của shell (bỏ qua khi không cài shell) |
+| Màn hình đăng nhập | bật | màn đăng nhập riêng của shell, biên dịch trên máy, có màn cứu hộ (bỏ qua khi không cài shell) |
 | Bộ gõ Lotus | bật | fcitx5 + Lotus |
 | Ứng dụng / Game / Lập trình | bật / tắt / tắt | cả nhóm hoặc chọn từng phần mềm |
 | Bộ hình nền | tắt | [hoangducdt-wallpapers](https://github.com/hoangducdt/hoangducdt-wallpapers) vào `~/Pictures` |
@@ -147,7 +147,7 @@ có cảnh báo (dòng `# warn:` trong `modules/NN-*.sh`) thì bộ cài hiện 
 > những phần trên.
 
 Phần **Shell Hoàng Đức Sell** bỏ chọn được: bộ cài vẫn cài niri, kitty, fish, phông, bộ gõ, ứng dụng và cấu
-hình, nhưng không clone shell, không cài theme SDDM của shell (phần Màn hình đăng nhập tự bỏ qua, báo ⚠),
+hình, nhưng không clone shell, không cài màn đăng nhập của shell (phần Màn hình đăng nhập tự bỏ qua, báo ⚠),
 `--update` chỉ cập nhật cấu hình, `--doctor` bỏ qua phần kiểm shell. Shell bạn chọn tự lo bar, thông báo,
 khoá màn hình, tác tử polkit: cho nó chạy từ `~/.config/niri/cfg/autostart.local.kdl` (tệp riêng của máy,
 không nằm trong repo). Các tệp `sell-*.kdl` mà `config.kdl` include khi đó để trống; vài phím tắt gọi
@@ -170,7 +170,7 @@ cài → hoàn tác); gói đã cài chỉ được liệt kê kèm lệnh gỡ,
 | Shell Hoàng Đức Sell | chỉ khi bạn chọn `QS_BUILD=git` / `release` khác bản đang có: đổi giữa gói `quickshell` và `quickshell-git` | gói không đổi lại (`QS_BUILD` lần sau) |
 | Shell Hoàng Đức Sell | chỉ khi bạn chọn `QS_PIN=yes`: thêm `quickshell` vào `IgnorePkg` của `/etc/pacman.conf` | trả lại file cũ |
 | Cấu hình người dùng | file trùng tên trong `$HOME` chuyển sang `~/.dotfiles-backup/<thời-gian>/` | trả lại |
-| Màn hình đăng nhập | theme SDDM của shell (`/usr/share/sddm/themes/hoangducdt`, `/etc/sddm.conf.d/hoangducdt.conf`), `/etc/sddm.conf.d/zz-hoangducdt-wayland.conf`, `/etc/systemd/system/sddm.service.d/hoangducdt-tty-fallback.conf` (SDDM lỗi hẳn → đăng nhập chữ ở tty1), helper root `/usr/lib/hoangducdt/sddm-install`; tắt display manager khác (GDM, LightDM…), bật `sddm.service` | trả lại hết (theme, conf, `zz-hoangducdt-wayland.conf`, drop-in, helper, dịch vụ) |
+| Màn hình đăng nhập | màn đăng nhập của shell (`/usr/lib/hoangducdt/login`, dịch vụ `sell-login`, tệp PAM, D-Bus, polkit và tài khoản hệ thống của nó), helper root `/usr/lib/hoangducdt/login-ctl`; đứng trước màn đăng nhập đang có (SDDM, GDM, LightDM…) từ lần khởi động sau, bật `getty@tty1` | tắt màn của shell, trả lại màn đăng nhập trước đó; còn phiên mở từ nó thì in lệnh gỡ hẳn để chạy sau khi khởi động lại |
 | Bộ gõ Lotus | dịch vụ `fcitx5-lotus-server@<user>` đọc bàn phím và gửi phím qua `/dev/uinput` | tắt dịch vụ lại |
 | Lập trình | bật Docker, thêm bạn vào nhóm `docker` (tương đương quyền root); khi chọn `dotnet-sdk`: SDK .NET 11, 10 là gói Arch, 9 là gói AUR (bản Microsoft); thêm SDK 10.0.4xx của Microsoft (root tự tải, kiểm sha512) vào `/usr/share/dotnet` cạnh SDK của Arch — chỉ `sdk/` và `sdk-manifests/`, runtime dùng của Arch (gói Arch chỉ có băng 1xx — project ghim SDK 10.0.4xx, C# Dev Kit cần 10.0.400 trở lên); danh sách ở `/usr/share/dotnet/.hoangducdt-dot-sdk10`, `--restore` / `--uninstall` gỡ lại; gỡ các tệp môi trường `~/.dotnet` mà bản cũ đã ghi | dịch vụ docker và nhóm về như trước; SDK 10.0.4xx của Microsoft bị gỡ, SDK của gói Arch / AUR giữ nguyên |
 | Mạng dây | `/etc/systemd/network/10-lan.link` (đổi tên card), bật `systemd-resolved`, sửa hoặc tạo profile NetworkManager `Wired`, DNS chung `/etc/NetworkManager/conf.d/zz-hoangducdt-dns.conf` và `/etc/systemd/resolved.conf.d/zz-hoangducdt-dns.conf` (mọi tên miền đi qua DNS đã chọn, không có DNS dự phòng ngoài các nhà bạn chọn) | `10-lan.link`, resolved, profile `Wired` về như trước, DNS chung bị gỡ |
@@ -313,13 +313,13 @@ nút "Thử lại" của bộ cài và `install.sh --update`) là một lần c�
 
 `--restore` đi ngược từ thay đổi mới nhất: trả lại file cũ trong `$HOME`, bỏ symlink vào repo, xoá
 bản chép chưa sửa (bản đã sửa giữ lại thành `<file>.da-sua`), trả lại hoặc xoá file hệ thống
-(`pacman.conf`, `fstab`, file SDDM/mạng do bộ cài tạo; file nào bạn đã sửa sau lần cài thì bản
+(`pacman.conf`, `fstab`, file mạng do bộ cài tạo; file nào bạn đã sửa sau lần cài thì bản
 đang có được giữ trong `/var/lib/hoangducdt-dot/backups/<lần-cài>.da-sua/`). Nó cũng hoàn tác phần không phải file: dịch vụ
-bật/tắt lại như trước (sddm và display manager cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
+bật/tắt lại như trước (màn hình đăng nhập cũ, ufw, docker, resolved, ollama, NetworkManager, bluetooth,
 power-profiles-daemon, pkgfile-update.timer, plocate-updatedb.timer, `fcitx5-lotus-server@<user>`), gỡ bạn khỏi nhóm `docker` (chỉ
 khi lần cài đó đã thêm), xoá luật tường lửa lần cài đó thêm (ssh, Steam LAN, KDE Connect, LocalSend; ufw tắt lại nếu trước đó tắt), bỏ dòng tự chạy
 lần cài đó thêm vào `~/.config/niri/cfg/autostart.local.kdl` (KDE Connect…),
-xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), trả theme SDDM
+xoá profile `Wired` do lần cài tạo hoặc trả file cũ nếu nó bị sửa (rồi `nmcli con reload`), tắt màn đăng nhập
 của shell về như trước, và đưa shell đăng nhập về shell cũ nếu còn (thường không còn: zsh đã gỡ — khi đó
 giữ shell hiện tại). Sau đó chạy `sudo systemctl daemon-reload` và khởi động lại. **Không** hoàn tác (làm
 tay nếu cần):
@@ -349,9 +349,9 @@ Mỗi lần cài để lại danh sách gói trước/sau trong thư mục sao l
   kitty để thấy lỗi ngay.
 - **niri không vào được / báo lỗi cấu hình**: `niri validate -c ~/.config/niri/config.kdl`; mỗi lần
   shell sửa `config.kdl` có bản sao lưu ở `~/.local/state/hoangducdt/niri-backups/`.
-- **SDDM không lên (màn hình đen)**: SDDM chết quá 2 lần trong 30 giây thì tty1 tự mở đăng nhập chữ; nếu không, bấm
-  Ctrl+Alt+F2. Đăng nhập rồi xem `journalctl -b -u sddm`; tạm bỏ SDDM: `sudo systemctl disable sddm` (khởi động lại
-  sẽ ra TTY, gõ `niri-session` để vào), sửa xong thì `sudo systemctl enable sddm`.
+- **Màn đăng nhập hỏng**: nó tự mở lại bản đơn giản, rồi màn cứu hộ bằng chữ; bản mới hỏng hai lần liền thì máy tự về bản trước.
+  Màn vẫn đen: bấm Ctrl+Alt+F3, đăng nhập rồi xem `journalctl -b -u sell-login`; về màn đăng nhập trước:
+  `sudo /usr/lib/hoangducdt/login-ctl off` rồi khởi động lại; cài lại: `install.sh --repair login`.
 - **Máy không lên giao diện**: đăng nhập TTY (Ctrl+Alt+F2) và đọc `~/.local/state/hoangducdt-dot/logs/install-latest.log`.
 
 ## Cấu trúc

@@ -21,6 +21,7 @@
 
 ## 1. 核心架构与系统安装（Shell / Installer）
 
+- [ ] `5.15` `HIGH` Sell 的登录界面取代 SDDM（代码完成，待虚拟机试验）→ `docs/5.15-sell-login-screen.Zh.md`
 - [ ] `5.14` `LOW` Qt 应用外观：比较 `gtk3`、`xdgdesktopportal`、`qt6ct`，让 Sell 的文件选择器也出现在 Qt 应用中 → `docs/5.14-qt-platform-theme.Zh.md`
 
 ## 2. Niri 配置与 Wayland 会话（Dotfiles）

@@ -82,7 +82,7 @@ flowchart TD
     PK["packages/*.txt"] --> COM
     REV["install.sh --aur-review / trang Tóm tắt: aur-approved.tsv"] -->|"AUR_REVIEW=yes: chỉ build gói đã duyệt"| COM
     COM -->|"--dry-run: chỉ in"| LOG
-    COM --> SYS["Hệ thống: gói pacman/paru, dịch vụ systemd, SDDM, fstab, DNS"]
+    COM --> SYS["Hệ thống: gói pacman/paru, dịch vụ systemd, màn đăng nhập của Sell, fstab, DNS"]
     COM --> HOME["~ : symlink từ home/ (home.copy: chép), bản cũ sao lưu"]
     COM --> MAN["$BACKUP/manifest.tsv"]
     MAN -->|"install.sh --restore / --uninstall"| RST["scripts/restore.sh: hoàn tác"]

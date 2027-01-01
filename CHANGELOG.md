@@ -8,6 +8,11 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+### Đổi
+
+- Màn hình đăng nhập: màn riêng của shell Hoàng Đức Sell thay SDDM; máy đang dùng SDDM với theme cũ được chuyển khi `--update`. Hỏng bước nào thì giữ màn đang dùng. Gói `sddm`, `weston` không còn được cài, cũng không bị gỡ.
+- `--restore` tắt màn đăng nhập của shell và trả lại màn trước đó; `--doctor` nói máy đang dùng màn đăng nhập nào.
+
 ## v1.0.9 — 2027-01-01
 
 ### Thêm

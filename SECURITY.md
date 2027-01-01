@@ -33,14 +33,14 @@ Trong phạm vi:
 - **Cách bộ cài dùng quyền root**: `install.sh` (`sudo -v` một lần, giữ phiên, `sudo -k` khi kết thúc),
   mọi lệnh `as_root` trong `modules/*.sh`, gắn tạm ổ chỉ đọc để duyệt thư mục, thư mục chạy và FIFO
   giữa bộ cài và giao diện.
-- **Script ghi file hệ thống và cấu hình**: `/etc/pacman.conf`, `/etc/fstab`, cấu hình SDDM, mạng
+- **Script ghi file hệ thống và cấu hình**: `/etc/pacman.conf`, `/etc/fstab`, màn hình đăng nhập, mạng
   (`/etc/systemd/network`, NetworkManager), tường lửa, dịch vụ systemd, `lib/common.sh`
   (`link_home`, `backup`, `root_write`), `scripts/restore.sh`, `scripts/steam-libraries.sh`.
 - **Mã và gói tải về**: gói AUR (build không có vé sudo, PKGBUILD không hiện ra), fisher, trình cài Claude Code, clone shell
   (`SELL_REPO`/`SELL_REF`) và repo hình nền.
 - **Dữ liệu riêng**: log trong `~/.local/state/hoangducdt-dot/logs/`, bản sao lưu trong `~/.dotfiles-backup/`.
 
-Ngoài phạm vi: lỗi trong CachyOS, niri, Quickshell, SDDM hay các gói AUR (báo cho dự án đó); rủi ro đã
+Ngoài phạm vi: lỗi trong CachyOS, niri, Quickshell hay các gói AUR (báo cho dự án đó); rủi ro đã
 ghi rõ trong tài liệu và trong cảnh báo của từng phần (ví dụ nhóm `docker` tương đương root, PKGBUILD
 AUR không được hiện ra khi cài).
 

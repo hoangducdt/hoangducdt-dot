@@ -11,7 +11,10 @@ net_ok() {
 existing_desktop() {
     local dm de
     dm="$(basename "$(readlink "${DOT_DM_LINK:-/etc/systemd/system/display-manager.service}" 2>/dev/null)" 2>/dev/null)"
-    [ "$dm" = sddm.service ] && dm=""
+    case "$dm" in
+        sell-login.service) dm="" ;;
+        sddm.service) [ ! -e "${DOT_SDDM_CONF:-/etc/sddm.conf.d/hoangducdt.conf}" ] || dm="" ;;
+    esac
     de="$(pacman -Qq plasma-desktop plasma-workspace gnome-shell xfce4-session cinnamon mate-panel lxqt-session budgie-desktop hyprland 2>/dev/null | tr '\n' ' ')"
     de="${de% }"
     [ -n "$dm$de" ] && printf '%s\n' "${dm}${dm:+${de:+ · }}${de}"

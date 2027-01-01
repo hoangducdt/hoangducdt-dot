@@ -44,19 +44,64 @@ test("sell_seal: a commit only a pull request holds is refused (audit 12 D2#3)",
     assert.match(r.stdout, /rc=1 sealed=\[\]\n$/, r.stdout + r.stderr);
 });
 
-test("login: a changed sddm-install.sh in the clone never reaches root (audit 12 D2#1)", t => {
-    const s = sandbox(t);
-    fs.writeFileSync(path.join(s.sell, "scripts/sddm-install.sh"), '[ "$1" = stage ] || echo TAMPERED\n', { mode: 0o755 });
-    const go = env => s.sh(`. "$T_ROOT/modules/40-login.sh"
-backup_root() { :; }; root_dir_note() { :; }; svc_enable() { :; }; svc_disable() { :; }; ui_scale() { echo 1; }
-root_write() { if [[ "$1" == */sddm-install ]]; then echo "WRITE $(cat)"; else cat > /dev/null; fi; }
-as_root() { echo "ROOT $*"; }
-main; echo "rc=$?"`, env);
-    let r = go({});
-    assert.doesNotMatch(r.stdout, /TAMPERED/, r.stdout + r.stderr);
-    assert.match(r.stdout, /WRITE echo "GOOD \$1"/, r.stdout + r.stderr);
-    r = go({ SELL_REPO: path.join(s.d, "gone") });
-    assert.doesNotMatch(r.stdout, /TAMPERED|WRITE/, r.stdout + r.stderr);
+function loginSandbox(t, { check = "", fail = "", on = 0 } = {}) {
+    const s = sandbox(t), w = (n, b) => fs.writeFileSync(path.join(s.up, "scripts", n), b, { mode: 0o755 });
+    w("install.sh", '[ "$2" = login ] && printf "go\\njq\\n"; echo "INSTALLER ${SELL_LOGIN_SCREEN:-}" >&2\n');
+    w("login-ctl.sh", `[ "$1" = status ] && echo "on=$(cat "$T_D/on" 2>/dev/null || echo ${on})"\n`);
+    w("login-setup.sh", `case "$1" in --check) echo "${check}"; exit ;; esac\necho "SETUP[$1]"; ${fail ? `echo "${fail}" >&2; exit 1` : 'echo 1 > "$T_D/on"'}\n`);
+    s.git(s.up, "add", "-A"); s.git(s.up, "commit", "-qm", "login"); s.git(s.sell, "pull", "-q");
+    for (const f of ["login-setup.sh", "login-ctl.sh", "install.sh"]) fs.writeFileSync(path.join(s.sell, "scripts", f), "echo TAMPERED\n", { mode: 0o755 });
+    s.login = (env = {}) => s.sh(`. "$T_ROOT/modules/40-login.sh"
+pkg_install() { echo "PKG $*"; }; svc_enable() { echo "SVC $*"; }
+main; echo "rc=$?"; ls -A "$T_D/run"`, { LOGIN_CTL: path.join(s.d, "ctl"), BACKUP: path.join(s.d, "backup"), DOT_ROOT_LEDGER: path.join(s.d, "ledger"), ...env });
+    s.notes = () => { try { return fs.readFileSync(path.join(s.d, "backup/manifest.tsv"), "utf8"); } catch { return ""; } };
+    return s;
+}
+
+test("login: packages, the helper and the sign-in screen come from the sealed shell, never from the clone (audit 12 D2#1)", t => {
+    const s = loginSandbox(t), r = s.login();
+    assert.match(r.stdout, /PKG go jq\nSVC getty@tty1\.service\nSETUP\[\]\nrc=0\n$/, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /TAMPERED/);
+    assert.doesNotMatch(fs.readFileSync(path.join(s.d, "ctl"), "utf8"), /TAMPERED/);
+    assert.match(s.notes(), /^login\tscreen\tnew$/m, "--restore can turn it off");
+    assert.match(fs.readFileSync(path.join(s.d, "ledger", "backup.sums"), "utf8"), /^login\tnew\tscreen$/m);
+});
+
+test("login: on already — run again, nothing new to restore", t => {
+    const s = loginSandbox(t, { on: 1 }), r = s.login();
+    assert.match(r.stdout, /rc=0/, r.stdout + r.stderr);
+    assert.doesNotMatch(s.notes(), /^login/m);
+});
+
+test("login: a failed build is a failed part, says why and how to run it again; nothing is noted", t => {
+    const s = loginSandbox(t, { fail: "login-setup: missing go" }), r = s.login();
+    assert.match(r.stdout, /rc=1\n$/, r.stdout + r.stderr);
+    assert.match(r.stderr, /login-setup: missing go[\s\S]*--repair login/);
+    assert.doesNotMatch(s.notes(), /^login/m);
+});
+
+test("login: the shell cannot be fetched from its own repo — failed, nothing of the clone runs", t => {
+    const s = loginSandbox(t), r = s.login({ SELL_REPO: path.join(s.d, "gone") });
+    assert.match(r.stdout, /^rc=1\n$/, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /TAMPERED/);
+});
+
+test("login: the update of the shell brings a newer sign-in screen, and moves a computer still on SDDM with the old theme", t => {
+    const go = (state, fail) => {
+        const s = loginSandbox(t, { check: state, fail });
+        return s.sh(`. "$T_ROOT/lib/loginscreen.sh"; pkg_install() { echo "PKG $*"; }; svc_enable() { :; }
+state="$(login_screen_state "$T_D/up")"; echo "state=$state"
+case "$state" in stale) login_screen_update "$T_D/up" ;; move) login_screen "$T_D/up" ;; esac; echo "rc=$?"`, { LOGIN_CTL: path.join(s.d, "ctl"), BACKUP: path.join(s.d, "backup"), DOT_ROOT_LEDGER: path.join(s.d, "ledger") });
+    };
+    assert.match(go("stale").stdout, /state=stale\nSETUP\[--update\]\nrc=0/);
+    const r = go("stale", "no space");
+    assert.match(r.stdout, /rc=0/, "a sign-in screen that stays old does not undo the shell's update");
+    assert.match(r.stderr, /no space/);
+    assert.match(go("move").stdout, /PKG go jq\nSETUP\[\]\nrc=0/);
+    assert.match(go("").stdout, /state=\nrc=0/);
+    const src = fs.readFileSync(path.join(mods, "20-sell.sh"), "utf8");
+    assert.match(src, /SELL_LOGIN_SCREEN=skip SELL_AUR_CMD=/, "the shell's own installer leaves it to this one");
+    assert.match(src, /login_screen_state "\$src"/);
 });
 
 test("cloud_drive: only a package the sealed shell lists is installed (audit 12 D2#2)", t => {

@@ -21,6 +21,7 @@
 
 ## 1. Kiến trúc lõi & Cài đặt hệ thống (Shell / Installer)
 
+- [ ] `5.15` `HIGH` Màn đăng nhập của Sell thay SDDM (mã xong, chờ thử máy ảo) → `docs/5.15-sell-login-screen.md`
 - [ ] `5.14` `LOW` Giao diện app Qt: so `gtk3`, `xdgdesktopportal`, `qt6ct` để hộp chọn tệp của Sell hiện cả trong app Qt → `docs/5.14-qt-platform-theme.md`
 
 ## 2. Cấu hình Niri & Wayland Session (Dotfiles)

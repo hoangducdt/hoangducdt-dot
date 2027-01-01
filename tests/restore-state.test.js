@@ -252,10 +252,10 @@ exec "$@"`, { mode: 0o755 });
 }
 
 test("restore: the SDDM the shell's screen removed is installed again before that screen is turned off; when it cannot be, the screen stays", () => {
-    const go = (gone, pacman) => {
+    const go = (gone, pacman, unread = 0) => {
         const s = sandbox();
         try {
-            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\n[ "$2" != status ] || { printf 'version=4\\non=1\\noff=0\\n'; exit 0; }\n[ "$*" != "cat -- /var/lib/sell-login-gone" ] || { printf '${gone}'; exit 0; }\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; pacman*) exit ${pacman};; esac\nexit 0\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\n[ "$2" != status ] || { printf 'version=4\\non=1\\noff=0\\n'; exit 0; }\ncase "$*" in "sh -c"*sell-login-gone*) printf '${gone}'; exit ${unread};; esac\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; pacman*) exit ${pacman};; esac\nexit 0\n`, { mode: 0o755 });
             fs.writeFileSync(path.join(s.d, "bin/systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
             assert.equal(s.sh("ledger_note login new screen; manifest login screen new").status, 0);
             const x = s.restore();
@@ -268,6 +268,8 @@ test("restore: the SDDM the shell's screen removed is installed again before tha
     r = go("sddm\\n", 1);
     assert.deepEqual([r.status, r.did], [1, ["sudo pacman -S --needed --noconfirm -- sddm"]], r.out);
     assert.match(r.out, /Chưa cài lại được SDDM/);
+    r = go("", 0, 1);
+    assert.deepEqual([r.status, r.did], [1, []], "a record that cannot be read is not an empty one: " + r.out);
     r = go("evil;rm\\n", 0);
     assert.deepEqual(r.did, [ctl + "off"]);
 });

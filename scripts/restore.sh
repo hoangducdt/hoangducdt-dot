@@ -24,8 +24,10 @@ fi
 fail=0 nm=0
 gone=()
 sddm_back() {
-    local pk=()
-    mapfile -t pk < <(sudo cat -- /var/lib/sell-login-gone 2>/dev/null | grep -xE 'sddm|weston')
+    local pk=() list
+    # shellcheck disable=SC2016
+    list=$(sudo sh -c '[ ! -e "$1" ] || cat -- "$1"' sh /var/lib/sell-login-gone) || return 1
+    mapfile -t pk < <(grep -xE 'sddm|weston' <<< "$list")
     gone=("${pk[@]}")
     [ "${#pk[@]}" = 0 ] || sudo pacman -S --needed --noconfirm -- "${pk[@]}"
 }
@@ -121,7 +123,7 @@ while IFS=$'\t' read -r kind path how; do
                if [ "$path$how" != screennew ] || { [ $dry = 0 ] && [ "$(root_rec login "$path")" != new ]; }; then refuse "$kind" "$path"
                elif [ $dry = 1 ]; then echo "[dry-run] sudo $ctl off"
                elif ! sudo test -x "$ctl"; then say "Không còn %1 — màn hình đăng nhập giữ nguyên" "$ctl" >&2; fail=1
-               elif ! sddm_back; then say "Chưa cài lại được SDDM (cần mạng) — giữ màn hình đăng nhập của shell, chạy lại --restore khi có mạng" >&2; fail=1
+               elif ! sddm_back; then say "Chưa cài lại được SDDM — giữ màn hình đăng nhập của shell. Kiểm tra mạng, chạy sudo pacman -Syu rồi chạy lại --restore" >&2; fail=1
                elif [[ $'\n'"$(sudo "$ctl" status)"$'\n' == *$'\non=1\n'* ]] && ! sudo "$ctl" off; then fail=1
                elif ! sddm_front; then fail=1
                elif systemctl -q is-active sell-login.service; then say "Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1" "sudo $ctl remove"

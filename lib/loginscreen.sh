@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-LOGIN_CTL="${LOGIN_CTL:-/usr/lib/hoangducdt/login-ctl}"
+if [ -n "${NODE_TEST_CONTEXT:-}" ]; then LOGIN_CTL="${LOGIN_CTL:-/usr/lib/hoangducdt/login-ctl}"; else LOGIN_CTL=/usr/lib/hoangducdt/login-ctl; fi
 login_status() { "$LOGIN_CTL" status 2>/dev/null | sed -n "s/^$1=//p"; }
 login_screen_state() {
     [ -f "$1/scripts/login-setup.sh" ] || return 0

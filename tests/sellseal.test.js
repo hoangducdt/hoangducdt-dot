@@ -86,6 +86,12 @@ test("login: the shell cannot be fetched from its own repo — failed, nothing o
     assert.doesNotMatch(r.stdout + r.stderr, /TAMPERED/);
 });
 
+test("login: outside the tests, a variable of the user's cannot name the program root runs", () => {
+    const ask = env => spawnSync("bash", ["-c", '. "$1/lib/loginscreen.sh"; echo "$LOGIN_CTL"', "sh", root], { encoding: "utf8", env: { PATH: process.env.PATH, LOGIN_CTL: "/home/x/evil", ...env } }).stdout.trim();
+    assert.equal(ask({}), "/usr/lib/hoangducdt/login-ctl");
+    assert.equal(ask({ NODE_TEST_CONTEXT: "child-v8" }), "/home/x/evil");
+});
+
 test("login: the update of the shell brings a newer sign-in screen, and moves a computer still on SDDM with the old theme", t => {
     const go = (state, fail) => {
         const s = loginSandbox(t, { check: state, fail });

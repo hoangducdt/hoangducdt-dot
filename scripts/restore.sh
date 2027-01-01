@@ -109,7 +109,7 @@ while IFS=$'\t' read -r kind path how; do
                if [ "$path$how" != screennew ] || { [ $dry = 0 ] && [ "$(root_rec login "$path")" != new ]; }; then refuse "$kind" "$path"
                elif [ $dry = 1 ]; then echo "[dry-run] sudo $ctl off"
                elif ! sudo test -x "$ctl"; then say "Không còn %1 — màn hình đăng nhập giữ nguyên" "$ctl" >&2; fail=1
-               elif ! sudo "$ctl" off; then fail=1
+               elif [[ $'\n'"$(sudo "$ctl" status)"$'\n' == *$'\non=1\n'* ]] && ! sudo "$ctl" off; then fail=1
                elif systemctl -q is-active sell-login.service; then say "Màn hình đăng nhập của shell đã tắt. Khởi động lại rồi gỡ hẳn: %1" "sudo $ctl remove"
                else sudo "$ctl" remove || fail=1; fi ;;
         group) if [[ "$path" =~ ^[a-z_][a-z0-9_-]*$ ]] && ! [[ "$path" =~ ^(wheel|root|sudo|adm)$ ]]; then do_ sudo gpasswd -d "$USER" "$path" || fail=1

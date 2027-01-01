@@ -252,10 +252,10 @@ exec "$@"`, { mode: 0o755 });
 }
 
 test("restore: the shell's login screen is turned off, and removed once no session runs from it; a line root did not record is refused", () => {
-    const go = (note, active) => {
+    const go = (note, active, on = 1) => {
         const s = sandbox();
         try {
-            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac\nexit 0\n`, { mode: 0o755 });
+            fs.writeFileSync(path.join(s.d, "bin/sudo"), `#!/bin/sh\n[ "$2" != status ] || { printf 'version=3\\non=${on}\\noff=0\\n'; exit 0; }\necho "sudo $*" >> "${s.d}/calls"\ncase "$*" in *"$DOT_ROOT_LEDGER"*) exec "$@";; esac\nexit 0\n`, { mode: 0o755 });
             fs.writeFileSync(path.join(s.d, "bin/systemctl"), `#!/bin/sh\nexit ${active ? 0 : 3}\n`, { mode: 0o755 });
             const r = s.sh(`${note}; manifest login screen new`);
             assert.equal(r.status, 0, r.stderr);
@@ -268,6 +268,8 @@ test("restore: the shell's login screen is turned off, and removed once no sessi
     r = go("ledger_note login new screen", true);
     assert.deepEqual([r.status, r.ctl], [0, ["off"]], r.out);
     assert.match(r.out, /login-ctl remove/);
+    r = go("ledger_note login new screen", false, 0);
+    assert.deepEqual([r.status, r.ctl], [0, ["remove"]], "another login manager chosen since is left alone: " + r.out);
     r = go(":", false);
     assert.deepEqual([r.status, r.ctl], [1, []], r.out);
 });

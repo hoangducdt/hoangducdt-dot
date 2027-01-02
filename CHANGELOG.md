@@ -8,6 +8,17 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 
 ## Chưa phát hành
 
+## v1.0.13 — 2027-01-03
+
+### Thêm
+
+- Chọn công cụ hiện ở chip hạn mức AI (Claude Code, Codex, Antigravity): bấm chuột phải vào chip, hoặc vào Cài đặt → Thanh trạng thái → "Hạn mức AI trên thanh trạng thái".
+
+### Đổi
+
+- Mọi thiết lập hạn mức AI nằm chung ở Cài đặt → Thanh trạng thái, không còn ở Trợ lý AI. Lựa chọn cũ giữ nguyên.
+- Công cụ AI đã tắt chip không còn bị hỏi số theo chu kỳ.
+
 ## v1.0.12 — 2027-01-01
 
 ### Thêm

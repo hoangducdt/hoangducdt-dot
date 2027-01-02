@@ -29,7 +29,8 @@ Luồng: `install.sh` cài phần tối thiểu, mở `installer/` trong cage, n
 - **Xong mục:** ghi nhật ký ở tệp mục, đánh `[x]`, chuyển dòng từ `ROADMAP.md` sang `docs/DONE.md` (ba bản). Không đọc `docs/DONE.md` khi làm việc mới.
 - `home/` là cấu hình chạy thật trên máy (symlink): sửa cẩn thận.
 - Không nêu tên dự án tham khảo ở bất cứ đâu trong repo.
-- **Audit** chỉ khi người dùng bảo (nhắc họ trước mỗi lần phát hành), theo toàn văn `docs/4.3-pre-release-audit.md`, gồm cả phần giao tiếp với shell; chạy thật thì đo ít nhất 10 phút và chụp `grim`; không khởi động lại shell trong lúc audit.
+- **Mở phiên bằng công cụ không phải Claude Code:** chạy `node .agentkit/tools/git-guard.js session` trước commit đầu tiên.
+- **Audit** chỉ khi người dùng bảo; nhắc họ sau mỗi đợt tính năng lớn và trước mỗi lần phát hành. Bảng kiểm của dự án là toàn văn `docs/4.3-pre-release-audit.md` (thay cho `docs/arch/audit-checklist.md` mà bộ mẫu nhắc tới), gồm cả phần giao tiếp với shell; chạy thật thì đo ít nhất 10 phút và chụp `grim`; không khởi động lại shell trong lúc audit.
 
 ## Bảng tra
 
@@ -39,23 +40,25 @@ Yêu cầu chạm nhiều dòng thì đọc tệp của **mọi** dòng đó. C�
 | --- | --- | --- | --- |
 | engine | engine, run.sh, tiến độ, log, dòng @, FIFO | `engine/` | `docs/1.4-engine-errors.md` `docs/5.5-reliability.md` |
 | lib | common.sh, symlink, sao lưu, manifest, restore, uninstall | `lib/` | `docs/1.1-core-utils.md` `docs/1.3-symlink-rollback.md` |
-| module | module, gói cài, ổ đĩa, mạng, Ollama | `modules/` `packages/` | `docs/1.1-core-utils.md` `docs/1.6-risky-modules.md` |
+| module | module, gói cài, ổ đĩa, mạng, Ollama | `modules/` `packages/` `seed/` | `docs/1.1-core-utils.md` `docs/1.6-risky-modules.md` |
 | giao-dien | giao diện cài, trang Tóm tắt, TUI, QML, bản dịch | `installer/` `install.sh` | `docs/1.2-deps-check.md` `docs/4.10-keep-picks.md` |
 | preflight | kiểm máy trước khi cài, CachyOS, limine, snapper | `lib/preflight.sh` | `docs/4.18-preflight-system.md` |
 | plan | --plan, thay đổi trên hệ thống | `lib/plan.sh` | `docs/4.26-system-changes-plan.md` |
 | cap-nhat | --update, --rollback, tự quay lại | `lib/update.sh` | `docs/5.1-update-rollback.md` |
-| doctor | --doctor, --report, kiểm sức khỏe | `lib/doctor.sh` `lib/report.sh` | `docs/5.2-doctor.md` |
+| doctor | --doctor, kiểm sức khỏe | `lib/doctor.sh` | `docs/5.2-doctor.md` |
+| report | --report, --config, máy in, nắp laptop, sao chép thông tin máy | `lib/report.sh` `lib/config.sh` | `docs/5.6-installer-extras.md` |
 | quyen | sudo, root, trust, mã tải về, untrusted | `lib/trust.sh` `lib/rootpaths.sh` | `docs/1.5-supply-chain.md` `docs/4.7-hardening.md` |
 | aur | AUR, PKGBUILD, paru, duyệt gói | `scripts/` | `docs/4.20-aur-review.md` `docs/4.15-aur-no-sudo-ticket.md` |
 | quickshell | Quickshell, Qt, QS_BUILD, QS_PIN, build lại | `modules/20-sell.sh` | `docs/4.25-quickshell-build-choice.md` `docs/4.21-quickshell-pin.md` |
 | dang-nhap | màn đăng nhập, SDDM, tty | `modules/40-login.sh` `lib/loginscreen.sh` | `docs/5.15-sell-login-screen.md` `docs/4.23-sddm-tty-fallback.md` |
-| dam-may | OneDrive, Google Drive | `lib/clouddrive.sh` | `docs/5.11-sell-onedrive.md` |
+| onedrive | OneDrive | `modules/76-onedrive.sh` `lib/clouddrive.sh` | `docs/5.11-sell-onedrive.md` |
+| gdrive | Google Drive | `modules/78-gdrive.sh` `lib/clouddrive.sh` | `modules/78-gdrive.sh` |
 | docker | Docker, thư mục dữ liệu | `modules/73-docker.sh` | `docs/5.12-docker-part.md` |
 | gpu | GPU, NVIDIA, AMD, màn hình, tỉ lệ | `modules/15-gpu.sh` `lib/detect.sh` | `docs/2.3-display-gpu.md` |
 | niri | niri, phím tắt, autostart, portal, bộ gõ, fish, kitty | `home/` | `docs/2.1-niri-base.md` `docs/2.2-session-services.md` |
 | may-ao | máy ảo, cài thật, bấm gõ thử, vinput | `dev/` | `docs/4.5-real-install.md` |
 | test-ci | test, CI, ghim action, CodeQL | `tests/` `.github/workflows/` | `docs/4.4-ci-pinning.md` |
-| git-guard | hook, tác giả commit, danh tính git | `.claude/` `.githooks/` `seed/` | `.agentkit/docs/git-guard.md` |
+| git-guard | hook, tác giả commit, danh tính git | `.claude/` `.githooks/` | `.agentkit/docs/git-guard.md` |
 | agent | quy tắc, phòng thảo luận, bộ mẫu, CI, PR | `.agentkit/` `.github/` | `AGENTS.md` |
 | docs | tài liệu, roadmap, ba ngôn ngữ, sơ đồ, kiến trúc | `docs/` | `.agentkit/docs/docs-rules.md` |
 

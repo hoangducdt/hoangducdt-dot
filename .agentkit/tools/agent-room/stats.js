@@ -3,11 +3,11 @@ const path = require("node:path"), { execFile } = require("node:child_process");
 const { USER, messages, activity } = require("./room.js");
 const { usageGroup, limitsOf } = require("./agents.js");
 
-const QUOTA = path.join(__dirname, "..", "ai-quota.js");
+const QUOTA = path.join(__dirname, "..", "ai-quota", "ai-quota.js");
 const FRESH_MS = 300000, HOUR_MS = 3600000;
 
 const ask = kind => new Promise(resolve => {
-    execFile(process.execPath, [QUOTA, kind, "--json"], { encoding: "utf8", timeout: 90000 }, (_, out) => { try { resolve(JSON.parse(out)); } catch { resolve(null); } });
+    execFile(process.execPath, [QUOTA, kind, "--json"], { encoding: "utf8", timeout: 90000, windowsHide: true }, (_, out) => { try { resolve(JSON.parse(out)); } catch { resolve(null); } });
 });
 
 function usageCache(read = ask) {

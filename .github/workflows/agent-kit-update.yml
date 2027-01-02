@@ -1,0 +1,66 @@
+name: Update agent-kit
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-kit-update
+defaults:
+  run:
+    shell: bash
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      release: ${{ steps.find.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Pin the commit to update
+        id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Get the installed version of the kit
+        run: |
+          source=$(jq -r '.source // ""' .agentkit.json) commit=$(jq -r '.kitCommit // ""' .agentkit.json)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.agentkit.json has no kitCommit: run agent-kit update from a git checkout of the kit first"; exit 1; }
+          git clone --quiet --no-checkout -- "$source" "$RUNNER_TEMP/agent-kit"
+          git -C "$RUNNER_TEMP/agent-kit" checkout --quiet --detach "$commit"
+      - name: Look for a newer release
+        id: find
+        run: node "$RUNNER_TEMP/agent-kit/bin/agent-kit.js" outdated . || [ $? -eq 3 ]
+      - name: Try the new release
+        if: steps.find.outputs.release != ''
+        env:
+          AGENT_KIT_RELEASE: ${{ steps.find.outputs.release }}
+        run: |
+          node "$RUNNER_TEMP/agent-kit/bin/agent-kit.js" update . --latest --apply
+          node .agentkit/tools/docs-check.js
+  propose:
+    needs: prepare
+    if: needs.prepare.outputs.release != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+          persist-credentials: false
+      - name: Get the installed version of the kit
+        run: |
+          source=$(jq -r '.source // ""' .agentkit.json) commit=$(jq -r '.kitCommit // ""' .agentkit.json)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git clone --quiet --no-checkout -- "$source" "$RUNNER_TEMP/agent-kit"
+          git -C "$RUNNER_TEMP/agent-kit" checkout --quiet --detach "$commit"
+      - name: Open or update the pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.AGENT_KIT_TOKEN || github.token }}
+          AGENT_KIT_RELEASE: ${{ needs.prepare.outputs.release }}
+        run: node "$RUNNER_TEMP/agent-kit/bin/agent-kit.js" pull-request .

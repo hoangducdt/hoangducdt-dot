@@ -1,0 +1,3 @@
+#!/bin/sh
+command -v node >/dev/null 2>&1 || { echo "[git-guard] node not found: refused (.agentkit/tools/git-guard.js)" >&2; exit 1; }
+exec node "$(git rev-parse --show-toplevel)/.agentkit/tools/git-guard.js" githook commit-msg "$@"

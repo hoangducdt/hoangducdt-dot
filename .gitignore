@@ -4,6 +4,7 @@ node_modules/
 __pycache__/
 *.pyc
 
-# Ghi chú riêng của máy / người (CLAUDE.md mục C.6)
+# Ghi chú riêng của máy / người (AGENTS.md)
 CLAUDE.local.md
 *.log
+AGENTS.local.md

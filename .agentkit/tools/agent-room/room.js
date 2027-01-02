@@ -10,7 +10,7 @@ const TURNS_MAX = 60, TURNS_USUAL = 6;
 const turnsOk = n => Number.isInteger(n) && n >= 1 && n <= TURNS_MAX;
 const QUOTA_MAX = { "5h": 90, week: 95 };
 const quotaOk = q => q !== null && typeof q === "object" && !Array.isArray(q) && Object.entries(q).every(([kind, n]) => Object.hasOwn(QUOTA_MAX, kind) && Number.isInteger(n) && n >= 1 && n <= 100);
-const DECIDE = /^\*\*ĐANG CHỜ QUYẾT/;
+const DECIDE = /^\*\*(?:ĐANG CHỜ QUYẾT|DECISION NEEDED|等待决定)/;
 
 const box = dir => path.join(dir, "y-kien");
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -46,7 +46,7 @@ function setLimits(dir, { maxTurnsPerHour, quotaMax }) {
             if (!Object.keys(party.quotaMax).length) delete party.quotaMax;
         }
         fs.writeFileSync(draft, JSON.stringify(cfg, null, 2) + "\n");
-        fs.renameSync(draft, file);
+        replace(draft, file);
     });
 }
 
@@ -58,19 +58,22 @@ function messages(dir, after = 0) {
         .sort((a, b) => a.n - b.n || a.who.localeCompare(b.who));
 }
 
+const BUSY = ["EPERM", "EACCES", "EBUSY"], BUSY_TRIES = 80;
+function again(action) {
+    for (let i = 0; ; i++) try { return action(); } catch (e) { if (!BUSY.includes(e.code) || i >= BUSY_TRIES) throw e; sleep(25); }
+}
+const replace = (from, to) => again(() => fs.renameSync(from, to));
+
 function locked(dir, action) {
-    const lock = path.join(dir, ".khoa-dang");
-    for (let i = 0; ; i++) {
-        try { fs.mkdirSync(lock); break; } catch (e) {
-            if (e.code !== "EEXIST") throw e;
-            let age = 0;
-            try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { continue; }
-            if (age > 10000) { fs.rmSync(lock, { recursive: true, force: true }); continue; }
-            if (i > 400) throw new Error("phòng đang bị khoá, thử lại sau");
-            sleep(25);
-        }
+    const lock = path.join(dir, ".khoa-dang"), drop = () => again(() => fs.rmSync(lock, { recursive: true, force: true }));
+    const take = () => { try { again(() => fs.mkdirSync(lock)); return true; } catch (e) { if (e.code !== "EEXIST") throw e; return false; } };
+    const age = () => { try { return Date.now() - fs.statSync(lock).mtimeMs; } catch { return 0; } };
+    for (let i = 0; !take(); i++) {
+        if (age() > 10000) { drop(); continue; }
+        if (i > 400) throw new Error("phòng đang bị khoá, thử lại sau");
+        sleep(25);
     }
-    try { return action(); } finally { fs.rmSync(lock, { recursive: true, force: true }); }
+    try { return action(); } finally { drop(); }
 }
 
 function post(dir, who, text) {
@@ -82,7 +85,7 @@ function post(dir, who, text) {
         const last = Math.max(0, ...fs.readdirSync(box(dir)).map(f => Number(FILE.exec(f)?.[1] ?? 0)));
         const file = `${String(last + 1).padStart(2, "0")}-${who}.md`, draft = path.join(box(dir), `.${file}.tmp`);
         fs.writeFileSync(draft, body + "\n");
-        fs.renameSync(draft, path.join(box(dir), file));
+        replace(draft, path.join(box(dir), file));
         return file;
     });
 }
@@ -116,7 +119,7 @@ function keep(dir, data, type, box = "media") {
     const at = path.join(dir, box), name = `${crypto.createHash("sha256").update(data).digest("hex").slice(0, 16)}.${type}`, draft = path.join(at, `.${name}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`);
     fs.mkdirSync(at, { recursive: true });
     fs.writeFileSync(draft, data, { flag: "wx" });
-    fs.renameSync(draft, path.join(at, name));
+    replace(draft, path.join(at, name));
     return name;
 }
 
@@ -136,7 +139,7 @@ function release(dir, names) {
     const at = name => path.join(dir, "media", name), waiting = name => path.join(dir, WAITING, name);
     if (!names.every(n => MEDIA_NAME.test(n) && (fs.existsSync(at(n)) || fs.existsSync(waiting(n))))) return false;
     fs.mkdirSync(path.join(dir, "media"), { recursive: true });
-    for (const n of new Set(names)) if (fs.existsSync(waiting(n))) fs.renameSync(waiting(n), at(n));
+    for (const n of new Set(names)) if (fs.existsSync(waiting(n))) replace(waiting(n), at(n));
     return true;
 }
 
@@ -156,7 +159,9 @@ function attach(dir, spec) {
 
 function openMedia(dir, name) {
     for (const box of MEDIA_DIRS) {
-        try { return fs.openSync(path.join(dir, box, name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { }
+        const file = path.join(dir, box, name);
+        if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) continue;
+        try { return fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { }
     }
     return null;
 }
@@ -176,7 +181,7 @@ function activity(dir, who) {
 function setActivity(dir, who, text) {
     fs.mkdirSync(path.join(dir, "phien"), { recursive: true });
     fs.writeFileSync(`${doing(dir, who)}.tmp`, JSON.stringify({ text: text.replace(/\s+/g, " ").trim().slice(0, 160), at: Date.now() }));
-    fs.renameSync(`${doing(dir, who)}.tmp`, doing(dir, who));
+    replace(`${doing(dir, who)}.tmp`, doing(dir, who));
 }
 
-module.exports = { USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setLimits, QUOTA_MAX, TURNS_MAX, TURNS_USUAL };
+module.exports = { replace, USER, NAME, config, messages, post, mentions, asksDecision, wakes, openItems, box, activity, setActivity, attach, media, hold, release, imageType, setLimits, QUOTA_MAX, TURNS_MAX, TURNS_USUAL };

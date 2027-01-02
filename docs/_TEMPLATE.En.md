@@ -13,7 +13,7 @@
 
 ## ▶ CONTINUE FROM HERE
 
-- *(Only when the work spans many steps/sessions; replace the old content at every commit or stop — AGENTS.md section A.2)*
+- *(Only when the work spans many steps/sessions; replace the old content at every commit or stop — `.agentkit/docs/handoff.md`)*
 - Done: … · In progress: (file) … · Running processes: (command, PID, result file, how to rebuild) …
 - Next-step command: `…` · Following steps: 1. … 2. …
 

@@ -565,7 +565,7 @@ test("PreToolUse: Write / Edit onto a git config file is refused; other files ar
 
 test("CI identity: a pull request is checked by the base branch's git-guard (audit 9)", () => {
     const job = fs.readFileSync(path.join(ROOT, ".github/workflows/identity.yml"), "utf8");
-    assert.match(job, /git show "\$BASE:scripts\/git-guard\.js" > "\$RUNNER_TEMP\/git-guard\.js"/);
+    assert.match(job, /git show "\$BASE:\.agentkit\/tools\/git-guard\.js" > "\$RUNNER_TEMP\/git-guard\.js"/);
     assert.match(job, /node "\$guard" ci "\$@"/);
     assert.doesNotMatch(job, /node scripts\/git-guard\.js ci/);
 });

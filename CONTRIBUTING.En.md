@@ -61,8 +61,8 @@ CI runs all of the above on every pull request.
 6. The installer UI follows the shell's style (`installer/Ui.qml`).
 7. **Never touch a real config in tests.** The files in `home/` are the live config of a machine
    (symlinked or copied); check niri changes with `niri validate -c` on a copy.
-8. **Structural changes** (a new folder, a new module, a main flow): update the two diagrams in
-   [docs/architecture.md](docs/architecture.En.md) in the same commit.
+8. **Structural changes** (a new folder, a new module, a main flow): update the lookup table in
+   `AGENTS.md` and the flow diagram in [docs/architecture.md](docs/architecture.En.md) in the same commit.
 9. **One item per task**: add an item to [ROADMAP.md](ROADMAP.En.md) and a `docs/X.Y-name.md` file from
    [docs/_TEMPLATE.md](docs/_TEMPLATE.En.md) (about 120 lines at most; split into sub-items when larger).
    When done, log the notes in that file and tick `[x]`.
@@ -72,8 +72,8 @@ CI runs all of the above on every pull request.
     Chinese (`X.Zh.md`). A change to one goes to all three in the same
     commit; `tests/translations.test.js` fails when they drift apart.
 12. **No comments in the code** (tests, scripts and workflows included): the code speaks for itself, the reason
-    goes in the docs, the commit or a test's name. `node scripts/comments.js` lists them, `--fix` removes them;
-    `tests/no-comments.test.js` refuses them.
+    goes in the docs, the commit or a test's name. `node .agentkit/tools/comments.js` lists them, `--fix` removes them;
+    `tests/agent-kit.test.js` refuses them.
 
 ## Commits
 

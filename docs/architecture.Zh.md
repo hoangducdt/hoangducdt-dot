@@ -6,56 +6,10 @@
 
 # 架构 — hoangducdt-dot
 
-用于查找文件的地图：先查看此图，再只打开需要的目录/文件（不要扫描整个仓库）。
+安装器的运行流程。查找文档或代码目录：`AGENTS.md` 中的查找表。
 Shell：`../hoangducdt-sell`（独立仓库，由 `modules/20-sell.sh` 安装；此处测试只检查与它的接口）。
 
-## 图 1 — 结构与主要模块
-
-```mermaid
-mindmap
-  root((hoangducdt-dot))
-    install.sh
-      sudo -v · 在 /run 下仅 root 可写的副本 – lib/trust.sh · 网络/桌面预检
-      cage + installer/ 或 lib/tui.sh
-      --update – lib/update.sh：预览、试运行 shell、自动回滚 · --rollback · --restore · --doctor – lib/doctor.sh，只读
-      --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh：审阅 PKGBUILD、哈希 · 文字：首次安装时询问 · --gui-*：“摘要”页
-      --plan – lib/plan.sh：系统上的更改列表，不更改任何东西
-    installer/
-      shell.qml · wizard.js · Ui.qml · I18n · AurReview 审阅 PKGBUILD
-      OptionField dir/dirs · FolderPicker
-      drives.js 临时磁盘 · 有效文件夹 · appicons.js 软件标签图标
-      events.js 读取 @… 行 · 状态
-    engine/run.sh
-      --list · --run · --dry-run · --resume-list
-      snapper 快照 · 安装前后软件包 · last-run · 各部分耗时
-      行 @log @module @progress @status @done
-    lib/
-      common.sh run · backup · link_home · manifest · plan
-      preflight.sh – 网络、机器、目标系统 CachyOS、niri · untrusted · soft_fail
-      redact.sh · uiscale.sh · dur.sh · qshook.sh
-      detect.sh GPU · 机器
-      clouddrive.sh – 桌面外壳的 OneDrive、Google Drive：软件包、构建、文件夹、服务
-      config.sh · i18n.sh · tui.sh
-      dns.tsv · i18n.tsv
-    modules/NN-*.sh
-      08 语言 · 10 核心 · 15 GPU · 20 sell – QS_BUILD 发布版 / quickshell-git
-      30 home · 35 style · 40 登录 – root 辅助程序 /usr/lib/hoangducdt · 45 输入法
-      50 应用 · 55 游戏 · 56 RGB 灯光 · 60 开发
-      70 网络 · 71 kdeconnect · 72 磁盘 · 75 steam · 76 onedrive · 77 备份 · 78 gdrive
-      80 ollama · 81 claude · 82 codex · 83 antigravity · 85 壁纸 · 90 服务 · 92 打印机 · 93 笔记本 · 94 指纹 · 96 secure boot
-    packages/*.txt
-      core · apps · dev · gaming
-      amd · intel · nvidia · remove
-    home/.config
-      niri · kitty · fish – functions/fastfetch.fish · starship
-      fcitx5 · gtk · fastfetch · mimeapps
-    其他
-      home.copy 复制 · home.local 每台机器独有
-      scripts/restore.sh · aur-build.sh – shell 的 AUR 软件包 · quickshell-qt-check – pacman hook → 服务自动重新构建 + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – 虚拟鼠标 + 键盘 · agent-room – 多 agent 讨论室
-```
-
-## 图 2 — 安装流程
+## 安装流程
 
 ```mermaid
 flowchart TD

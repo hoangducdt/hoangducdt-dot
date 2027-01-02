@@ -6,56 +6,10 @@
 
 # Kiến trúc — hoangducdt-dot
 
-Bản đồ để tìm file: tra sơ đồ này trước, chỉ mở đúng thư mục/file cần thiết (không quét cả repo).
+Luồng chạy của bộ cài. Tìm tài liệu hay thư mục mã: bảng tra trong `AGENTS.md`.
 Shell: `../hoangducdt-sell` (repo độc lập, được cài bởi `modules/20-sell.sh`; test ở đây chỉ kiểm phần giao tiếp với nó).
 
-## Sơ đồ 1 — Cấu trúc & module chính
-
-```mermaid
-mindmap
-  root((hoangducdt-dot))
-    install.sh
-      sudo -v · bản sao chỉ root ghi trong /run – lib/trust.sh · preflight mạng/desktop
-      cage + installer/ hoặc lib/tui.sh
-      --update – lib/update.sh: xem trước, thử shell, tự quay lại · --rollback · --restore · --doctor – lib/doctor.sh, chỉ đọc
-      --resume · --repair · --config · --report – lib/report.sh · --uninstall – lib/uninstall.sh · --version · flock
-      --aur-review – scripts/aur-review.sh: duyệt PKGBUILD, mã băm · chữ: hỏi lần đầu · --gui-*: trang Tóm tắt
-      --plan – lib/plan.sh: danh sách thay đổi trên hệ thống, không đổi gì
-    installer/
-      shell.qml · wizard.js · Ui.qml · I18n · AurReview duyệt PKGBUILD
-      OptionField dir/dirs · FolderPicker
-      drives.js ổ tạm · thư mục hợp lệ · appicons.js icon chip phần mềm
-      events.js đọc dòng @… · trạng thái
-    engine/run.sh
-      --list · --run · --dry-run · --resume-list
-      snapshot snapper · gói trước/sau · last-run · thời gian từng phần
-      dòng @log @module @progress @status @done
-    lib/
-      common.sh run · backup · link_home · manifest · plan
-      preflight.sh – mạng, máy, hệ đích CachyOS + niri · untrusted · soft_fail
-      redact.sh · uiscale.sh · dur.sh · qshook.sh
-      detect.sh GPU · máy
-      clouddrive.sh – OneDrive, Google Drive của shell: gói, build, thư mục, dịch vụ
-      config.sh · i18n.sh · tui.sh
-      dns.tsv · i18n.tsv
-    modules/NN-*.sh
-      08 ngôn ngữ · 10 lõi · 15 GPU · 20 sell – QS_BUILD bản phát hành / quickshell-git
-      30 home · 35 style · 40 login – helper root /usr/lib/hoangducdt · 45 bộ gõ
-      50 apps · 55 game · 56 đèn RGB · 60 dev
-      70 mạng · 71 kdeconnect · 72 ổ · 75 steam · 76 onedrive · 77 sao lưu · 78 gdrive
-      80 ollama · 81 claude · 82 codex · 83 antigravity · 85 hình nền · 90 dịch vụ · 92 máy in · 93 laptop · 94 vân tay · 96 secure boot
-    packages/*.txt
-      core · apps · dev · gaming
-      amd · intel · nvidia · remove
-    home/.config
-      niri · kitty · fish – functions/fastfetch.fish · starship
-      fcitx5 · gtk · fastfetch · mimeapps
-    khác
-      home.copy chép · home.local riêng máy
-      scripts/restore.sh · aur-build.sh – gói AUR của shell · quickshell-qt-check – hook pacman → service tự build lại + rebuild-quickshell · git-guard + .githooks/ · mdns-peer-test · seed · tests · docs · dev/vinput – chuột + phím ảo · agent-room – phòng thảo luận nhiều agent
-```
-
-## Sơ đồ 2 — Luồng cài đặt
+## Luồng cài đặt
 
 ```mermaid
 flowchart TD

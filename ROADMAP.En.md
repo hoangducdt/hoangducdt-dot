@@ -6,16 +6,9 @@
 
 # PROJECT ROADMAP — hoangducdt-dot (dotfiles + installer)
 
-> **OPERATING RULES & TOKEN SAVING (MANDATORY FOR AI AGENTS):**
->
-> 1. **Status:** `[ ]` = not done / in progress (in sections 1–4). Done and tested → mark `[x]` and **move the line to `docs/DONE.md`** (do not read that file when starting new work); the log lives in `docs/X.Y-*.md`.
-> 2. **Minimal-read principle (Strict Context Isolation):** when asked to do item `X.Y`, read **ONLY** the spec file linked at that item (`docs/X.Y-*.md`) and the source files listed inside it. **NEVER** read the whole `docs/` directory or unrelated items. To find another file: look it up in `docs/architecture.md` first.
-> 3. **Size limit & splitting rule (Atomic Task Rule):**
->    - Each file in `docs/` serves **one single goal**, at most **<= 120 lines and <= 15KB** (or a scope of **<= 3 code/config files**).
->    - If an item exceeds this threshold while planning or executing, you **MUST stop and split** it into sub-items (`X.Y.1`, `X.Y.2`...) with matching `docs/` files before writing code.
-> 4. **Update after finishing:** write progress/technical notes into the matching `docs/X.Y-*.md` file (status `[x] Done`), mark `[x]` and move the line to `docs/DONE.md`. Template for a new item: `docs/_TEMPLATE.md`.
-> 5. **Labels `CRITICAL`/`HIGH`/`MEDIUM`/`LOW`** next to an item = severity per `docs/4.3-pre-release-audit.md`; work from high to low.
-> 6. **Multi-step / multi-session work:** the item file has a **"▶ LÀM TIẾP TỪ ĐÂY"** section (what is done, what is in progress, running processes, next command) — update it at every commit and before stopping. Do not renumber old items; new work goes into that item's own file. Full general rules: `AGENTS.md`.
+> - How to work, how to read the docs, size limits: `AGENTS.md`. Template for a new item: `docs/_TEMPLATE.md`.
+> - `[ ]` means not done. Done and tested: mark `[x]` and move the line to `docs/DONE.md`; the log lives in the item's file.
+> - Labels `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` follow `docs/4.3-pre-release-audit.md`; work from high to low. Do not renumber old items.
 
 ---
 
@@ -23,6 +16,7 @@
 
 - [ ] `5.15` `HIGH` Sell's login screen replaces SDDM (tried in virtual machines and on a real computer; the release remains) → `docs/5.15-sell-login-screen.En.md`
 - [ ] `5.14` `LOW` Qt app look: compare `gtk3`, `xdgdesktopportal`, `qt6ct` so that Sell's file chooser also shows in Qt apps → `docs/5.14-qt-platform-theme.En.md`
+- [ ] `4.44` `LOW` Adopt agent-kit (the old git-guard is still to be removed) → `docs/4.44-agent-kit.En.md`
 
 ## 2. Niri config & Wayland session (Dotfiles)
 

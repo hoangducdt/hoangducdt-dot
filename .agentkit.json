@@ -1,0 +1,73 @@
+{
+  "docs": {
+    "ignore": [],
+    "oversize": {},
+    "queries": [
+      {
+        "find": "phòng thảo luận",
+        "rows": [
+          "agent"
+        ]
+      }
+    ],
+    "roadmap": "ROADMAP.md",
+    "items": [
+      "docs"
+    ],
+    "areas": false,
+    "digits": 1
+  },
+  "lang": "vi",
+  "source": "https://github.com/hoangducdt/agent-kit.git",
+  "kitVersion": "0.4.1",
+  "kitCommit": "68a3c37d2bbc5f6b78114ef83f7d3e6dd9f2fc5a",
+  "modules": [
+    "git-guard",
+    "comments",
+    "quota",
+    "room",
+    "audit",
+    "auto-update"
+  ],
+  "files": {
+    ".agentkit/.gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+    ".agentkit/tools/docs-check.js": "406eef9df0218bbc137fce5c9e8148a1478e4e67797fcf859507e8c6bd7c4794",
+    ".agentkit/docs/handoff.md": "960de012041ba7a5aa5c1c89032203132516f9d006c39f51a11b45ed1d4c32b2",
+    ".agentkit/docs/docs-rules.md": "5915cce1ed0ca58f2e792af7cacdfe98e3b7af652d9eae9e88571ae5115489b2",
+    ".agentkit/docs/delegate.md": "10cc63df92dfc1dcc3610a036f1ac87137e3d2d2bfef32f9c3d95cc42d72dcb7",
+    ".agentkit/tools/git-guard.js": "929ad084aace58842404cf01c9ab7cfc9c78f62a5c033243754a3e2ead27f769",
+    ".agentkit/hooks/commit-msg": "968b401e374a66023e343cc677440d8c77beae6bb232fd91f291ce4eff46b41d",
+    ".agentkit/hooks/pre-commit": "816d16e55ce8274fbe860581de4f8ffc1a4e8bbbc693bd14baac218187b374b3",
+    ".agentkit/hooks/pre-merge-commit": "ab65f94eec95975031f82234efc22ddbf47ff1e61cf427f38c4e0b6e3b2476d1",
+    ".agentkit/hooks/pre-push": "20ed18a6ee0219ff53809ba073312f5918657094961a4ae2cfe5b9d43973ed51",
+    ".agentkit/hooks/reference-transaction": "7cd572ea054d3dbde27dbcdc8895427ab168cb2aafc79d05f8922ff4b70036b1",
+    ".agentkit/docs/git-guard.md": "a7fdce816835501cda53fc1e1e905430e2f0ac1f5f009b3f47265a40e8313f93",
+    ".agentkit/tools/comments.js": "021309b48e36706cee94327003c9cb7d4563ae575a6b4bcc7afb3ab27ad525cd",
+    ".agentkit/tools/ai-quota/ai-quota.js": "508cdaf2f1aadeac1329a105e587b3ac311e1a3ed083dc91e821c5404dd68dcb",
+    ".agentkit/tools/ai-quota/ai-usage-probe.sh": "f829cd4eca8b41899bfb889851726b08b90e7c712c27d7a396a210a38c1c9b9e",
+    ".agentkit/tools/ai-quota/aiusage.js": "d10755948fa230eeb36761e3acadca495e7cccb714c5cff900a366723fcce737",
+    ".agentkit/tools/ai-quota/command.js": "89b005df6ee46461f19e7dc04b82ee6bc290b7494ddceef43405f458cc4b8d1d",
+    ".agentkit/tools/agent-room/agent-room.js": "f1ae5c82bac731eb52b7e38fef55336353ec4f02389a40190d7da7f8516f3506",
+    ".agentkit/tools/agent-room/agents.js": "1f734e394ac90784868ed2fccc4c61cac8736054e39fcef20a157e448fc77e1f",
+    ".agentkit/tools/agent-room/brief.md": "4a55e160212d4efed408e7016aa4abc64576dc199d632fddaf1284def63fa6cf",
+    ".agentkit/tools/agent-room/index.html": "44e4b739c8c11922ab60fca0c8beadea7575a586ddfa007b970fc5e27fe42733",
+    ".agentkit/tools/agent-room/room.js": "32dce1b70f4545faca83e3dc2810aa0dc304732518d9d84dbdca13b9ce408571",
+    ".agentkit/tools/agent-room/server.js": "cddc4e80c192ed0162e7deedcd1534ea925e152014dd985de685d45e9ab327a2",
+    ".agentkit/tools/agent-room/stats.js": "b859d16041760a8e8b1f636ebab9918bde310ac71d6e303df59357195c923d98",
+    ".agentkit/tools/agent-room/turn.md": "8aea03e5c802aaf139d6c5e6c3ab25dff1e957ac5f1de278edfc702194b26f38",
+    ".agentkit/docs/agent-room.md": "826a6e7c314dc2846c8c30f1943e84bb15265b123684d9607d88da847e368c95",
+    ".agentkit/docs/audit.md": "f3fe73c72f4cc8809381ef0a1508e6246bddb2afb5d51f6cfeefe350d244a0b1"
+  },
+  "comments": {
+    "skip": [
+      "^(templates|assets)/",
+      "^home/(?!\\.local/share/)(?!.*\\.fish$)"
+    ],
+    "headers": {
+      "files": "(^|/)modules/[^/]+\\.sh$",
+      "lines": "^# (title|desc|detail|warn|default|group|required|option|label|hint|when)(\\[(en|zh)\\])?:"
+    }
+  },
+  "core": "8309b624b27410022978cd47a0016389e2aa16b35e5416bb99158915c48a0fe2",
+  "kitTag": "v0.4.1"
+}

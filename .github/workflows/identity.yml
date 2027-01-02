@@ -28,6 +28,10 @@ jobs:
           elif git rev-parse -q --verify "origin/$DEFAULT" >/dev/null; then set -- "$HEAD_SHA" "^origin/$DEFAULT"
           else set -- "$HEAD_SHA"; fi
           echo "$EVENT: $*"
-          guard=scripts/git-guard.js
-          if [ -n "$BASE" ] && git show "$BASE:scripts/git-guard.js" > "$RUNNER_TEMP/git-guard.js" 2>/dev/null; then guard="$RUNNER_TEMP/git-guard.js"; fi
+          guard=.agentkit/tools/git-guard.js
+          if [ -n "$BASE" ]; then
+            for f in .agentkit/tools/git-guard.js scripts/git-guard.js; do
+              if git show "$BASE:$f" > "$RUNNER_TEMP/git-guard.js" 2>/dev/null; then guard="$RUNNER_TEMP/git-guard.js"; break; fi
+            done
+          fi
           node "$guard" ci "$@"

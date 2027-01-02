@@ -1,9 +1,10 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFile } = require("node:child_process");
-const { messages, wakes, post, QUOTA_MAX } = require("./room.js");
+const { launch } = require("../ai-quota/command.js");
+const { messages, wakes, post, replace, QUOTA_MAX } = require("./room.js");
 
 const SKIP = "KHÔNG CÓ MỤC CHỜ";
-const QUOTA = path.join(__dirname, "..", "ai-quota.js");
+const QUOTA = path.join(__dirname, "..", "ai-quota", "ai-quota.js");
 const TIMEOUT_MS = 45 * 60000, HOUR_MS = 3600000;
 
 const LOST = /(session|conversation|thread|rollout)\b.*\b(not found|does not exist|missing)|no (saved )?(session|conversation|rollout)/i;
@@ -61,7 +62,7 @@ function run(cli, party, session, text, dir, cwd, onDoing) {
     const turn = { session, text: "", done: false, error: "", doing: onDoing };
     let child;
     const finished = new Promise(resolve => {
-        child = spawn(party.command ?? party.kind, args, { cwd, stdio: ["pipe", "pipe", "pipe"], detached: true });
+        child = spawn(...launch(party.command ?? party.kind, args), { cwd, stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32", windowsHide: true });
         let rest = "", noise = "";
         const line = l => { const e = parse(l); if (e) cli.read(e, turn); };
         const timer = setTimeout(() => { turn.error = "quá 45 phút"; stop(child); }, party.timeoutMs ?? TIMEOUT_MS);
@@ -81,6 +82,7 @@ function run(cli, party, session, text, dir, cwd, onDoing) {
 
 const KILL_AFTER_MS = 5000;
 function stop(child) {
+    if (process.platform === "win32") { execFile("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true }, e => { if (e) child.kill(); }); return; }
     const send = signal => { try { process.kill(-child.pid, signal); } catch { child.kill(signal); } };
     send("SIGTERM");
     if (child.exitCode === null && child.signalCode === null) child.once("exit", clearTimeout.bind(null, setTimeout(send, KILL_AFTER_MS, "SIGKILL")));
@@ -98,7 +100,7 @@ function blockedBy(usage, party) {
     return { until: last.resetsAt || 1, text: `đã dùng ${Math.round(last.used)} % hạn mức ${last.kind === "week" ? "tuần" : "5 giờ"}, ngưỡng dừng gọi là ${limit(last)} %` };
 }
 
-const quota = party => new Promise(ok => execFile(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000 }, (_, out) => ok(blockedBy(parse(out ?? ""), party))));
+const quota = party => new Promise(ok => execFile(process.execPath, [QUOTA, party.kind, "--json"], { encoding: "utf8", timeout: 90000, windowsHide: true }, (_, out) => ok(blockedBy(parse(out ?? ""), party))));
 
 class Waker {
     constructor(dir, cfg, onStatus, options = {}) {
@@ -131,7 +133,7 @@ class Waker {
 
     save(who) {
         fs.writeFileSync(`${this.file(who)}.tmp`, JSON.stringify(this.state[who], null, 2));
-        fs.renameSync(`${this.file(who)}.tmp`, this.file(who));
+        replace(`${this.file(who)}.tmp`, this.file(who));
     }
 
     set(who, state, text = "") {

@@ -4,6 +4,7 @@ config:
   MD033: false
   MD041: false
 ignores:
+  - ".agentkit/**"
   - "node_modules/**"
   - ".superpowers/**"
   - "temp/**"

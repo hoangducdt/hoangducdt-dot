@@ -6,10 +6,8 @@ const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
 
 test("AGENTS.md holds the rules, small enough for every tool to read whole", () => {
     const a = read("AGENTS.md");
-    assert.ok(Buffer.byteLength(a) < 24000, "AGENTS.md is " + Buffer.byteLength(a) + " bytes (Antigravity reads 24 000)");
-    for (const h of ["## Ngôn ngữ", "## Công cụ (Claude Code · Codex · Antigravity)", "## Quy tắc chung", "## Riêng dự án: bắt đầu phiên"])
-        assert.ok(a.includes(h), h);
-    assert.match(a, /node scripts\/git-guard\.js session/, "how a tool without Claude Code's hooks sets git-guard up");
+    assert.ok(Buffer.byteLength(a) <= 12288, "AGENTS.md is " + Buffer.byteLength(a) + " bytes");
+    for (const h of ["## Dự án này", "## Bảng tra", "## Quy tắc chung"]) assert.ok(a.includes(h), h);
     assert.ok(!fs.existsSync(path.join(ROOT, "GEMINI.md")), "one rule file: Antigravity reads AGENTS.md and GEMINI.md both");
 });
 

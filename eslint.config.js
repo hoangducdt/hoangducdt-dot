@@ -2,7 +2,7 @@ const js = require("@eslint/js");
 const globals = require("globals");
 
 module.exports = [
-    { ignores: ["temp/**", ".superpowers/**", "node_modules/**"] },
+    { ignores: [".agentkit/**", "temp/**", ".superpowers/**", "node_modules/**"] },
     js.configs.recommended,
     {
         files: ["**/*.js"],

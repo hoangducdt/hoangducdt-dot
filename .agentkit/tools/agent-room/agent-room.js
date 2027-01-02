@@ -4,7 +4,7 @@ const fs = require("node:fs"), path = require("node:path");
 const { NAME, config, messages, post, wakes, openItems, setActivity, attach } = require("./room.js");
 const { createServer, rooms, key } = require("./server.js");
 
-const USAGE = `agent-room.js — phòng thảo luận nhiều bên (docs/4.41-agent-room.md)
+const USAGE = `agent-room.js — phòng thảo luận nhiều bên (.agentkit/docs/agent-room.md)
   new <phòng> --topic <tệp.md> [--parties codex,agy,claude,<tên>:external] [--cwd <thư mục>]
   say <phòng> <bên> < tin.md          đăng một tin
       [--media "Bản gốc=a.wav"]…       kèm âm thanh, ảnh, video cho tab Media; lặp lại cờ để đặt nhiều bản cạnh nhau

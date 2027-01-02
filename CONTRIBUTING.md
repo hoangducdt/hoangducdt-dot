@@ -60,8 +60,8 @@ bước trên cho mọi pull request.
 6. Giao diện cài đặt theo style của shell (`installer/Ui.qml`).
 7. **Không bao giờ đụng cấu hình thật trong test.** File trong `home/` là cấu hình chạy thật trên máy
    (symlink hoặc bản chép); kiểm tra niri bằng `niri validate -c` trên một bản sao.
-8. **Thay đổi cấu trúc** (thư mục mới, module mới, luồng xử lý chính): cập nhật hai sơ đồ trong
-   [docs/architecture.md](docs/architecture.md) trong cùng commit.
+8. **Thay đổi cấu trúc** (thư mục mới, module mới, luồng xử lý chính): cập nhật bảng tra trong
+   `AGENTS.md` và sơ đồ luồng ở [docs/architecture.md](docs/architecture.md) trong cùng commit.
 9. **Mỗi việc một mục**: thêm mục vào [ROADMAP.md](ROADMAP.md) và một file `docs/X.Y-tên.md` từ
    [docs/_TEMPLATE.md](docs/_TEMPLATE.md) (tối đa ~120 dòng; lớn hơn thì tách mục con). Xong việc thì
    ghi nhật ký vào file đó và đánh `[x]`.
@@ -70,7 +70,7 @@ bước trên cho mọi pull request.
     `ROADMAP.md`, có bản tiếng Việt (`X.md`, bản gốc), tiếng Anh (`X.En.md`) và tiếng Trung (`X.Zh.md`). Sửa một bản thì sửa cả ba trong cùng commit;
     `tests/translations.test.js` báo khi các bản lệch nhau.
 12. **Không viết chú thích trong mã** (kể cả test, script, workflow): mã phải tự nói, lý do ghi ở tài liệu,
-    commit hoặc tên test. `node scripts/comments.js` liệt kê, `--fix` xoá; `tests/no-comments.test.js` chặn.
+    commit hoặc tên test. `node .agentkit/tools/comments.js` liệt kê, `--fix` xoá; `tests/agent-kit.test.js` chặn.
 
 ## Commit
 

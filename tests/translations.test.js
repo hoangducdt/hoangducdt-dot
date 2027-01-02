@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const LANGS = [".md", ".En.md", ".Zh.md"];
-const SINGLE = new Set(["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "CHANGELOG.md", "CREDITS.md"]);
+const SINGLE = new Set(["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.local.md", "CHANGELOG.md", "CREDITS.md"]);
 const TRANSLATION = /\.(En|Zh)\.md$/;
 
 const target = (href) => (href.startsWith("#") ? "#" : href.replace(/\.(En|Zh)\.md(?=$|#)/, ".md").replace(/#.*/, ""));

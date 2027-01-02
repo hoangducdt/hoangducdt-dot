@@ -90,8 +90,8 @@ body #room-body#room-body{grid-template:"one" minmax(0,1fr)/minmax(0,1fr)}#room-
 <script>
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const press = (c, x, act) => { const b = el("button", c, x); b.type = "button"; b.onclick = act; return b; };
-const ASK = /^\*\*ĐANG CHỜ QUYẾT/, LONG = 1100, LONG_LINES = 13, PAGE = 50, OLD_ASKS = 25;
-const TOKEN = /(\*\*.+?\*\*|`[^`]+`|(?<![\w*])\*[^\s*][^*]*\*(?![\w*])|(?<![\w@.-])@[a-z0-9][a-z0-9-]*|(?<!\p{L})[Tt]in \d+(?:(?:, | và )\d+(?!\p{L}|[.,]\d))*)/u;
+const ASK = /^\*\*(?:ĐANG CHỜ QUYẾT|DECISION NEEDED|等待决定)/, LONG = 1100, LONG_LINES = 13, PAGE = 50, OLD_ASKS = 25;
+const TOKEN = /(\*\*.+?\*\*|`[^`]+`|(?<![\w*])\*[^\s*][^*]*\*(?![\w*])|(?<![\w@.-])@[a-z0-9][a-z0-9-]*|(?<!\p{L})(?:[Tt]in|[Mm]essages?) \d+(?:(?:, | và | and )\d+(?!\p{L}|[.,]\d))*|消息 ?\d+)/u;
 let topic = "", id, live, follow = true, parties = [], user = "", reply = null, sending = false, unread = 0, lastDay = "", state = {}, counting;
 const shown = new Map(), box = $("#msgs"), name = w => w === user ? "Người dùng" : w;
 const paint = (e, who) => { const i = parties.indexOf(who); e.style.setProperty("--who", i < 0 ? "var(--ink)" : `var(--c${i % 6})`); return e; };
@@ -116,7 +116,7 @@ function inline(e, s) {
         else if (/^`.+`$/.test(p)) e.append(el("code", "", p.slice(1, -1)));
         else if (/^\*.+\*$/.test(p)) e.append(inline(el("em"), p.slice(1, -1)));
         else if (p[0] === "@" && parties.includes(p.slice(1))) e.append(paint(el("span", "at", p), p.slice(1)));
-        else if (/^tin \d/i.test(p)) p.split(/(\d+)/).forEach((x, i) => e.append(i % 2 && shown.has(+x) ? press("ref", x, () => jump(+x)) : x));
+        else if (/^(?:tin|messages?|消息) ?\d/i.test(p)) p.split(/(\d+)/).forEach((x, i) => e.append(i % 2 && shown.has(+x) ? press("ref", x, () => jump(+x)) : x));
         else e.append(p);
     }
     return e;
@@ -288,7 +288,7 @@ function expand(e, all) { e.classList.toggle("all", all); const b = e.querySelec
 function gist(body) {
     const lines = body.split("\n").filter(l => l.trim()), i = lines.slice(0, 3).findIndex(l => ASK.test(l.trim()));
     if (i < 0) return null;
-    const plain = s => s.replace(/[*`#>]/g, "").replace(/(^|\s)@[a-z0-9-]+/g, "$1").trim(), own = plain(lines[i]).replace(/^ĐANG CHỜ QUYẾT[\s.:,–-]*/, "");
+    const plain = s => s.replace(/[*`#>]/g, "").replace(/(^|\s)@[a-z0-9-]+/g, "$1").trim(), own = plain(lines[i]).replace(/^(?:ĐANG CHỜ QUYẾT|DECISION NEEDED|等待决定)[\s.:,。–-]*/, "");
     return own || plain(lines[i + 1] ?? "") || "Chờ các bên trả lời";
 }
 function seats(m) {
@@ -370,8 +370,9 @@ function gather() {
     return [...by.values()];
 }
 const VERDICTS = { "ĐỒNG Ý": "Đồng ý", "KHÔNG ĐỒNG Ý": "Không đồng ý", "CHƯA ĐỦ CĂN CỨ": "Chưa đủ căn cứ" };
-const VOTE = /^\s*(?:[-*]\s+)?(?:\*\*)?(ĐỒNG Ý|KHÔNG ĐỒNG Ý|CHƯA ĐỦ CĂN CỨ)(?:\*\*)?(?=[\s:.,(])(.*)$/, EXACT = /\(tin (\d+), `?media\/([\w-]+\.\w+)`?\)/g, LOOSE = /\bmedia\/([\w-]+\.\w+)/g;
-const votesIn = body => body.replace(/^```[\s\S]*?^```/gm, "").split("\n").map(l => VOTE.exec(l)).filter(Boolean).map(([, verdict, rest]) => { const exact = [...rest.matchAll(EXACT)].at(-1), loose = [...rest.matchAll(LOOSE)].at(-1); return exact ? { verdict, file: exact[2], n: +exact[1] } : { verdict, file: loose?.[1], n: 0 }; }).filter(v => v.file);
+const VOTE = /^\s*(?:[-*]\s+)?(?:\*\*)?(ĐỒNG Ý|AGREE|同意|KHÔNG ĐỒNG Ý|DISAGREE|不同意|CHƯA ĐỦ CĂN CỨ|NOT ENOUGH EVIDENCE|依据不足)(?:\*\*)?(?=[\s:：.。,，(（])(.*)$/, EXACT = /[(（](?:tin|message|消息) ?(\d+), `?media\/([\w-]+\.\w+)`?[)）]/g, LOOSE = /\bmedia\/([\w-]+\.\w+)/g;
+const verdictOf = word => Object.keys(VERDICTS)[[/^(?:ĐỒNG Ý|AGREE|同意)$/, /^(?:KHÔNG ĐỒNG Ý|DISAGREE|不同意)$/, /./].findIndex(r => r.test(word))];
+const votesIn = body => body.replace(/^```[\s\S]*?^```/gm, "").split("\n").map(l => VOTE.exec(l)).filter(Boolean).map(([, word, rest]) => { const verdict = verdictOf(word); const exact = [...rest.matchAll(EXACT)].at(-1), loose = [...rest.matchAll(LOOSE)].at(-1); return exact ? { verdict, file: exact[2], n: +exact[1] } : { verdict, file: loose?.[1], n: 0 }; }).filter(v => v.file);
 function standing(all, m, files, who) {
     const later = all.filter(x => x.n > m.n && x.who === who).sort((a, b) => b.n - a.n);
     const meant = (v, x) => v.n || Math.max(0, ...all.filter(y => y.n < x.n && y.files.includes(v.file)).map(y => y.n));
@@ -497,7 +498,7 @@ function filter() {
 }
 function answer(m) { reply = m; $("#to").hidden = !m; if (m) { $("#to span").textContent = `Trả lời ${name(m.who)}, tin ${m.n}: ${m.body.replace(/[*#`>\s]+/g, " ").trim().slice(0, 140)}`; $("#text").focus(); } }
 function ballot(m, verdict) {
-    const t = $("#text"); answer(m); t.value = `**${verdict}**. ${t.value.replace(/^\*\*(?:ĐỒNG Ý|KHÔNG ĐỒNG Ý|CHƯA ĐỦ CĂN CỨ)\*\*\.? ?/, "")}`;
+    const t = $("#text"); answer(m); t.value = `**${verdict}**. ${t.value.replace(/^\*\*(?:ĐỒNG Ý|KHÔNG ĐỒNG Ý|CHƯA ĐỦ CĂN CỨ|AGREE|DISAGREE|NOT ENOUGH EVIDENCE|同意|不同意|依据不足)\*\*\.? ?/, "")}`;
     t.oninput(); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
 }
 function busy() {

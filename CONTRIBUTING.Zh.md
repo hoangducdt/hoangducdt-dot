@@ -54,8 +54,8 @@ npx markdownlint-cli2 "**/*.md"                                           # 配�
 6. 安装程序界面遵循外壳的风格（`installer/Ui.qml`）。
 7. **测试中绝不触碰真实配置。** `home/` 中的文件是机器上实际运行的配置（符号链接或副本）；在副本上用
    `niri validate -c` 检查 niri 改动。
-8. **结构性改动**（新目录、新模块、主要流程）：在同一个提交中更新 [docs/architecture.md](docs/architecture.Zh.md)
-   中的两张图。
+8. **结构性改动**（新目录、新模块、主要流程）：在同一个提交中更新 `AGENTS.md` 中的查找表和
+   [docs/architecture.md](docs/architecture.Zh.md) 中的流程图。
 9. **每项任务一个条目**：在 [ROADMAP.md](ROADMAP.Zh.md) 中添加条目，并根据 [docs/_TEMPLATE.md](docs/_TEMPLATE.Zh.md)
    创建 `docs/X.Y-名称.md`（最多约 120 行；更大时拆分为子条目）。完成后在该文件中记录说明并勾选 `[x]`。
 10. 文档、代码和软件包列表只描述本项目。
@@ -63,7 +63,7 @@ npx markdownlint-cli2 "**/*.md"                                           # 配�
     都有越南语（`X.md`，原文）、英语（`X.En.md`）和中文（`X.Zh.md`）三个版本。修改其中一个，就在同一个提交中修改全部三个；三者不一致时
     `tests/translations.test.js` 会报错。
 12. **代码中不写注释**（包括测试、脚本和工作流）：代码应自我说明，原因写在文档、提交信息或测试名称中。
-    `node scripts/comments.js` 列出注释，`--fix` 删除；`tests/no-comments.test.js` 会拦截。
+    `node .agentkit/tools/comments.js` 列出注释，`--fix` 删除；`tests/agent-kit.test.js` 会拦截。
 
 ## 提交
 

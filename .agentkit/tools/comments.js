@@ -4,31 +4,51 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-const USAGE = `comments.js [--fix] [file…]
-  no file: every source file, untracked ones too. Lists the comments found (exit 1).
-  --fix removes them: in tracked files, or in the files named. One it cannot remove safely stays and is listed (exit 1).
-  Kept: what a tool reads (KEEP, module headers). Not code: templates/, assets/, the user configuration under home/.`;
+const SPEAK = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "../../.agentkit.json"), "utf8")).lang; } catch { return "vi"; } })();
+const t = (vi, en, zh) => ({ en, zh })[SPEAK] ?? vi;
+const USAGE = t(`comments.js [--fix] [tệp…]
+  không nêu tệp: mọi tệp mã của repo, cả tệp git chưa theo dõi. Liệt kê chú thích tìm thấy (thoát 1).
+  --fix xóa: trong tệp git đang theo dõi, hoặc trong tệp được nêu. Chỗ không xóa an toàn được thì để lại và liệt kê (thoát 1).
+  Giữ: dòng công cụ đọc (KEEP), TODO, chú thích duy nhất trong khối catch rỗng.
+  Cấu hình: khóa comments của .agentkit.json — skip: [mẫu đường dẫn], keep: { "<loại>": mẫu }, headers: { files: mẫu, lines: mẫu }.`, `comments.js [--fix] [file…]
+  no file named: every source file of the repo, untracked ones too. Lists the comments found (exit 1).
+  --fix removes them: in files git tracks, or in the files named. What cannot be removed safely is left and listed (exit 1).
+  Kept: lines that tools read (KEEP), TODO, the only comment in an empty catch block.
+  Settings: the comments key of .agentkit.json — skip: [path patterns], keep: { "<type>": pattern }, headers: { files: pattern, lines: pattern }.`, `comments.js [--fix] [文件…]
+  不写文件：仓库的所有代码文件，包括 git 未跟踪的。列出找到的注释（退出码 1）。
+  --fix 删除：只处理 git 跟踪的文件或写明的文件。不能安全删除的保留并列出（退出码 1）。
+  保留：工具要读的行（KEEP）、TODO、空 catch 块里唯一的注释。
+  配置：.agentkit.json 的 comments — skip: [路径模式], keep: { "<类型>": 模式 }, headers: { files: 模式, lines: 模式 }。`);
 
-const LANG = { js: "js", mjs: "js", qml: "js", go: "go", c: "c", h: "c", frag: "c", vert: "c", css: "css", html: "xml", svg: "xml", xml: "xml",
-    sh: "sh", py: "py", yml: "yml", yaml: "yml", toml: "toml", fish: "fish" };
+const LANG = { cs: "cs", js: "js", mjs: "js", cjs: "js", ts: "js", tsx: "tsx", jsx: "tsx", qml: "js", go: "go", rs: "rs", slint: "rs", c: "c", h: "c", frag: "c", vert: "c",
+    css: "css", html: "html", svg: "html", xml: "xml", axaml: "xml", xaml: "xml", csproj: "xml", props: "xml", targets: "xml", manifest: "xml",
+    sh: "sh", fish: "fish", ps1: "ps", cmd: "cmd", bat: "cmd", py: "py", yml: "yml", yaml: "yml", toml: "toml" };
 
+const JS_KEEP = /^\/\/ eslint-disable-next-line [\w-]+$|^\/\/ @ts-[a-z-]+$|^\/\/\/ <reference [^>]*>$|^\/\/@ (pragma|if|elif|else|endif)\b/;
 const KEEP = {
-    js: /^\/\/@ (pragma|if|elif|else|endif)\b|^\/\/ eslint-disable-next-line [\w-]+$/,
+    cs: /^\/\/ ReSharper (disable( once)?|restore) [\w.]+$/,
+    js: JS_KEEP, tsx: JS_KEEP,
     go: /^\/\/go:\w+ /,
-    c: /^$/, css: /^$/, xml: /^$/,
     sh: /^# shellcheck (shell|source|disable)=\S+$/,
-    py: /^$/,
+    py: /^# noqa: [A-Z]+\d+$/,
     yml: /^# v[\d.]+$/,
-    toml: /^$/, fish: /^$/,
 };
-const MODULE = /^# (title|desc|detail|warn|default|group|required|option|label|hint|when)(\[(en|zh)\])?:/;
+const TODO = /^(\/\/|\/\*|#|<!--)[ \t]*TODO\b/;
+const BINARY = /\.(md|wav|mp3|ogg|jpe?g|png|txt|gif|webp|ico|icns|dll|exe|so|dylib|onnx|asi|dat|ttf|otf|woff2?|u8|unity3d|json|list|lock)$/;
+
+function settings(root) {
+    let c = {};
+    try { c = JSON.parse(fs.readFileSync(path.join(root, ".agentkit.json"), "utf8")).comments ?? {}; } catch (e) { if (e.code !== "ENOENT") throw e; }
+    return { skip: (c.skip ?? []).map(x => new RegExp(x)), keep: Object.fromEntries(Object.entries(c.keep ?? {}).map(([k, v]) => [k, new RegExp(v)])),
+        headers: c.headers ? { files: new RegExp(c.headers.files), lines: new RegExp(c.headers.lines) } : null };
+}
 
 const isWord = c => c !== undefined && /[\p{L}\p{N}_$]/u.test(c);
 
 function cLike(s, o) {
     const out = [], stack = [], parens = [];
     let i = 0, prev = "", word = "";
-    const value = () => prev === "}" && /\}\s*\n\s*$/.test(s.slice(Math.max(0, i - 200), i)) ? false : prev === "word" ? !/^(return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|yield|await)$/.test(word) : prev === ")" || prev === "]" || prev === "}" || prev === "str";
+    const value = () => prev === "<" ? true : prev === "}" && /\}\s*\n\s*$/.test(s.slice(Math.max(0, i - 200), i)) ? false : prev === "word" ? !/^(return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|yield|await)$/.test(word) : prev === ")" || prev === "]" || prev === "}" || prev === "str";
     const quoted = (q, esc) => {
         i++;
         while (i < s.length && s[i] !== q) i += esc && s[i] === "\\" ? 2 : 1;
@@ -71,6 +91,119 @@ function cLike(s, o) {
             if (!/\s/.test(c)) prev = c === ")" && parens.pop() ? "condition" : c;
             i++;
         }
+    }
+    return out;
+}
+
+function csharp(s) {
+    const out = [];
+    let i = 0;
+    const run = c => { let n = 0; while (s[i + n] === c) n++; return n; };
+    const text = () => {
+        let dollars = 0, verbatim = false;
+        for (; s[i] === "$" || s[i] === "@"; i++) if (s[i] === "$") dollars++; else verbatim = true;
+        const quotes = run('"');
+        const raw = quotes >= 3 && !verbatim;
+        i += raw ? quotes : 1;
+        while (i < s.length) {
+            const c = s[i];
+            if (c === '"') {
+                const n = run('"');
+                if (raw) { i += n; if (n >= quotes) return; }
+                else if (verbatim && n > 1) i += 2;
+                else { i++; return; }
+            } else if (c === "\\" && !raw && !verbatim) i += 2;
+            else if (c === "{" && dollars) {
+                const n = run("{");
+                if (raw ? n >= dollars : n % 2) { i += n; code(true); i += raw ? dollars - 1 : 0; }
+                else i += n;
+            } else i++;
+        }
+    };
+    const code = hole => {
+        let depth = 0, fresh = true;
+        while (i < s.length) {
+            const c = s[i], d = s[i + 1];
+            if (c === "\n") { fresh = true; i++; continue; }
+            if (/\s/.test(c)) { i++; continue; }
+            if (c === "#" && fresh && !hole) { const e = s.indexOf("\n", i); i = e < 0 ? s.length : e; continue; }
+            fresh = false;
+            if (c === "/" && d === "/") {
+                let e = s.indexOf("\n", i); if (e < 0) e = s.length;
+                out.push([i, e]); i = e;
+            } else if (c === "/" && d === "*") {
+                let e = s.indexOf("*/", i + 2); e = e < 0 ? s.length : e + 2;
+                out.push([i, e]); i = e;
+            } else if (c === "'") { i++; while (i < s.length && s[i] !== "'") i += s[i] === "\\" ? 2 : 1; i++; }
+            else if (c === '"' || /^[$@]+"/.test(s.slice(i, i + 12))) text();
+            else {
+                if (/[{([]/.test(c)) depth++;
+                else if (/[})\]]/.test(c)) { if (hole && c === "}" && !depth) { i++; return; } depth--; }
+                else if (hole && c === ":" && !depth && d !== ":" && s[i - 1] !== ":") {
+                    while (i < s.length && s[i] !== "}") i++;
+                    continue;
+                }
+                i++;
+            }
+        }
+    };
+    code(false);
+    return out;
+}
+
+function tsx(s) {
+    return cLike(s, { line: true, template: true, regex: true }).map(([b, e]) => {
+        const open = /\{[ \t\n]*$/.exec(s.slice(0, b)), close = /^[ \t\n]*\}/.exec(s.slice(e));
+        if (!open || !close || !s.startsWith("/*", b) || /(=>|\)|\b(catch|try|finally|else|do))\s*$/.test(s.slice(0, open.index))) return [b, e];
+        return [open.index, e + close[0].length];
+    });
+}
+
+function rust(s) {
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+        const c = s[i], raw = !isWord(s[i - 1]) && /^(?:b|c)?r(#*)"/.exec(s.slice(i, i + 40));
+        if (raw) {
+            const e = s.indexOf('"' + raw[1], i + raw[0].length);
+            i = e < 0 ? s.length : e + 1 + raw[1].length;
+        } else if (c === '"') {
+            i++;
+            while (i < s.length && s[i] !== '"') i += s[i] === "\\" ? 2 : 1;
+            i++;
+        } else if (c === "'") {
+            const m = /^'(\\(u\{[^}]*\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'/u.exec(s.slice(i, i + 16));
+            i += m ? m[0].length : 1;
+        } else if (s.startsWith("//", i)) {
+            let e = s.indexOf("\n", i); if (e < 0) e = s.length;
+            out.push([i, e]); i = e;
+        } else if (s.startsWith("/*", i)) {
+            const b = i;
+            let depth = 1; i += 2;
+            while (i < s.length && depth) {
+                if (s.startsWith("/*", i)) { depth++; i += 2; }
+                else if (s.startsWith("*/", i)) { depth--; i += 2; }
+                else i++;
+            }
+            out.push([b, i]);
+        } else i++;
+    }
+    return out;
+}
+
+const batch = s => [...s.matchAll(/^[ \t]*(::|rem\b)[^\n]*/gim)].map(m => [m.index + /^[ \t]*/.exec(m[0])[0].length, m.index + m[0].length]);
+
+function powershell(s) {
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+        const c = s[i];
+        if (s.startsWith("<#", i)) { let e = s.indexOf("#>", i); e = e < 0 ? s.length : e + 2; out.push([i, e]); i = e; }
+        else if (/^@["']\n/.test(s.slice(i, i + 3))) { const e = s.indexOf("\n" + s[i + 1] + "@", i); i = e < 0 ? s.length : e + 3; }
+        else if (c === '"' || c === "'") { i++; while (i < s.length && s[i] !== c) i += c === '"' && s[i] === "`" ? 2 : 1; i++; }
+        else if (c === "`") i += 2;
+        else if (c === "#" && (i === 0 || /[\s;(){}]/.test(s[i - 1]))) { let e = s.indexOf("\n", i); if (e < 0) e = s.length; out.push([i, e]); i = e; }
+        else i++;
     }
     return out;
 }
@@ -303,7 +436,9 @@ function fish(s) {
     return out;
 }
 
-function markup(s) {
+const markup = s => [...s.matchAll(/<!--[\s\S]*?-->/g)].map(m => [m.index, m.index + m[0].length]);
+
+function html(s) {
     const out = [];
     for (const m of s.matchAll(/<!--[\s\S]*?-->|(<(style|script)\b([^>]*)>)([\s\S]*?)<\/\2\s*>/gi)) {
         if (!m[2]) { out.push([m.index, m.index + m[0].length]); continue; }
@@ -315,25 +450,31 @@ function markup(s) {
     return out;
 }
 
-function ranges(src, lang) {
-    if (lang === "js") return cLike(src, { line: true, template: true, regex: true });
-    if (lang === "go") return cLike(src, { line: true, raw: true });
-    if (lang === "c") return cLike(src, { line: true });
-    if (lang === "css") return cLike(src, {});
-    if (lang === "xml") return markup(src);
-    if (lang === "sh") return shell(src);
-    if (lang === "py") return python(src);
-    if (lang === "fish") return fish(src);
-    return lang === "yml" ? yaml(src) : toml(src);
+const SCAN = {
+    cs: csharp, tsx, rs: rust, sh: shell, py: python, toml, yml: yaml, fish, ps: powershell, cmd: batch, html, xml: markup,
+    js: s => cLike(s, { line: true, template: true, regex: true }),
+    go: s => cLike(s, { line: true, raw: true }),
+    c: s => cLike(s, { line: true }),
+    css: s => cLike(s, {}),
+};
+const ranges = (src, lang) => SCAN[lang](src);
+
+function blanked(src, found) {
+    let out = "", at = 0;
+    for (const [b, e] of found) { out += src.slice(at, b) + src.slice(b, e).replace(/[^\n]/g, " "); at = e; }
+    return out + src.slice(at);
 }
 
-function comments(src, lang, file = "") {
-    const module = lang === "sh" && /(^|\/)modules\/[^/]+\.sh$/.test(file), head = module ? /^(#.*\n)*/.exec(src)[0].length : 0;
-    return ranges(src, lang).filter(([b, e]) => {
+function comments(src, lang, file = "", { keep = {}, headers = null } = {}) {
+    const head = headers?.files.test(file) ? /^((#|\/\/).*\n)*/.exec(src)[0].length : 0;
+    const found = ranges(src, lang), code = /^(cs|js|tsx)$/.test(lang) ? blanked(src, found) : "";
+    const inEmptyCatch = (b, e) => code !== "" && /\bcatch\s*(\([^()]*\))?\s*(when\s*\([^\n]*\))?\s*\{\s*$/.test(code.slice(Math.max(0, b - 2000), b)) && /^\s*\}/.test(code.slice(e, e + 2000));
+    return found.filter(([b, e]) => {
         const t = src.slice(b, e);
         if (b === 0 && t.startsWith("#!")) return false;
-        if (b < head && MODULE.test(t)) return false;
-        return !KEEP[lang].test(t);
+        if (b < head && headers.lines.test(t)) return false;
+        if (TODO.test(t) || inEmptyCatch(b, e)) return false;
+        return !KEEP[lang]?.test(t) && !keep[lang]?.test(t);
     });
 }
 
@@ -342,8 +483,8 @@ function onlyStatement(before, rest) {
     return before !== "" && (next === undefined || /^[ \t]*/.exec(next)[0].length < before.length);
 }
 
-function strip(src, lang, file = "") {
-    const found = comments(src, lang, file);
+function strip(src, lang, file = "", options = {}) {
+    const found = comments(src, lang, file, options);
     let out = src;
     for (const [b, e] of found.reverse()) {
         const ls = out.lastIndexOf("\n", b - 1) + 1;
@@ -351,8 +492,9 @@ function strip(src, lang, file = "") {
         const before = out.slice(ls, b), after = out.slice(e, le), text = out.slice(b, e);
         if (lang === "py" && !text.startsWith("#") && onlyStatement(before, out.slice(le))) out = out.slice(0, b) + "pass" + out.slice(e);
         else if (lang === "sh" && !before.trim() && /(^|[^\\])(\\\\)*\\\n$/.test(out.slice(0, ls))) out = out.slice(0, ls) + out.slice(le);
-        else if (lang === "xml" && text.startsWith("<!--") && before.trim() && after.trim()) out = out.slice(0, b) + out.slice(e);
-        else if (/^(css|xml)$/.test(lang) && /\S$/.test(before) && /^[^\s;,)}]/.test(after)) continue;
+        else if (lang === "tsx" && text.startsWith("{") && before.trim()) continue;
+        else if (/^(xml|html)$/.test(lang) && text.startsWith("<!--") && before.trim() && after.trim()) out = out.slice(0, b) + out.slice(e);
+        else if (/^(css|xml|html)$/.test(lang) && /\S$/.test(before) && /^[^\s;,)}]/.test(after)) continue;
         else if (before.trim() && after.trim() && text.includes("\n")) out = out.slice(0, b).replace(/[ \t]+$/, "") + "\n" + after.trimStart() + out.slice(le);
         else if (!before.trim() && !after.trim()) {
             const above = /(^|\n)[ \t]*\n$/.test(out.slice(0, ls)) || ls === 0, below = out.slice(le + 1);
@@ -365,8 +507,6 @@ function strip(src, lang, file = "") {
 }
 
 function langOf(file, head) {
-    if (/^(templates|assets)\//.test(file)) return "";
-    if (/^home\//.test(file) && !/^home\/\.local\/share\//.test(file) && !/\.fish$/.test(file)) return "";
     const ext = path.extname(file).slice(1);
     if (LANG[ext]) return LANG[ext];
     if (path.basename(file) === "PKGBUILD" || /^#!.*\b(sh|bash)\b/.test(head)) return "sh";
@@ -374,29 +514,34 @@ function langOf(file, head) {
     return /^#!.*\bpython/.test(head) ? "py" : "";
 }
 
-function sources(root, tracked) {
+function sources(root, { skip = [], tracked = false } = {}) {
     return execFileSync("git", ["ls-files", "-z", ...(tracked ? ["-c"] : ["-co", "--exclude-standard"])], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0")
-        .filter(f => f && !/\.(md|wav|jpe?g|png|txt|gif|webp)$/.test(f) && fs.existsSync(path.join(root, f)) && fs.lstatSync(path.join(root, f)).isFile());
+        .filter(f => f && !BINARY.test(f) && !skip.some(r => r.test(f)) && fs.existsSync(path.join(root, f)) && fs.lstatSync(path.join(root, f)).isFile());
 }
 
-module.exports = { comments, strip, ranges, langOf, sources };
+function read(file) {
+    const raw = fs.readFileSync(file, "utf8"), bom = raw.startsWith("\ufeff"), text = bom ? raw.slice(1) : raw, crlf = /\r\n/.test(text);
+    return { src: text.replace(/\r\n/g, "\n"), write: out => fs.writeFileSync(file, (bom ? "\ufeff" : "") + (crlf ? out.replace(/\n/g, "\r\n") : out)) };
+}
+
+module.exports = { comments, strip, ranges, langOf, sources, read, settings };
 
 if (require.main === module) {
     const args = process.argv.slice(2), fix = args.includes("--fix");
     if (args.some(a => a.startsWith("-") && a !== "--fix")) { console.error(USAGE); process.exit(2); }
-    const root = path.join(__dirname, "..");
+    const root = path.join(__dirname, "..", ".."), options = settings(root);
     const named = args.filter(a => a !== "--fix").map(a => path.relative(root, path.resolve(a)));
     let removed = 0, left = 0;
-    for (const f of named.length ? named : sources(root, fix)) {
-        const p = path.join(root, f), src = fs.readFileSync(p, "utf8"), lang = langOf(f, src.slice(0, 80));
+    for (const f of named.length ? named : sources(root, { ...options, tracked: fix })) {
+        const { src, write } = read(path.join(root, f)), lang = langOf(f, src.slice(0, 80));
         if (!lang) continue;
-        const all = comments(src, lang, f).length;
+        const all = comments(src, lang, f, options).length;
         if (!all) continue;
-        const now = fix ? strip(src, lang, f) : src, found = comments(now, lang, f);
-        if (now !== src) fs.writeFileSync(p, now);
+        const now = fix ? strip(src, lang, f, options) : src, found = comments(now, lang, f, options);
+        if (now !== src) write(now);
         removed += all - found.length; left += found.length;
         for (const [b, e] of found) console.log(`${f}:${now.slice(0, b).split("\n").length}: ${now.slice(b, e).split("\n")[0].slice(0, 100)}`);
     }
-    if (fix) console.log(`${removed} removed`);
+    if (fix) console.log(t("đã xóa ", "removed ", "已删除 ") + removed);
     process.exit(left ? 1 : 0);
 }

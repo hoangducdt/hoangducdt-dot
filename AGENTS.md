@@ -1,97 +1,112 @@
-# hoangducdt-dot — rule chung cho agent
+# AGENTS.md — quy tắc của hoangducdt-dot
 
-Dotfiles + bộ cài cả hệ thống (CachyOS "No Desktop" → niri + shell Hoàng Đức Sell). Shell `hoangducdt-sell` là repo độc lập mà bộ cài dùng (clone từ GitHub, nên bản cài sạch chỉ có những gì đã push; CI clone nó cạnh repo này): dot chỉ kiểm phần giao tiếp nó thật sự dùng (`scripts/install.sh`, bảng màu, phím tắt, id bước tiếp theo…); rule, công cụ phát triển, ROADMAP hai repo tách riêng. Trả lời theo mục **Ngôn ngữ** ngay dưới.
+Nguồn quy tắc duy nhất cho Claude Code, Codex và Antigravity. Giữ dưới 12 KB: chỉ điều đúng cho mọi yêu cầu, chi tiết ở `docs/`.
 
-## Ngôn ngữ (Việt · Anh · Trung)
+## Dự án này
 
-- **Trả lời** bằng ngôn ngữ của chính tin nhắn người dùng: tiếng Việt, tiếng Anh hoặc tiếng Trung. Một tin nhắn lẫn nhiều thứ tiếng → theo thứ tiếng chiếm phần lớn câu; ngôn ngữ khác ba thứ này → vẫn theo tin nhắn. Ngắn gọn.
-- **Tài liệu ba bản** — mọi tệp `.md` ở gốc repo (trừ `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`) và mọi tệp trong `docs/`, gồm `ROADMAP.md`, `docs/DONE.md`, `docs/X.Y-*.md`, `docs/_TEMPLATE.md`: `X.md` tiếng Việt là bản gốc, `X.En.md` tiếng Anh, `X.Zh.md` tiếng Trung; đầu mỗi bản có khối badge chuyển ngôn ngữ trỏ đủ ba (tệp mục mới chép từ `_TEMPLATE` thì đổi tên trong badge). **Mỗi lần sửa một bản (kể cả cập nhật roadmap, nhật ký mục, `[x]`, chuyển dòng sang `DONE.md`), tự sửa cả ba trong cùng commit**, không chờ người dùng nhắc: cùng mục, danh sách, bảng, khối code, liên kết (anchor `#…` dịch theo tiêu đề; liên kết sang tài liệu ba bản khác trỏ đúng ngôn ngữ). Tạo tài liệu mới → tạo đủ ba bản. Dịch cả tài liệu: giao agent khác trên máy (A.6) hoặc sub-agent model rẻ (A.4); sửa vài dòng thì tự dịch. `tests/translations.test.js` báo khi thiếu bản hoặc lệch cấu trúc; câu chữ dịch thiếu thì test không bắt được — tự đối chiếu cả ba trước khi commit.
-- **Đọc chỉ bản tiếng Việt** khi làm việc (B.1: `docs/X.Y-*.md` nghĩa là bản gốc, bỏ qua `*.En.md`/`*.Zh.md`); giới hạn kích thước tệp mục (E.3) tính trên bản gốc. **Một bản:** `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` (tiếng Việt), commit message. Chuỗi giao diện theo quy tắc i18n riêng bên dưới.
+Dotfiles và bộ cài cả hệ thống: CachyOS "No Desktop" → niri + shell Hoàng Đức Sell. Shell `hoangducdt-sell` là repo riêng, bộ cài clone từ GitHub nên bản cài sạch chỉ có những gì đã push. Ở đây chỉ kiểm phần giao tiếp với nó (`scripts/install.sh`, bảng màu, phím tắt, id bước tiếp theo); quy tắc và roadmap hai repo tách riêng.
 
-## Công cụ (Claude Code · Codex · Antigravity)
+| Việc | Lệnh |
+| --- | --- |
+| Test (module chạy `--dry-run`, HOME cô lập) | `node --test 'tests/*.test.js'` |
+| Tài liệu / chú thích | `node .agentkit/tools/docs-check.js` / `node .agentkit/tools/comments.js` |
+| Code scanning trên máy, trước khi đẩy | `scripts/codeql.sh` |
+| Thử giao diện cài (dry-run) | `DOT=$PWD DOT_INSTALLER_AUTOSTART=1 qs -p installer` |
+| Kiểm cấu hình niri, trên bản sao | `niri validate -c <tệp>` |
 
-Tệp này là nguồn duy nhất của rule dự án, dùng chung cho mọi agent: Codex và Antigravity tự nạp `AGENTS.md`; Claude Code nạp qua `CLAUDE.md` (`@AGENTS.md`). Sửa rule ở đây, không chép sang `CLAUDE.md`. Giữ tệp **< 24 000 byte** (Antigravity cắt phần thừa; test `tests/agents-md.test.js`). Mỗi repo tự giữ rule và công cụ của mình (git-guard, test, bảng kiểm audit…); trừ `agent-room`: mọi repo phải tương đương.
+Đủ bước CI: `.github/workflows/ci.yml`. Bấm gõ thử giao diện bằng `dev/vinput-build.sh` và `grim`, thử cả `install.sh` không đụng máy: `docs/4.5-real-install.md` mục 6.
 
-| Việc | Claude Code | Codex | Antigravity |
+Luồng: `install.sh` cài phần tối thiểu, mở `installer/` trong cage, nhận lựa chọn qua FIFO `select`, chạy `engine/run.sh --run ids`, đẩy dòng `@log` `@module` `@progress` `@done` ra FIFO `events`. Giao diện không lên trong 15 giây thì dùng `lib/tui.sh`.
+
+### Bắt buộc riêng
+
+- **Ngôn ngữ trả lời** theo tin nhắn người dùng (Việt, Anh, Trung; lẫn nhiều thứ tiếng thì theo phần lớn). Ngắn gọn.
+- **Tài liệu ba bản:** mọi `.md` ở gốc và trong `docs/` có `X.md` (Việt, bản gốc), `X.En.md`, `X.Zh.md`, đầu tệp có khối chuyển ngôn ngữ. Sửa một bản thì sửa cả ba trong cùng commit: cùng mục, bảng, khối lệnh, liên kết đúng ngôn ngữ. Test chỉ bắt lệch cấu trúc, câu chữ phải tự đối chiếu. Khi làm việc chỉ đọc bản Việt. Một bản: `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`.
+- **Không chạy module thật** trên máy đang dùng; thử bộ cài thật trên máy ảo.
+- **Mọi thay đổi hệ thống trong module đi qua `lib/common.sh`** (`as_root`, `run`, `pkg_install`, `pkg_remove_present`, `backup`, `link_home`) để `--dry-run` không đụng gì. Gỡ gói so đúng tên.
+- AUR helper là **paru**, terminal duy nhất **kitty**, shell **fish**.
+- **Chuỗi hiển thị** viết tiếng Việt qua `I18n.tr("…")` (QML) / `t "…"` (bash), kèm dòng Việt⇥Anh⇥Trung trong `lib/i18n.tsv`. Module mới cần `# title`, `# desc`, `# label` bản `[en]`, `[zh]`. Giao diện cài theo style của shell (`installer/Ui.qml`).
+- **Xong mục:** ghi nhật ký ở tệp mục, đánh `[x]`, chuyển dòng từ `ROADMAP.md` sang `docs/DONE.md` (ba bản). Không đọc `docs/DONE.md` khi làm việc mới.
+- `home/` là cấu hình chạy thật trên máy (symlink): sửa cẩn thận.
+- Không nêu tên dự án tham khảo ở bất cứ đâu trong repo.
+- **Mở phiên bằng công cụ không phải Claude Code:** chạy `node .agentkit/tools/git-guard.js session` trước commit đầu tiên.
+- **Audit** chỉ khi người dùng bảo; nhắc họ sau mỗi đợt tính năng lớn và trước mỗi lần phát hành. Bảng kiểm của dự án là toàn văn `docs/4.3-pre-release-audit.md` (thay cho `docs/arch/audit-checklist.md` mà bộ mẫu nhắc tới), gồm cả phần giao tiếp với shell; chạy thật thì đo ít nhất 10 phút và chụp `grim`; không khởi động lại shell trong lúc audit.
+
+## Bảng tra
+
+Yêu cầu chạm nhiều dòng thì đọc tệp của **mọi** dòng đó. Cách viết: `.agentkit/docs/docs-rules.md`.
+
+| Mảng | Từ khóa | Mã nguồn | Đọc trước |
 | --- | --- | --- | --- |
-| Rule dự án | `CLAUDE.md` → `@AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
-| Ghi chú riêng máy (`CLAUDE.local.md`, gitignore) | tự nạp | đọc ở đầu phiên nếu có | đọc ở đầu phiên nếu có |
-| git-guard lúc mở phiên | hook `SessionStart` (`.claude/settings.json`) | tự chạy `node scripts/git-guard.js session` trước commit đầu | như Codex |
-| Chặn lệnh git / gh / ghi tệp cấu hình git trước khi chạy | hook `PreToolUse` | không có: git hook `.githooks/` + CI `identity` vẫn chặn | như Codex |
-| Sub-agent: rẻ (A.4) / mạnh (A.5, F) | `sonnet`, `haiku` / `opus` + `effort` | nếu có: model nhỏ / model lớn, suy luận cao; không có thì tự làm | model nhẹ / model mạnh trong bộ chọn model |
-| Được agent khác gọi (A.5, A.6, F): kiểm có → lệnh chạy không tương tác (prompt ở tệp; chỉ đọc \| được sửa) | `claude auth status` → `claude -p --permission-mode plan\|acceptEdits --model sonnet\|opus < <prompt> > <scratchpad>/claude.txt` | `codex login status` → `codex exec --skip-git-repo-check -s read-only\|workspace-write -C <repo> -o <scratchpad>/codex.txt - < <prompt>` | `agy` trong PATH (không có lệnh trạng thái: lỗi đăng nhập thì báo ngay) → `agy -p "$(cat <prompt>)" --sandbox --mode plan\|accept-edits --print-timeout 30m > <scratchpad>/agy.txt` |
+| engine | engine, run.sh, tiến độ, log, dòng @, FIFO | `engine/` | `docs/1.4-engine-errors.md` `docs/5.5-reliability.md` |
+| lib | common.sh, symlink, sao lưu, manifest, restore, uninstall | `lib/` | `docs/1.1-core-utils.md` `docs/1.3-symlink-rollback.md` |
+| module | module, gói cài, ổ đĩa, mạng, Ollama | `modules/` `packages/` `seed/` | `docs/1.1-core-utils.md` `docs/1.6-risky-modules.md` |
+| giao-dien | giao diện cài, trang Tóm tắt, TUI, QML, bản dịch | `installer/` `install.sh` | `docs/1.2-deps-check.md` `docs/4.10-keep-picks.md` |
+| preflight | kiểm máy trước khi cài, CachyOS, limine, snapper | `lib/preflight.sh` | `docs/4.18-preflight-system.md` |
+| plan | --plan, thay đổi trên hệ thống | `lib/plan.sh` | `docs/4.26-system-changes-plan.md` |
+| cap-nhat | --update, --rollback, tự quay lại | `lib/update.sh` | `docs/5.1-update-rollback.md` |
+| doctor | --doctor, kiểm sức khỏe | `lib/doctor.sh` | `docs/5.2-doctor.md` |
+| report | --report, --config, máy in, nắp laptop, sao chép thông tin máy | `lib/report.sh` `lib/config.sh` | `docs/5.6-installer-extras.md` |
+| quyen | sudo, root, trust, mã tải về, untrusted | `lib/trust.sh` `lib/rootpaths.sh` | `docs/1.5-supply-chain.md` `docs/4.7-hardening.md` |
+| aur | AUR, PKGBUILD, paru, duyệt gói | `scripts/` | `docs/4.20-aur-review.md` `docs/4.15-aur-no-sudo-ticket.md` |
+| quickshell | Quickshell, Qt, QS_BUILD, QS_PIN, build lại | `modules/20-sell.sh` | `docs/4.25-quickshell-build-choice.md` `docs/4.21-quickshell-pin.md` |
+| dang-nhap | màn đăng nhập, SDDM, tty | `modules/40-login.sh` `lib/loginscreen.sh` | `docs/5.15-sell-login-screen.md` `docs/4.23-sddm-tty-fallback.md` |
+| onedrive | OneDrive | `modules/76-onedrive.sh` `lib/clouddrive.sh` | `docs/5.11-sell-onedrive.md` |
+| gdrive | Google Drive | `modules/78-gdrive.sh` `lib/clouddrive.sh` | `modules/78-gdrive.sh` |
+| docker | Docker, thư mục dữ liệu | `modules/73-docker.sh` | `docs/5.12-docker-part.md` |
+| gpu | GPU, NVIDIA, AMD, màn hình, tỉ lệ | `modules/15-gpu.sh` `lib/detect.sh` | `docs/2.3-display-gpu.md` |
+| niri | niri, phím tắt, autostart, portal, bộ gõ, fish, kitty | `home/` | `docs/2.1-niri-base.md` `docs/2.2-session-services.md` |
+| may-ao | máy ảo, cài thật, bấm gõ thử, vinput | `dev/` | `docs/4.5-real-install.md` |
+| test-ci | test, CI, ghim action, CodeQL | `tests/` `.github/workflows/` | `docs/4.4-ci-pinning.md` |
+| git-guard | hook, tác giả commit, danh tính git | `.claude/` `.githooks/` | `.agentkit/docs/git-guard.md` |
+| agent | quy tắc, phòng thảo luận, bộ mẫu, CI, PR | `.agentkit/` `.github/` | `AGENTS.md` |
+| docs | tài liệu, roadmap, ba ngôn ngữ, sơ đồ, kiến trúc | `docs/` | `.agentkit/docs/docs-rules.md` |
 
+<!-- agentkit:core:start -->
 ## Quy tắc chung
 
-> Phần riêng của dự án nằm sau khối này; chỗ nào phần riêng khắt khe hơn thì theo phần riêng. Mục tiêu: **chất lượng tốt nhất, chi phí (token, thời gian máy) thấp nhất**.
+Mục tiêu: chất lượng tốt nhất, tốn ít token nhất. Phần riêng của dự án nằm ngoài khối này; chỗ nào khắt khe hơn thì theo chỗ đó. Máy có `AGENTS.local.md` thì đọc ngay đầu phiên.
 
-### A. Ngân sách phiên (trên mọi quy tắc khác)
+### Tìm tài liệu: đúng một đường vào
 
-1. **Ngưỡng dừng:** ngữ cảnh **≥ 90%** (cửa sổ ~400K token), giới hạn lượt 5 giờ **≥ 95%**, hoặc giới hạn tuần **≥ 98%** → **dừng ngay**, chỉ làm tiếp bước 2–3. **Gần** ngưỡng: không gọi sub-agent tốn nhiều token (audit, đo dài, quét rộng).
-2. **Trước khi dừng / kết thúc lượt còn việc dở:** cập nhật phần **"▶ LÀM TIẾP TỪ ĐÂY"** của tệp mục (thay nội dung cũ, không chồng thêm): đã xong gì · đang dở ở đâu (tệp nào sửa dở) · **tiến trình đang chạy** (lệnh, PID, tệp kết quả, cách dựng lại nếu mất) · **lệnh bước kế tiếp** · các bước tiếp theo theo thứ tự; cập nhật dòng của mục trong chỉ mục roadmap. Việc dở vẫn commit, ghi chú "đang làm" — không để thay đổi chưa commit.
-3. **Prompt bàn giao:** cuối lượt còn việc thì ghi cho người dùng **một prompt** (khối code) để `/clear` hoặc mở phiên mới rồi dán vào là làm tiếp: mục roadmap, tệp cần đọc, bước kế tiếp, lệnh kiểm tra, tiến trình đang chạy. Mở phiên làm tiếp: đọc "▶ LÀM TIẾP TỪ ĐÂY", kiểm tra tiến trình / tệp kết quả còn không rồi mới chạy tiếp.
-4. **Tiết kiệm:** chỉ giao sub-agent khi phần việc lớn và tách riêng được (quét rộng nhiều tệp, đo dài, dịch cả tài liệu): model rẻ (bảng **Công cụ**), prompt tự đủ (mục tiêu, đúng tệp cần đọc, dạng kết quả) để nó không quét lại. Vài lần gọi công cụ là xong thì tự làm.
-5. **Bế tắc thì giao ra, có hạn giờ:** một chỗ vướng đã thử ~3 hướng (hoặc ~30 phút) mà chưa ra nguyên nhân → dừng tự đào, giao **một sub-agent độc lập** mức tư duy bằng hoặc cao hơn (model mạnh, suy luận cao — bảng **Công cụ**) với prompt tự đủ: triệu chứng, cách tái hiện, những gì đã thử và đã bác, tệp liên quan, **giới hạn** (thời gian / số lượt, chỉ đọc hay được sửa) và dạng kết quả (nguyên nhân gốc + bằng chứng, hoặc "không tìm ra" + hướng còn lại). Hết hạn không ra → ghi vào tệp mục (đã thử gì, còn nghi gì) rồi chuyển việc khác hoặc hỏi người dùng. **Ý kiến độc lập từ agent khác:** máy có một / hai agent còn lại trong ba (dòng "Được agent khác gọi" của bảng **Công cụ**) → kiểm hạn mức như A.6 rồi giao thêm cho chúng **song song, chỉ đọc, cùng một prompt, không kèm giả thuyết của mình**; đối chiếu các câu trả lời, chỗ lệch nhau thì kiểm bằng mã / tài liệu gốc, không lấy theo số đông. Dùng cả khi cần ý kiến thứ hai cho quyết định thiết kế lớn hoặc khi người dùng hỏi.
-6. **Giao việc cho agent khác trên máy:** agent đang chạy kiểm hai cái còn lại theo dòng "Được agent khác gọi" của bảng **Công cụ** (lệnh trong PATH + đã đăng nhập) và **hạn mức** bằng `node scripts/ai-quota.js claude|codex|agy` (chạy bản của repo shell cạnh bên hoặc bản cài `~/.local/share/hoangducdt-sell`) — cùng nguồn với chip hạn mức AI, không đọc token, không gọi model: thoát 0 gọi được · 3 hết hạn mức (5 giờ ≥ 90 %, tuần ≥ 95 %) → không gọi, chọn agent còn lại · 2 không rõ → chỉ giao việc nhỏ, gặp lỗi hạn mức thì dừng. Antigravity chia hạn mức theo nhóm model: chỉ dùng `--model` thuộc nhóm lệnh kiểm báo còn dùng được (tên model: `agy models`) → việc đáng giao (A.4), tự đủ, kiểm lại rẻ (dịch tài liệu ba bản, đọc–tóm tắt log / tệp lớn, sửa cơ học nhiều tệp, nháp test theo mẫu có sẵn, rà soát thứ hai một diff) giao agent đó **trước** sub-agent ở A.4. Mặc định chế độ chỉ đọc; chế độ được sửa chỉ khi việc là sửa tệp; model rẻ khi lệnh cho chọn; lâu thì chạy nền. Prompt tự đủ như A.4 và ghi rõ **không commit / push, không gọi tiếp agent khác**. Agent giao việc vẫn chịu trách nhiệm: đọc diff để lại, đối chiếu kết quả, chạy lint / test, tự commit (D). Không giao để **làm**: chẩn đoán khó, thiết kế, bảo mật / quyền root, audit F ngoài cách chia ở F (xin ý kiến chỉ đọc theo A.5 thì được). Agent được gọi lỗi / hết hạn mức → thử agent còn lại → sub-agent model rẻ như A.4.
-7. **Phòng thảo luận:** người dùng bảo nhiều bên cùng bàn, hoặc (5) không gỡ được → đọc `docs/4.41-agent-room.md` (luật, cách mở, nhiều phiên cùng làm một việc) rồi dùng `scripts/agent-room`.
+| Bạn có | Làm |
+| --- | --- |
+| Mã mục (`12`, `2.1`) | `ls docs/NN-*`; viết cả dấu gạch (`2.1` → `2.1-*`). Mở tệp mục, rồi **đủ** các tài liệu nêu ở đầu tệp đó. Chỉ có số mà không rõ mảng: tra số đó trong `ROADMAP.md`, trùng nhiều mảng thì hỏi lại |
+| Tên tính năng, lỗi, thư mục mã | Dò **Bảng tra** ở trên, mở ngay các tệp "Đọc trước" của mọi dòng khớp. Dòng trỏ tới bảng con (`…/INDEX.md`): cùng lượt đó chạy `grep -iF -e "<từ khóa 1>" -e "<từ khóa 2>" <bảng con>`, lượt sau đọc đủ tệp nó chỉ |
+| "Làm gì tiếp?" | `ROADMAP.md` → mục mức cao nhất còn mở |
 
-### B. Đọc tối thiểu
+- Đọc trọn các tệp bắt buộc trong **một lượt**, mỗi tệp một lệnh đọc riêng chạy song song, kèm luôn lệnh tìm mã liên quan; không gộp tệp lớn vào một `cat` (đầu ra bị cắt), không chỉ tìm vài dòng. Sau đó tối đa một tệp con và một tệp mục. Không liệt kê hay quét cả `docs/`, không đọc tệp khác "để tham khảo".
+- Không dòng nào khớp thì tìm trong mã, xong thì thêm dòng còn thiếu. Nhiều dòng khớp mà yêu cầu không rõ thì hỏi lại.
+- `docs/architecture.md` chỉ mở khi cần hiểu quan hệ giữa các mảng. Mục đã xong chỉ mở khi cần sự thật đã kiểm chứng.
+- Tài liệu lệch mã: tin mã, sửa tài liệu ngay trong lượt đó.
 
-1. Bắt đầu: chỉ mục roadmap → **một** tệp mục → đúng các tệp nó liệt kê. Cần tìm thêm: tra bản đồ kiến trúc / điểm vào của mảng trước, **không quét cả repo**. Tệp lớn: `grep -n '^#'` rồi đọc đúng phần.
-2. Tài liệu lệch với code → tin code, sửa tài liệu ngay trong lượt đó. Điều chưa chạy thật trên máy / tệp thật ghi rõ **"chưa kiểm chứng"**.
+### Gặp việc này thì đọc thêm
 
-### C. Chất lượng
+| Khi | Đọc |
+| --- | --- |
+| Ngữ cảnh ≥ 90 %, hạn mức 5 giờ ≥ 95 % hay tuần ≥ 98 %; dừng giữa chừng; mở phiên làm tiếp | `.agentkit/docs/handoff.md` |
+| Thêm, tách, chuyển tài liệu hoặc mục roadmap | `.agentkit/docs/docs-rules.md` |
+| Giao việc hay hỏi ý agent khác; bế tắc sau ~3 hướng thử; quyết định thiết kế lớn | `.agentkit/docs/delegate.md` |
+| Người dùng bảo mở phòng, nhiều bên cùng bàn | `.agentkit/docs/agent-room.md` |
+| Trước khi phát hành, sau đợt tính năng lớn | `.agentkit/docs/audit.md` |
+| Hook git từ chối commit / push; máy mới | `.agentkit/docs/git-guard.md` |
+| Mở hoặc cập nhật PR | `.github/pull_request_template.md` |
 
-1. **Không đoán:** đọc mã/tài liệu liên quan trước khi sửa; thiếu thông tin thì nói rõ cần tệp nào hoặc hỏi lại.
-2. **Lỗi: test tái hiện trước** (phải thấy fail) → sửa **đúng nguyên nhân gốc** → giữ test. Tính năng: có test cho logic thuần.
-3. Build / lint / test **0 lỗi, 0 cảnh báo mới**; không ẩn cảnh báo (bắt buộc phải chặn thì ghi lý do trong commit).
-4. Thấy vấn đề trong phần đang sửa (bug, không an toàn, logic trùng, chưa tối ưu) → sửa luôn cùng lượt; ngoài phạm vi mục đang làm → ghi vào roadmap, không lan sang việc khác.
-5. Kiểm thật: chỉ đọc, hoặc trên bản sao / môi trường cô lập. Cấu hình, dữ liệu thật của người dùng: sao lưu trước khi ghi; sửa trực tiếp phải hỏi trước. Công cụ / harness thử nghiệm đưa vào repo (kèm lệnh trong tài liệu). **Dựng tạm thì phải dọn:** xong việc xóa ngay bản dựng, worktree, thư mục tạm mình tạo; thứ còn dùng thì ghi ở bàn giao.
-6. **Không cá nhân hóa repo**: đường dẫn dữ liệu, phần cứng, tài khoản, quy trình và sở thích riêng của một người / một máy **không ghi vào tệp được commit** — để trong `CLAUDE.local.md` (đã gitignore; Claude Code tự nạp, công cụ khác đọc ở đầu phiên). Tài liệu dùng tên giữ chỗ (`<WORK>`, `<DATA>`…) định nghĩa trong tệp đó; số đo ghi "máy đo: <cấu hình>", không viết "máy này".
-7. **Không viết chú thích trong mã** (mọi ngôn ngữ; cả test, script, CI, mã nhúng trong chuỗi / heredoc). Đọc mã để hiểu; tên và cấu trúc phải tự nói; lý do ghi ở tài liệu mục, commit, tên test. Chỉ giữ dòng công cụ đọc: shebang, `//@ …`, `shellcheck …`, `eslint-disable-next-line …`, `//go:…`, `# vN` của action, khai báo đầu module (`# title:`…). Kiểm: `node scripts/comments.js` (`--fix` để xoá; `tests/no-comments.test.js` chặn).
+### Luôn đúng, mọi việc
 
-### D. Commit
+1. **Không đoán.** Đọc mã trước khi sửa; điều chưa chạy thật thì ghi "chưa kiểm chứng". Báo đúng kết quả: test đỏ thì nói đỏ, bỏ bước nào thì nói bước đó.
+2. **Dữ liệu người dùng:** thử trên bản sao. Ghi đè, xóa, sửa tệp thật: xem nội dung và sao lưu trước, sửa trực tiếp thì hỏi trước.
+3. **Bí mật:** không ghi khóa, mật khẩu, token ra tệp, log, commit, tin nhắn hay dịch vụ ngoài.
+4. **Không cá nhân hóa repo:** đường dẫn máy, phần cứng, tài khoản, sở thích riêng chỉ nằm ở `AGENTS.local.md` (gitignore).
+5. **Lỗi:** viết test tái hiện, thấy nó đỏ, sửa đúng nguyên nhân gốc, giữ test. Logic thuần mới phải có test.
+6. Build, lint, test 0 lỗi, 0 cảnh báo mới; không ẩn cảnh báo.
+7. Đúng phạm vi: lỗi trong phần đang sửa thì sửa luôn, ngoài phạm vi thì ghi vào roadmap. Tìm hàm có sẵn trước khi viết mới.
+8. Không viết chú thích trong mã, trừ dòng công cụ đọc và `TODO`. Kiểm: `node .agentkit/tools/comments.js`.
+9. Dựng tạm (worktree, bản build, thư mục thử) thì dọn ngay khi xong.
 
-1. **Xong phần nào commit phần đó** (code + tài liệu + roadmap của phần đó cùng một commit), không dồn đến cuối; cuối lượt không còn thay đổi chưa commit. **Push chỉ khi người dùng bảo**, và chỉ sau khi đã chạy trên máy **đủ mọi bước CI** của repo (đọc `.github/workflows/*.yml`: test, lint, shellcheck, markdownlint, build…; thiếu công cụ thì `npx`/cài tạm) và tất cả qua.
-2. **Tác giả là người dùng, không phải agent:** commit/PR đứng tên danh tính git của máy (`git config user.name/user.email`) nếu đó là người thật. Danh tính là `Claude`, `…@anthropic.com`, tên một agent khác hoặc trống (máy đám mây): lấy từ **tài khoản GitHub đang liên kết** (`gh api user` hoặc GitHub MCP `get_me`) rồi `git config user.name "<name|login>"` + `git config user.email "<id>+<login>@users.noreply.github.com"` (trong repo); không lấy được thì **hỏi**. **Chỉ** dùng `Claude <noreply@anthropic.com>` khi người dùng cho phép rõ ràng (người dùng tự chạy `git config gitguard.allowClaudeAuthor true`; hook chặn agent tự đặt). `scripts/git-guard.js` (cùng git hook `.githooks/`, đặt `core.hooksPath` — bắt cả lệnh vòng qua alias/script/biến môi trường) đặt danh tính và **chặn** commit/push sai tác giả — không lách hook. **Mở phiên** chạy `node scripts/git-guard.js session` (Claude Code tự chạy qua hook; công cụ khác và phiên mở ở thư mục chứa cả hai repo: agent tự chạy trước commit đầu tiên, `node <repo>/scripts/git-guard.js session` ngay tại thư mục cha — đặt danh tính, hook, tắt ký cho mọi repo con; máy đám mây ký commit bằng khoá của nó nếu không tắt); job CI `identity` chặn ở phía server commit sai tác giả / có chữ ký GitHub không xác minh được. Không đặt tác giả kiểu khác (`--author`, `-c user.*`, `GIT_AUTHOR_*`), không ghi tên/email cụ thể vào repo; không thêm dòng ký tên của bất kỳ agent nào ("Co-Authored-By: …", link phiên, "Generated with …") ở commit/PR/comment. PR mở ở trạng thái sẵn sàng.
-3. **PR đang phát triển** (người dùng đã bảo mở): mở sớm; mỗi phần xong và qua đủ CI thì đẩy, rồi sửa ngay mô tả PR theo `.github/pull_request_template.md` cho đúng hiện trạng (Đã làm · Đang làm · Chưa làm), thay chứ không chồng thêm.
+### Commit
 
-### E. Roadmap & tài liệu
-
-1. **Mỗi thông tin đúng một tầng**, tầng dưới trỏ lên, không chép lại: `AGENTS.md` (điều đúng cho mọi yêu cầu) → bản đồ kiến trúc / điểm vào mảng → tệp chi tiết → tệp mục roadmap (việc còn lại, số đo + ngày) → mục đã xong. Lịch sử thay đổi đã có `git log`.
-2. **Chỉ mục roadmap giữ ngắn:** mỗi mục một dòng (số, tên vài chữ, nhãn mức `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` nếu có, liên kết tệp). Làm từ mức cao xuống. Không đánh lại số mục cũ.
-3. **Tệp mục ≤ 120 dòng và ≤ 15KB**, một mục tiêu; vượt ngưỡng (hoặc phạm vi > 3 tệp code / > 2 logic độc lập) → tách mục con (`X.Y.1`…) trước khi viết tiếp. Tệp cũ đã quá ngưỡng: tách khi chạm tới lần sau. Việc phát sinh ghi vào tệp của chính mục đó.
-4. **Xong mục:** cùng commit với việc cuối: đánh `[x]` (kèm ngày, kết quả đo), ghi phần đã kiểm chứng (lệnh, kết quả) và bẫy đã gặp, chuyển mục sang danh sách / thư mục đã xong.
-5. Thêm tính năng, đổi cấu trúc thư mục hoặc luồng xử lý chính → cập nhật bản đồ kiến trúc / điểm vào mảng **cùng commit**. Thêm / đổi tên / chuyển tệp tài liệu → sửa mọi liên kết tới nó (`grep` tên tệp).
-
-### F. Audit trước release
-
-Chỉ chạy khi người dùng bảo; sau mỗi đợt tính năng lớn và trước mỗi lần release thì nhắc họ. Gồm **5 reviewer song song, độc lập, chỉ đọc** (Code & Reliability · Security & Privilege · Environment & Compatibility · End-User UX & Docs · Performance & Resource), theo bảng kiểm của dự án (phần riêng). **Chia 5 reviewer cho các agent có trên máy** (kiểm có + hạn mức như A.6), không dồn hết vào một: mỗi reviewer chạy trọn trong một agent; vai trò suy luận sâu nhất ở agent / model mạnh nhất còn hạn mức; vai trò cần chạy thật ngoài repo (niri lồng, đo dài, ghi ngoài thư mục repo) ở agent được phép chạy việc đó; agent đích hết hạn mức hoặc không có → chuyển reviewer sang agent khác cùng mức hoặc cao hơn (chỉ còn một agent thì chạy cả 5 ở đó). Agent ngoài chạy chế độ chỉ đọc, trả toàn văn báo cáo; agent chính lưu báo cáo và tổng hợp. Mỗi reviewer nộp **bảng phủ tệp**, đi **hết bảng kiểm** của vai trò, **chạy thật chỉ đọc** khi có thể, ≥ 10 giả thuyết đã bác, kiểm hồi quy các mục đã xong; mỗi phát hiện có tệp/dòng + kịch bản + `CONFIRMED`/`PLAUSIBLE` + test cần viết. Thiếu phần nào → `INCOMPLETE`, chạy lại agent đó; `READY` chỉ khi 0 CRITICAL/HIGH và đủ mọi phần. Không sửa repo trong lúc audit. Mọi `CRITICAL`/`HIGH` sửa có test (fail trước); còn lại sửa hoặc đưa vào roadmap. Lỗi lọt audit → thêm dòng kiểm vào bảng kiểm.
-
-**Chọn model / mức suy luận theo độ khó của từng reviewer** (không gọi cả 5 cùng một mức; tên model của Claude Code dưới đây, công cụ khác dùng mức tương đương — bảng **Công cụ**): việc cần suy luận sâu (race, quyền root, injection, logic trạng thái nhiều nguồn) → model mạnh (`model: "opus"`) + `effort: "high"`/`"xhigh"`; việc rộng nhưng theo kịch bản (đối chiếu setting ↔ mã, đo theo bảng, tài liệu ↔ mã) → `"sonnet"` + `"medium"`/`"high"`; việc thuần cơ học (grep, lấy mẫu số đo, liệt kê tệp) → `"haiku"` + `"low"`. Bảng phân công cụ thể nằm ở bảng kiểm của dự án. Mức tương đương ở agent khác: Codex `-m <model mạnh> -c model_reasoning_effort=high|xhigh`; Antigravity `--model` mức High / XHigh thuộc nhóm còn hạn mức. Chạy lại reviewer `INCOMPLETE` hoặc kiểm lại một `CRITICAL`/`HIGH` còn nghi → cùng mức **hoặc cao hơn**, không hạ; kiểm lại một phát hiện còn nghi giao **agent khác** agent đã tìm ra.
-
-## Riêng dự án: bắt đầu phiên
-
-- Chỉ mục: **`ROADMAP.md`** → làm mục `[ ]` đầu tiên (mức cao trước) → `docs/X.Y-*.md` của mục đó (mẫu `docs/_TEMPLATE.md`); đã xong: `docs/DONE.md` (không đọc khi làm việc mới). Shell có ROADMAP riêng: `../hoangducdt-sell/ROADMAP.md`.
-- **Chỉ viết về chính dự án**: tên các dự án tham khảo không xuất hiện trong repo (code, tài liệu, gói).
-
-## Bản đồ kiến trúc (`docs/architecture.md`)
-
-- Tìm tài liệu/file liên quan: tra **2 sơ đồ** trong `docs/architecture.md` trước (mindmap cấu trúc + flowchart luồng dữ liệu), rồi chỉ mở đúng thư mục/file đó.
-- Thêm tính năng, đổi cấu trúc thư mục hoặc luồng chính: cập nhật **2 sơ đồ** cùng commit. Mindmap tối đa 3 cấp, nhánh ngắn gọn.
-
-## Riêng dự án: quy tắc
-
-1. **Test:** `node --test 'tests/*.test.js'` (engine + mọi module chạy `--dry-run` với lệnh hệ thống giả, HOME cô lập). Không bao giờ chạy module thật trên máy đang dùng; thử bộ cài thật trên máy ảo/máy mới. Trước khi đẩy (D.1), code scanning của GitHub chạy trên máy: `scripts/codeql.sh` (cùng ngôn ngữ, bộ truy vấn với default setup; ẩn cảnh báo đã dismiss; cần `gh extension install github/gh-codeql` — bước `gh-codeql`). **Mỗi việc xong:** test → commit → nhật ký `docs/X.Y-*.md`, `[x]`, chuyển dòng sang `docs/DONE.md`.
-2. **Mọi thay đổi hệ thống trong module đi qua `lib/common.sh`** (`as_root`, `run`, `pkg_install`, `pkg_remove_present`, `backup`, `link_home`) để `--dry-run` không đụng gì. Gỡ gói: so **đúng tên** (một gói `-bin` có thể "provides" tên khác).
-3. AUR helper là **paru** (không dùng yay); terminal duy nhất **kitty**; shell **fish**.
-4. Giao diện cài đặt theo style của shell (`installer/Ui.qml`); chuỗi hiển thị viết tiếng Việt qua `I18n.tr("…")` (QML) / `t "…"` (bash) + một dòng Việt⇥Anh⇥Trung trong `lib/i18n.tsv`; header module mới cần `# title[en]/[zh]`, `# desc[en]/[zh]`, `# label[en]/[zh]` (test báo nếu thiếu).
-5. **Audit (F):** audit repo này cùng phần giao tiếp với shell (`../hoangducdt-sell` ở bản bộ cài dùng) theo **toàn văn** `docs/4.3-pre-release-audit.md`; chạy thật trên máy có cài: đo ≥ 10 phút, ảnh `grim`; không khởi động lại shell trong lúc audit.
-6. File cấu hình của người dùng ở `home/` là bản chạy thật trên máy (symlink) — sửa cẩn thận; kiểm tra niri bằng `niri validate -c` trên bản sao.
-
-## Kiến trúc nhanh
-
-- `install.sh` (TTY): `sudo -v` + giữ phiên → cài phần tối thiểu cho giao diện (cage, quickshell, phông) → mở `installer/` trong cage → nhận lựa chọn qua FIFO `select`, chạy `engine/run.sh`, đẩy dòng ra FIFO `events`. Giao diện không lên trong 15 s → `lib/tui.sh`.
-- `engine/run.sh --list | --run ids [--dry-run]`; dòng `@log`, `@module <id> start …` / `@module <id> ok|warn|fail <mã> <giây>`, `@progress a b text`, `@done ok|fail`.
-- Thử giao diện trên phiên đang chạy: `DOT=$PWD DOT_INSTALLER_AUTOSTART=1 qs -p installer` (demo = dry-run).
-- Bấm/gõ thử giao diện không cần người: chuột + phím ảo Wayland `"$(dev/vinput-build.sh)" W H m X Y c t "chữ" k Return` (lệnh đầy đủ: chạy không tham số; W H = cả bố cục màn hình) + `grim` để xem. Thử cả `install.sh` không đụng máy: bản sao repo + `DOT_MODULES=<thư mục module giả>` + `install.sh --dry-run` (cách làm ở `docs/4.5-real-install.md` mục 6).
+- Xong phần nào commit phần đó: mã, test, tài liệu, dòng roadmap trong cùng một commit. Cuối lượt không còn thay đổi chưa commit.
+- **Push chỉ khi người dùng bảo**, sau khi chạy trên máy đủ mọi bước của CI.
+- Tác giả là người dùng, theo `git config` của máy, email noreply. Danh tính trống hoặc là của công cụ AI thì **dừng, chưa commit**: lấy từ tài khoản GitHub đang liên kết, không được thì hỏi. Không `--author`, không `--no-verify`, không dòng ghi công công cụ AI. Không lách hook.
+<!-- agentkit:core:end -->

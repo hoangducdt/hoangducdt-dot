@@ -13,7 +13,7 @@
 
 ## ▶ LÀM TIẾP TỪ ĐÂY
 
-- *(Chỉ khi việc kéo dài nhiều bước/phiên; thay nội dung cũ mỗi lần commit hoặc dừng — AGENTS.md mục A.2)*
+- *(Chỉ khi việc kéo dài nhiều bước/phiên; thay nội dung cũ mỗi lần commit hoặc dừng — `.agentkit/docs/handoff.md`)*
 - Đã xong: … · Đang dở: (tệp) … · Tiến trình đang chạy: (lệnh, PID, tệp kết quả, cách dựng lại) …
 - Lệnh bước kế tiếp: `…` · Các bước tiếp theo: 1. … 2. …
 

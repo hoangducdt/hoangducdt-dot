@@ -1,0 +1,6 @@
+#!/bin/sh
+[ "$1" = prepared ] || exit 0
+in=$(cat)
+printf '%s\n' "$in" | grep -qvE '^[0-9a-f]+ [0-9a-f]+ refs/stash$|^$' || exit 0
+command -v node >/dev/null 2>&1 || { echo "[git-guard] node not found: refused (.agentkit/tools/git-guard.js)" >&2; exit 1; }
+printf '%s\n' "$in" | GG_GIT_PID=$PPID exec node "$(git rev-parse --show-toplevel)/.agentkit/tools/git-guard.js" githook reference-transaction "$@"

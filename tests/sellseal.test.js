@@ -87,7 +87,7 @@ test("login: the shell cannot be fetched from its own repo — failed, nothing o
 });
 
 test("login: outside the tests, a variable of the user's cannot name the program root runs", () => {
-    const ask = env => spawnSync("bash", ["-c", '. "$1/lib/loginscreen.sh"; echo "$LOGIN_CTL"', "sh", root], { encoding: "utf8", env: { PATH: process.env.PATH, LOGIN_CTL: "/home/x/evil", ...env } }).stdout.trim();
+    const ask = env => spawnSync("bash", ["-c", '. lib/loginscreen.sh; echo "$LOGIN_CTL"'], { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, LOGIN_CTL: "/home/x/evil", ...env } }).stdout.trim();
     assert.equal(ask({}), "/usr/lib/hoangducdt/login-ctl");
     assert.equal(ask({ NODE_TEST_CONTEXT: "child-v8" }), "/home/x/evil");
 });

@@ -13,11 +13,24 @@ Thay đổi người dùng thấy được, mới nhất ở trên. Phiên bản
 ### Thêm
 
 - Chọn công cụ hiện ở chip hạn mức AI (Claude Code, Codex, Antigravity): bấm chuột phải vào chip, hoặc vào Cài đặt → Thanh trạng thái → "Hạn mức AI trên thanh trạng thái".
+- Thanh trạng thái tự gom chip khi thiếu chỗ: rê chuột hoặc bấm nút mũi tên để xem chip đã gom, đủ chỗ thì chip về lại chỗ cũ. Tắt hoặc ghim chip ở Cài đặt → Thanh trạng thái → Mô-đun.
+- Trình phát có nút Thử lại và nút chọn tệp khác khi tệp không mở được.
 
 ### Đổi
 
 - Mọi thiết lập hạn mức AI nằm chung ở Cài đặt → Thanh trạng thái, không còn ở Trợ lý AI. Lựa chọn cũ giữ nguyên.
 - Công cụ AI đã tắt chip không còn bị hỏi số theo chu kỳ.
+- Chế độ sáng rõ hơn: thẻ, nút và ô tìm kiếm có viền. Bàn phím ảo có nền đục.
+- Ô, nút và hộp thoại lớn theo cỡ chữ đã chọn.
+
+### Sửa
+
+- Đổi kiểu từ Khung sang Phẳng không còn làm mất nội dung thanh trạng thái; thanh dọc trên màn thấp vẫn giữ đồng hồ.
+- Thông báo nổi tránh bảng đang mở khi còn góc trống; bảng âm lượng và kính lúp không đè lên dock.
+- Nút trên màn nghỉ mắt và màn hết giờ dùng ứng dụng đọc được ở chế độ sáng.
+- Ứng dụng Tệp: lỗi dài không tràn khung, luôn thấy nút Thử lại; lưới tệp chia đều chiều rộng.
+- Ứng dụng Soạn thảo: cuộn ngang được khi tắt ngắt dòng; thanh so sánh tệp không mất nút.
+- Mẫu kiểu phối màu khác nhau rõ cả khi chưa đặt hình nền.
 
 ## v1.0.12 — 2027-01-01
 

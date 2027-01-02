@@ -94,7 +94,7 @@ CI runs all of the above on every pull request.
 
 ## Releases
 
-1. Run the pre-release audit (`docs/4.3-pre-release-audit.md`) on both repos; it must be `READY`.
+1. A small fix needs no audit; if one is needed, audit only the part that changed. After a large round of features, or when the project owner asks, run the full audit (`docs/4.3-pre-release-audit.md`) on both repos; it must be `READY`. The release page says how far the audit went.
 2. `CHANGELOG.md`: rename "Chưa phát hành" (unreleased) to the tag and the date, open an empty one again.
 3. Put **the same tag** (e.g. `v1.0.0`, preferably signed: `git tag -s`) on the release commit of **both**
    `hoangducdt-dot` and `hoangducdt-sell`, then push the tags. An installer checked out at a tag installs

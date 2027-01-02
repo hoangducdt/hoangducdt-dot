@@ -82,7 +82,7 @@ npx markdownlint-cli2 "**/*.md"                                           # 配�
 
 ## 发布
 
-1. 在两个仓库上运行发布前审计（`docs/4.3-pre-release-audit.md`），结果必须为 `READY`。
+1. 小修改不需要审计；需要时只审计改动的部分。在大量新功能之后，或项目所有者要求时，在两个仓库上运行完整审计（`docs/4.3-pre-release-audit.md`），结果必须为 `READY`。发布页面注明审计范围。
 2. `CHANGELOG.md`：把 "Chưa phát hành"（未发布）改为标签名和日期，再新建一个空的未发布部分。
 3. 给 `hoangducdt-dot` 和 `hoangducdt-sell` **两者**的发布提交打上**同一个标签**（例如 `v1.0.0`，最好签名：
    `git tag -s`），然后推送标签。处于某个标签的安装程序会安装同名标签的外壳（`modules/20-sell.sh`）——

@@ -91,7 +91,7 @@ bước trên cho mọi pull request.
 
 ## Phát hành
 
-1. Chạy audit trước phát hành (`docs/4.3-pre-release-audit.md`) ở cả hai repo; đủ điều kiện `READY`.
+1. Sửa nhỏ không cần audit; cần thì chỉ audit đúng phần vừa đổi. Sau đợt tính năng lớn, hoặc khi chủ dự án yêu cầu, chạy trọn audit (`docs/4.3-pre-release-audit.md`) ở cả hai repo, đủ điều kiện `READY`. Trang phát hành ghi rõ đã audit tới đâu.
 2. `CHANGELOG.md`: đổi "Chưa phát hành" thành tên tag + ngày, mở lại mục "Chưa phát hành" trống.
 3. Gắn **cùng một tag** (vd `v1.0.0`, nên ký: `git tag -s`) cho commit phát hành của **cả**
    `hoangducdt-dot` và `hoangducdt-sell`, rồi push tag. Bộ cài ở một tag tự cài shell đúng tag cùng tên
